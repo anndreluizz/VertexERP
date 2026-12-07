@@ -46,5 +46,8 @@ certs/
 backend/certs/
 # Ferramentas locais de IA (skills de terceiros) -- nao fazem parte do produto
 .agents/
-.claude/
+.claude/*
+!.claude/agents/
+.claude/agents/*
+!.claude/agents/*.md
 skills-lock.json

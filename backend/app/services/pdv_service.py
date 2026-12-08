@@ -1,8 +1,21 @@
-from sqlalchemy import or_
+from sqlalchemy import and_, case, func, or_
 from sqlalchemy.orm import Session
 
 from app.models.produto import Produto
 from app.repositories.estoque_loja_repository import EstoqueLojaRepository
+
+
+_COM_ACENTO = "áàâãäéèêëíìîïóòôõöúùûüç"
+_SEM_ACENTO = "aaaaaeeeeiiiiooooouuuuc"
+
+
+def _sem_acento(coluna):
+    # translate() em vez da extensao unaccent: o Postgres portatil da loja nao a traz
+    return func.translate(func.lower(coluna), _COM_ACENTO, _SEM_ACENTO)
+
+
+def _normalizar(texto):
+    return texto.lower().translate(str.maketrans(_COM_ACENTO, _SEM_ACENTO))
 
 
 def _para_dict(produto: Produto, estoque):
@@ -60,19 +73,29 @@ class PDVService:
         limite: int = 20,
     ):
 
-        padrao = f"%{termo}%"
+        palavras = _normalizar(termo).split()
+        if not palavras:
+            return []
+
+        nome = _sem_acento(Produto.nome)
+        # cada palavra precisa aparecer em algum campo, em qualquer ordem
+        filtros = [
+            or_(
+                nome.like(f"%{p}%"),
+                func.lower(Produto.codigo).like(f"%{p}%"),
+                Produto.codigo_barras.like(f"%{p}%"),
+            )
+            for p in palavras
+        ]
 
         produtos = (
             db.query(Produto)
-            .filter(
-                Produto.ativo.is_(True),
-                or_(
-                    Produto.nome.ilike(padrao),
-                    Produto.codigo.ilike(padrao),
-                    Produto.codigo_barras.ilike(padrao),
-                ),
+            .filter(Produto.ativo.is_(True), and_(*filtros))
+            .order_by(
+                # o que comeca com o digitado vem antes do que so' contem
+                case((nome.like(f"{palavras[0]}%"), 0), else_=1),
+                Produto.nome,
             )
-            .order_by(Produto.nome)
             .limit(limite)
             .all()
         )

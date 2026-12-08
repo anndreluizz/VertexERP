@@ -58,3 +58,23 @@ def test_pdv_usa_preco_promocional_vigente(client, auth_headers, produto, db):
 
     assert response.status_code == 200
     assert response.json()["preco"] == 12.5
+
+
+def test_pesquisa_varias_palavras_sem_acento_e_ordem(client, auth_headers, db):
+    from app.models.produto import Produto
+
+    for codigo, nome in [("P301", "Arroz Tio João 5kg"), ("P302", "Feijão Preto 1kg")]:
+        db.add(Produto(
+            codigo=codigo, nome=nome, preco_custo=1, preco_venda=2,
+            estoque=5, estoque_minimo=1, ativo=True,
+        ))
+    db.commit()
+
+    def nomes(q):
+        r = client.get(f"/pdv/produtos?q={q}", headers=auth_headers)
+        assert r.status_code == 200
+        return [p["nome"] for p in r.json()]
+
+    assert nomes("5kg arroz") == ["Arroz Tio João 5kg"]
+    assert nomes("feijao") == ["Feijão Preto 1kg"]
+    assert nomes("joao") == ["Arroz Tio João 5kg"]

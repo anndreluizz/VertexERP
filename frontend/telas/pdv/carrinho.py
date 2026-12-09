@@ -36,8 +36,8 @@ class CarrinhoMixin:
             celulas = [
                 (f"{linha + 1:03d}", Qt.AlignCenter),
                 (item["codigo"], Qt.AlignLeft | Qt.AlignVCenter),
-                (item["nome"], Qt.AlignLeft | Qt.AlignVCenter),
-                (formatar_quantidade(item["quantidade"], item.get("unidade")), Qt.AlignCenter),
+                (self._nome_com_preco(item), Qt.AlignLeft | Qt.AlignVCenter),
+                ("", Qt.AlignCenter),  # quem desenha a quantidade e' o widget da celula (_controle_quantidade)
                 (formatar_moeda(item["preco"]), alinhado_direita),
                 (formatar_moeda(subtotal), alinhado_direita),
             ]
@@ -106,6 +106,13 @@ class CarrinhoMixin:
             lay.addWidget(w)
         return caixa
 
+    @staticmethod
+    def _nome_com_preco(item):
+        unidade = item.get("unidade")
+        if eh_fracionado(unidade):
+            return f"{item['nome']}\n{formatar_moeda(item['preco'])}/{unidade.lower()}"
+        return item["nome"]
+
     def _controle_quantidade(self, linha, item):
 
         lbl = QLabel(formatar_quantidade(item["quantidade"], item.get("unidade")))
@@ -116,6 +123,11 @@ class CarrinhoMixin:
             font-size:{tokens.TAMANHO_MD}px; font-weight:700;
         """)
         if eh_fracionado(item.get("unidade")):
+            lbl.setStyleSheet(f"""
+                background:{tokens.PRIMARIA_CLARA}; color:{tokens.PRIMARIA};
+                font-size:{tokens.TAMANHO_MD}px; font-weight:700;
+                border-radius:6px; padding:4px 8px;
+            """)
             return self._celula_centralizada(
                 lbl,
                 self._botao_linha("edit-2", "Alterar peso",

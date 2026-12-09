@@ -54,3 +54,9 @@ def test_esc_fecha():
     _digitar(tela, "arroz")
     assert _tecla(tela, Qt.Key_Escape)
     assert tela.lista_sugestoes.isHidden()
+
+
+def test_f1_nao_existe_mais():
+    tela = _tela_pdv()
+    assert "busca" not in tela.atalhos
+    assert not hasattr(tela, "atalho_f1") and not hasattr(tela, "bt_buscar")

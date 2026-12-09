@@ -175,10 +175,6 @@ class PDV(LayoutMixin, CarrinhoMixin, VendasSuspensasMixin, OrcamentoMixin, Suge
 
         contexto = Qt.WidgetWithChildrenShortcut
 
-        self.atalho_f1 = QShortcut(QKeySequence(self.atalhos["busca"]), self)
-        self.atalho_f1.setContext(contexto)
-        self.atalho_f1.activated.connect(self.abrir_busca)
-
         self.atalho_f4 = QShortcut(QKeySequence(self.atalhos["cadastro_rapido"]), self)
         self.atalho_f4.setContext(contexto)
         self.atalho_f4.activated.connect(self.abrir_novo_produto)
@@ -239,14 +235,11 @@ class PDV(LayoutMixin, CarrinhoMixin, VendasSuspensasMixin, OrcamentoMixin, Suge
 
         self.atalhos = self._carregar_atalhos()
 
-        self.atalho_f1.setKey(QKeySequence(self.atalhos["busca"]))
         self.atalho_f4.setKey(QKeySequence(self.atalhos["cadastro_rapido"]))
         self.atalho_esc.setKey(QKeySequence(self.atalhos["cancelar"]))
 
-        self.bt_buscar.setText(f"Buscar ({self.atalhos['busca']})")
         self.bt_adicionar.setText(f"Novo Produto ({self.atalhos['cadastro_rapido']})")
 
-        self.lbl_atalho_busca_tecla.setText(self.atalhos["busca"])
         self.lbl_atalho_produto_tecla.setText(self.atalhos["cadastro_rapido"])
 
     # ==================================================
@@ -352,12 +345,9 @@ class PDV(LayoutMixin, CarrinhoMixin, VendasSuspensasMixin, OrcamentoMixin, Suge
         )
 
     # ==================================================
-    # BUSCAR PRODUTO (F1) - abre o modal de pesquisa
+    # BUSCAR PRODUTO - sugestoes no campo (sugestoes.py); nome com varios
+    # achados abre o modal de pesquisa
     # ==================================================
-
-    def abrir_busca(self):
-
-        self._abrir_busca_com("")
 
     def _abrir_busca_com(self, texto_inicial):
 
@@ -459,7 +449,7 @@ class PDV(LayoutMixin, CarrinhoMixin, VendasSuspensasMixin, OrcamentoMixin, Suge
 
         # a resposta do cadastro vem no formato "cru" (preco_venda) --
         # o carrinho espera o formato do PDV (preco), entao rebusca
-        # pelo codigo pra pegar exatamente o mesmo shape que o F1/scanner usa
+        # pelo codigo pra pegar exatamente o mesmo shape que a busca/scanner usa
         codigo = (
             produto_criado.get("codigo_barras")
             or produto_criado.get("codigo")

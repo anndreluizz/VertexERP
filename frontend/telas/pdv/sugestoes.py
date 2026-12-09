@@ -2,16 +2,58 @@
 codigo de barras (sem precisar do F1). Setas escolhem, Enter adiciona,
 Esc fecha; sem navegar com as setas, Enter segue o fluxo de sempre
 (PDV.processar_codigo)."""
-from PySide6.QtCore import QPoint, Qt, QTimer
-from PySide6.QtWidgets import QListWidget, QListWidgetItem
+from PySide6.QtCore import QPoint, QSize, Qt, QTimer
+from PySide6.QtWidgets import QHBoxLayout, QLabel, QListWidget, QListWidgetItem, QVBoxLayout, QWidget
 
 from design import tokens
 from services.pdv_service import pesquisar_produtos
 from telas.pdv.comum import _separar_multiplicador
-from utils.formatacao import formatar_moeda
+from utils.formatacao import eh_fracionado, formatar_moeda, formatar_quantidade
 
 MAX_SUGESTOES = 8
-ALTURA_LINHA = 38
+ALTURA_LINHA = 48
+
+
+def _linha(produto):
+    """Nome + codigo / estoque / preco (kg mostra R$/kg)."""
+
+    w = QWidget()
+    w.setAttribute(Qt.WA_TransparentForMouseEvents)  # o clique vai pro item da lista
+    w.setStyleSheet("background:transparent;")
+    lay = QHBoxLayout(w)
+    lay.setContentsMargins(12, 0, 12, 0)
+
+    col = QVBoxLayout()
+    col.setSpacing(0)
+    nome = QLabel(produto["nome"])
+    nome.setStyleSheet(f"font-weight:700; color:{tokens.TEXTO};")
+    codigo = QLabel(str(produto.get("codigo_barras") or produto.get("codigo") or ""))
+    codigo.setStyleSheet(f"font-size:{tokens.TAMANHO_XS}px; color:{tokens.TEXTO_TERCIARIO};")
+    col.addWidget(nome)
+    col.addWidget(codigo)
+    lay.addLayout(col, 1)
+
+    unidade = produto.get("unidade") or "UN"
+    estoque_n = produto.get("estoque") or 0
+    sem = estoque_n <= 0
+    estoque = QLabel("sem estoque" if sem else formatar_quantidade(estoque_n, unidade))
+    estoque.setFixedWidth(100)
+    estoque.setAlignment(Qt.AlignRight | Qt.AlignVCenter)
+    estoque.setStyleSheet(
+        f"font-size:{tokens.TAMANHO_SM}px; "
+        + (f"color:{tokens.ERRO}; font-weight:700;" if sem else f"color:{tokens.TEXTO_SECUNDARIO};")
+    )
+    lay.addWidget(estoque)
+
+    preco = formatar_moeda(produto.get("preco") or 0)
+    if eh_fracionado(unidade):
+        preco += f"/{unidade.lower()}"
+    lbl_preco = QLabel(preco)
+    lbl_preco.setFixedWidth(120)
+    lbl_preco.setAlignment(Qt.AlignRight | Qt.AlignVCenter)
+    lbl_preco.setStyleSheet(f"font-weight:800; color:{tokens.TEXTO};")
+    lay.addWidget(lbl_preco)
+    return w
 
 
 class SugestoesMixin:
@@ -32,7 +74,7 @@ class SugestoesMixin:
             QListWidget {{ background: {tokens.CARD}; border: 1px solid {tokens.BORDA};
                            border-radius: {tokens.RADIUS_MD}px; color: {tokens.TEXTO};
                            font-size: {tokens.TAMANHO_MD}px; outline: 0; }}
-            QListWidget::item {{ padding: 8px 12px; }}
+            QListWidget::item {{ padding: 0; border-radius: {tokens.RADIUS_SM}px; }}
             QListWidget::item:selected {{ background: {tokens.PRIMARIA_CLARA}; color: {tokens.TEXTO}; }}
         """)
         self.lista_sugestoes.itemClicked.connect(self._escolher_sugestao)
@@ -59,12 +101,11 @@ class SugestoesMixin:
 
         self.lista_sugestoes.clear()
         for p in produtos:
-            item = QListWidgetItem(
-                f"{p['nome']}      {formatar_moeda(p.get('preco') or 0)}"
-                f"  ·  {p.get('estoque') or 0:g} em estoque"
-            )
+            item = QListWidgetItem()
             item.setData(Qt.UserRole, p)
+            item.setSizeHint(QSize(0, ALTURA_LINHA))
             self.lista_sugestoes.addItem(item)
+            self.lista_sugestoes.setItemWidget(item, _linha(p))
 
         self._sugestao_navegada = False
         self.lista_sugestoes.setCurrentRow(-1)

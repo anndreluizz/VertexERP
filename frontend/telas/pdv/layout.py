@@ -230,9 +230,6 @@ class LayoutMixin:
         layout.setContentsMargins(24, 0, 24, 0)
         layout.setSpacing(16)
 
-        self.lbl_atalho_busca_tecla, item_busca = self._item_atalho(
-            self.atalhos["busca"], "Buscar"
-        )
         self.lbl_atalho_produto_tecla, item_produto = self._item_atalho(
             self.atalhos["cadastro_rapido"], "Novo produto"
         )
@@ -244,7 +241,7 @@ class LayoutMixin:
         _, item_remover = self._item_atalho("Del", "Remover")
 
         for item in (
-            item_busca, item_cliente, item_finalizar,
+            item_cliente, item_finalizar,
             item_produto, item_desconto, item_acrescimo,
             item_quantidade, item_remover,
         ):
@@ -344,9 +341,9 @@ class LayoutMixin:
         self.lbl_multiplicador.setVisible(False)
         layout.addWidget(self.lbl_multiplicador)
 
-        # Buscar / Novo produto -- formas alternativas de adicionar
+        # Novo produto -- forma alternativas de adicionar
         # item, coladas no campo; discretas porque o caminho principal
-        # e' o leitor/teclado (F1/F4)
+        # e' o leitor/teclado (F4)
         estilo_bt_campo = f"""
             QPushButton {{
                 background:{tokens.FUNDO}; color:{tokens.TEXTO_SECUNDARIO};
@@ -356,15 +353,6 @@ class LayoutMixin:
             }}
             QPushButton:hover {{ background:{tokens.BORDA}; color:{tokens.TEXTO}; }}
         """
-
-        self.bt_buscar = QPushButton(f"Buscar ({self.atalhos['busca']})")
-        self.bt_buscar.setIcon(icone("search", cor=tokens.TEXTO_SECUNDARIO, tamanho=14))
-        self.bt_buscar.setCursor(Qt.PointingHandCursor)
-        self.bt_buscar.setFixedHeight(36)
-        self.bt_buscar.setFocusPolicy(Qt.NoFocus)
-        self.bt_buscar.setStyleSheet(estilo_bt_campo)
-        self.bt_buscar.clicked.connect(self.abrir_busca)
-        layout.addWidget(self.bt_buscar)
 
         self.bt_adicionar = QPushButton(
             f"Novo Produto ({self.atalhos['cadastro_rapido']})"
@@ -768,14 +756,14 @@ class LayoutMixin:
         self.tabela.setSelectionBehavior(QTableWidget.SelectRows)
         self.tabela.setEditTriggers(QTableWidget.NoEditTriggers)
         self.tabela.setShowGrid(False)
-        self.tabela.verticalHeader().setDefaultSectionSize(48)
+        self.tabela.verticalHeader().setDefaultSectionSize(56)
 
         cabecalho_horizontal = self.tabela.horizontalHeader()
         cabecalho_horizontal.setStretchLastSection(False)
         cabecalho_horizontal.setSectionResizeMode(2, QHeaderView.Stretch)
         self.tabela.setColumnWidth(0, 52)
         self.tabela.setColumnWidth(1, 110)
-        self.tabela.setColumnWidth(3, 120)
+        self.tabela.setColumnWidth(3, 170)
         self.tabela.setColumnWidth(4, 110)
         self.tabela.setColumnWidth(5, 120)
         self.tabela.setColumnWidth(6, 52)
@@ -853,7 +841,7 @@ class LayoutMixin:
         dicas.setSpacing(18)
         dicas.addStretch()
         for tecla, rotulo in (
-            (self.atalhos["busca"], "buscar pelo nome"),
+            ("↑ ↓", "escolher na lista"),
             ("3*", "3 unidades"),
             ("F2", "escolher cliente"),
         ):

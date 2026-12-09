@@ -1,4 +1,5 @@
-from PySide6.QtWidgets import QInputDialog, QMessageBox
+from PySide6.QtCore import Qt, QTimer
+from PySide6.QtWidgets import QLabel, QMessageBox
 
 
 from services import api
@@ -7,6 +8,7 @@ from services.estoque_service import ajustar_estoque
 from services.pdv_service import buscar_produto
 from services.worker import rodar_em_thread
 from design import tokens
+from telas.cadastro_produto.entrada_estoque import EntradaEstoqueDialog
 
 
 def _buscar_produto_externo_com_flag(codigo, silencioso, conferir_local):
@@ -129,6 +131,26 @@ class BuscaExternaMixin:
             self.imagem_bytes = resultado["imagem_bytes"]
             self._exibir_imagem(self.imagem_bytes)
 
+    def _aviso_rapido(self, texto):
+        """Faixa que some sozinha -- no lugar da 2a caixa de confirmacao."""
+
+        if getattr(self, "_lbl_aviso", None) is None:
+            self._lbl_aviso = QLabel(self)
+            self._lbl_aviso.setAlignment(Qt.AlignCenter)
+            self._lbl_aviso.setStyleSheet(f"""
+                background:{tokens.SUCESSO}; color:white; font-weight:700;
+                font-size:{tokens.TAMANHO_BASE}px; border-radius:{tokens.RADIUS_SM}px;
+                padding:10px 16px;
+            """)
+        self._lbl_aviso.setText(texto)
+        self._lbl_aviso.adjustSize()
+        self._lbl_aviso.move(
+            (self.width() - self._lbl_aviso.width()) // 2, self.height() - 130
+        )
+        self._lbl_aviso.show()
+        self._lbl_aviso.raise_()
+        QTimer.singleShot(3000, self._lbl_aviso.hide)
+
     def _produto_ja_cadastrado(self, produto):
         """Bipou um codigo que ja' existe: em vez de cadastrar de novo,
         oferece somar ao estoque e volta pro campo pro proximo bipe."""
@@ -141,12 +163,11 @@ class BuscaExternaMixin:
         if not api.usuario_tem_permissao("estoque.ajustar"):
             QMessageBox.information(self, "Produto já cadastrado", texto)
         else:
-            quantidade, ok = QInputDialog.getInt(
-                self, "Produto já cadastrado",
-                texto + "\n\nQuantas unidades adicionar ao estoque?",
-                1, 1, 100000,
+            dialogo = EntradaEstoqueDialog(
+                produto, self.codigo_barras.text().strip(), self
             )
-            if ok:
+            if dialogo.exec():
+                quantidade = dialogo.quantidade
                 resposta = ajustar_estoque({
                     "produto_id": produto["id"],
                     "tipo": "ENTRADA",
@@ -154,10 +175,9 @@ class BuscaExternaMixin:
                     "motivo": "Entrada pelo cadastro de produto",
                 })
                 if resposta.status_code == 201:
-                    QMessageBox.information(
-                        self, "Estoque atualizado",
+                    self._aviso_rapido(
                         f"+{quantidade} em \"{produto['nome']}\" "
-                        f"(agora {produto['estoque'] + quantidade}).",
+                        f"(agora {produto['estoque'] + quantidade:g})"
                     )
                 else:
                     QMessageBox.critical(

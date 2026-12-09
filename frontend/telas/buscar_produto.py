@@ -29,7 +29,7 @@ def _executar_pesquisa(sequencia, termo, so_favoritos):
     junto com o resultado (ver BuscarProdutoDialog._ao_busca_sucesso)
     pra quem recebe saber se essa resposta ainda e' da busca mais
     recente ou se o usuario ja digitou de novo enquanto ela voltava."""
-    produtos = pesquisar_produtos(termo)
+    produtos = pesquisar_produtos(termo, limite=100)
     if so_favoritos:
         produtos = [p for p in produtos if p.get("favorito")]
     return sequencia, termo, produtos

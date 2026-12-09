@@ -60,3 +60,27 @@ def test_f1_nao_existe_mais():
     tela = _tela_pdv()
     assert "busca" not in tela.atalhos
     assert not hasattr(tela, "atalho_f1") and not hasattr(tela, "bt_buscar")
+
+
+def test_muitos_resultados_rolam_e_avisam_que_ha_mais():
+    tela = _tela_pdv()
+    muitos = [
+        {"id": i, "codigo": f"{i:04d}", "nome": f"Arroz {i}", "preco": 5.0, "estoque": 3, "unidade": "UN"}
+        for i in range(1, 32)  # 31 = pediu 1 a mais que o limite de 30
+    ]
+    tela.campo_codigo.setText("arroz")
+    with mock.patch("telas.pdv.sugestoes.pesquisar_produtos", return_value=muitos) as busca:
+        tela._atualizar_sugestoes()
+    assert busca.call_args.kwargs["limite"] == 31
+    assert tela.lista_sugestoes.count() == 31  # 30 produtos + linha de aviso
+    assert not (tela.lista_sugestoes.item(30).flags() & Qt.ItemIsSelectable)
+
+    for _ in range(40):  # seta pra baixo nunca para na linha de aviso
+        _tecla(tela, Qt.Key_Down)
+    assert tela.lista_sugestoes.currentRow() == 29
+
+
+def test_poucos_resultados_nao_mostram_aviso():
+    tela = _tela_pdv()
+    _digitar(tela, "arroz")
+    assert tela.lista_sugestoes.count() == 2

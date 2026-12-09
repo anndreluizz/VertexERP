@@ -15,10 +15,12 @@ def buscar_produto(codigo: str):
     return None
 
 
-def pesquisar_produtos(termo: str):
+def pesquisar_produtos(termo: str, limite: int | None = None):
+
+    extra = f"&limite={limite}" if limite else ""
 
     response = get(
-        endpoint_com_loja(f"/pdv/produtos?q={quote(termo)}")
+        endpoint_com_loja(f"/pdv/produtos?q={quote(termo)}{extra}")
     )
 
     if response.status_code == 200:

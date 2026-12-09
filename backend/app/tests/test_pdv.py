@@ -78,3 +78,24 @@ def test_pesquisa_varias_palavras_sem_acento_e_ordem(client, auth_headers, db):
     assert nomes("5kg arroz") == ["Arroz Tio João 5kg"]
     assert nomes("feijao") == ["Feijão Preto 1kg"]
     assert nomes("joao") == ["Arroz Tio João 5kg"]
+
+
+def test_pesquisa_respeita_o_limite_pedido(client, auth_headers, db):
+    from app.models.produto import Produto
+
+    for i in range(35):
+        db.add(Produto(
+            codigo=f"L{i:03d}", nome=f"Limite item {i:02d}", preco_custo=1,
+            preco_venda=2, estoque=5, estoque_minimo=1, ativo=True,
+        ))
+    db.commit()
+
+    def qtd(extra=""):
+        r = client.get(f"/pdv/produtos?q=limite{extra}", headers=auth_headers)
+        assert r.status_code == 200
+        return len(r.json())
+
+    assert qtd() == 20                 # padrao de sempre
+    assert qtd("&limite=31") == 31     # PDV pede 1 a mais pra saber se ha mais
+    assert qtd("&limite=100") == 35
+    assert client.get("/pdv/produtos?q=limite&limite=101", headers=auth_headers).status_code == 422

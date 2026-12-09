@@ -10,8 +10,10 @@ from services.pdv_service import pesquisar_produtos
 from telas.pdv.comum import _separar_multiplicador
 from utils.formatacao import eh_fracionado, formatar_moeda, formatar_quantidade
 
-MAX_SUGESTOES = 8
+MAX_SUGESTOES = 30      # linhas na lista (rola); acima disso avisa "ha mais"
+LINHAS_VISIVEIS = 8     # altura da lista; o resto rola
 ALTURA_LINHA = 48
+ALTURA_AVISO = 36
 
 
 def _linha(produto):
@@ -61,6 +63,7 @@ class SugestoesMixin:
     def _iniciar_sugestoes(self):
 
         self._sugestao_navegada = False
+        self._total_sugestoes = 0
 
         self._timer_sugestoes = QTimer(self)
         self._timer_sugestoes.setSingleShot(True)
@@ -94,7 +97,10 @@ class SugestoesMixin:
             self._esconder_sugestoes()
             return
 
-        produtos = pesquisar_produtos(termo)[:MAX_SUGESTOES]
+        # pede 1 a mais so' pra saber se existem outros alem dos listados
+        produtos = pesquisar_produtos(termo, limite=MAX_SUGESTOES + 1)
+        tem_mais = len(produtos) > MAX_SUGESTOES
+        produtos = produtos[:MAX_SUGESTOES]
         if not produtos:
             self._esconder_sugestoes()
             return
@@ -107,13 +113,29 @@ class SugestoesMixin:
             self.lista_sugestoes.addItem(item)
             self.lista_sugestoes.setItemWidget(item, _linha(p))
 
+        self._total_sugestoes = len(produtos)
+
+        if tem_mais:
+            aviso = QListWidgetItem()
+            aviso.setFlags(Qt.NoItemFlags)  # nao selecionavel nem clicavel
+            aviso.setSizeHint(QSize(0, ALTURA_AVISO))
+            self.lista_sugestoes.addItem(aviso)
+            rotulo = QLabel(f"Mais de {MAX_SUGESTOES} produtos — digite mais para filtrar")
+            rotulo.setAlignment(Qt.AlignCenter)
+            rotulo.setStyleSheet(
+                f"background:transparent; color:{tokens.TEXTO_TERCIARIO}; "
+                f"font-size:{tokens.TAMANHO_SM}px;"
+            )
+            self.lista_sugestoes.setItemWidget(aviso, rotulo)
+
         self._sugestao_navegada = False
         self.lista_sugestoes.setCurrentRow(-1)
 
         caixa = self.campo_codigo.parentWidget()
-        self.lista_sugestoes.setFixedSize(
-            caixa.width(), len(produtos) * ALTURA_LINHA + 6
-        )
+        altura = min(len(produtos), LINHAS_VISIVEIS) * ALTURA_LINHA + 6
+        if tem_mais and len(produtos) <= LINHAS_VISIVEIS:
+            altura += ALTURA_AVISO
+        self.lista_sugestoes.setFixedSize(caixa.width(), altura)
         self.lista_sugestoes.move(caixa.mapTo(self, QPoint(0, caixa.height() + 4)))
         self.lista_sugestoes.show()
         self.lista_sugestoes.raise_()
@@ -135,7 +157,7 @@ class SugestoesMixin:
             return False
 
         tecla = evento.key()
-        total = self.lista_sugestoes.count()
+        total = self._total_sugestoes  # sem a linha de aviso
         linha = self.lista_sugestoes.currentRow()
 
         if tecla in (Qt.Key_Down, Qt.Key_Up):

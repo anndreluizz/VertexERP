@@ -52,10 +52,11 @@ from telas.pdv.comum import (
 )
 from telas.pdv.layout import LayoutMixin
 from telas.pdv.orcamento import OrcamentoMixin
+from telas.pdv.sugestoes import SugestoesMixin
 from telas.pdv.vendas_suspensas import VendasSuspensasMixin
 
 
-class PDV(LayoutMixin, CarrinhoMixin, VendasSuspensasMixin, OrcamentoMixin, QWidget):
+class PDV(LayoutMixin, CarrinhoMixin, VendasSuspensasMixin, OrcamentoMixin, SugestoesMixin, QWidget):
 
     voltar = Signal()
 
@@ -208,6 +209,7 @@ class PDV(LayoutMixin, CarrinhoMixin, VendasSuspensasMixin, OrcamentoMixin, QWid
         # Del / + / - / setas agem no item selecionado do cupom, tanto
         # com o foco no campo de codigo (vazio) quanto na propria lista
         self.campo_codigo.installEventFilter(self)
+        self._iniciar_sugestoes()
         self.tabela.installEventFilter(self)
 
         if self._operador:
@@ -289,6 +291,7 @@ class PDV(LayoutMixin, CarrinhoMixin, VendasSuspensasMixin, OrcamentoMixin, QWid
 
     def processar_codigo(self):
 
+        self._esconder_sugestoes()
         codigo = self.campo_codigo.text().strip()
 
         if not codigo:
@@ -558,6 +561,13 @@ class PDV(LayoutMixin, CarrinhoMixin, VendasSuspensasMixin, OrcamentoMixin, QWid
     # ==================================================
 
     def eventFilter(self, origem, evento):
+
+        if (
+            origem is self.campo_codigo
+            and evento.type() == QEvent.KeyPress
+            and self._tratar_tecla_sugestoes(evento)
+        ):
+            return True
 
         if evento.type() != QEvent.KeyPress or not self.itens:
             return super().eventFilter(origem, evento)

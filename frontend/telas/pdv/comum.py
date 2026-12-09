@@ -10,7 +10,7 @@ from services.produto_service import (
 )
 
 
-ATALHOS_PADRAO = {"busca": "F1", "cadastro_rapido": "F4", "cancelar": "Esc"}
+ATALHOS_PADRAO = {"cadastro_rapido": "F4", "cancelar": "Esc"}
 
 
 LARGURA_PAINEL_RESUMO = 340

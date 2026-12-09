@@ -132,7 +132,6 @@ class PaginasMixin:
         lbl_secao = self._titulo_bloco("ATALHOS DE TECLADO DO PDV")
         layout.addWidget(lbl_secao)
 
-        self.atalho_busca = self._campo_atalho(layout, "Pesquisar produto", "Padrão: F1")
         self.atalho_cadastro = self._campo_atalho(layout, "Novo produto", "Padrão: F4")
         self.atalho_cancelar = self._campo_atalho(layout, "Cancelar venda", "Padrão: Esc")
 
@@ -366,7 +365,6 @@ class PaginasMixin:
         usuario_id = (me() or {}).get("id")
         salvo = preferencias_service.carregar(usuario_id, "pdv_atalhos", {}) or {}
 
-        self.atalho_busca.setKeySequence(QKeySequence(salvo.get("busca", "F1")))
         self.atalho_cadastro.setKeySequence(
             QKeySequence(salvo.get("cadastro_rapido", "F4"))
         )
@@ -377,7 +375,6 @@ class PaginasMixin:
     def salvar_atalhos(self):
 
         teclas = {
-            "busca": self.atalho_busca.keySequence().toString() or "F1",
             "cadastro_rapido": self.atalho_cadastro.keySequence().toString() or "F4",
             "cancelar": self.atalho_cancelar.keySequence().toString() or "Esc",
         }

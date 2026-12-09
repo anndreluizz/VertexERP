@@ -253,7 +253,7 @@ class BuscarProdutoDialog(QDialog):
 
         super().__init__(parent)
 
-        self.setWindowTitle("Pesquisar Produto (F1)")
+        self.setWindowTitle("Pesquisar Produto")
         self.resize(820, 640)
 
         layout = QVBoxLayout(self)
@@ -274,7 +274,7 @@ class BuscarProdutoDialog(QDialog):
         icone_titulo.setPixmap(icone_pixmap("search", cor=tokens.PRIMARIA, tamanho=20))
         cabecalho.addWidget(icone_titulo)
 
-        titulo = QLabel("Pesquisar Produto (F1)")
+        titulo = QLabel("Pesquisar Produto")
         titulo.setStyleSheet(f"""
             background:transparent; font-size:{tokens.TAMANHO_XL}px;
             font-weight:800; color:{tokens.TEXTO};

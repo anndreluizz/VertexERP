@@ -2,6 +2,8 @@
 carrinho mostra "0,350 kg" e o subtotal arredonda no centavo."""
 from unittest import mock
 
+from PySide6.QtWidgets import QLabel
+
 from telas.pdv import _separar_multiplicador
 from test_pdv import _tela_pdv
 from utils.formatacao import formatar_quantidade, subtotal_item
@@ -30,7 +32,9 @@ def test_produto_por_kg_pede_peso_e_soma_no_carrinho():
     with mock.patch("telas.pdv.pdv.pedir_peso", return_value=0.347):
         assert tela.adicionar_produto_ao_carrinho(_PICANHA, 1)
     assert tela.itens[0]["quantidade"] == 0.347
-    assert tela.tabela.item(0, 3).text() == "0,347 kg"
+    # so' o widget desenha a quantidade (texto na celula duplicava por baixo do chip)
+    assert tela.tabela.item(0, 3).text() == ""
+    assert tela.tabela.cellWidget(0, 3).findChild(QLabel).text() == "0,347 kg"
 
     # "0,5*codigo" ja traz o peso: nao abre a janela
     with mock.patch("telas.pdv.pdv.pedir_peso") as janela:

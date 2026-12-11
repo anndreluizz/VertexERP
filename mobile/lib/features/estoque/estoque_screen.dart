@@ -19,6 +19,8 @@ final filtroEstoqueProvider = StateProvider<FiltroEstoque>(
 
 final buscaEstoqueProvider = StateProvider.autoDispose<String>((ref) => '');
 
+const _produtosPorBloco = 25;
+
 class EstoqueScreen extends ConsumerWidget {
   const EstoqueScreen({super.key});
 
@@ -128,35 +130,55 @@ class EstoqueScreen extends ConsumerWidget {
                     );
                   }
 
-                  return ListView(
+                  // Lista sob demanda: o catalogo passa de 800 produtos e um
+                  // ListView(children) construia todos de uma vez. Os
+                  // produtos vao em blocos (cada um um card agrupado) e so'
+                  // os blocos perto da tela sao construidos.
+                  final blocos = (filtrados.length / _produtosPorBloco).ceil();
+
+                  return ListView.builder(
                     padding: const EdgeInsets.fromLTRB(16, 0, 16, 24),
-                    children: [
-                      CabecalhoGrupo(
-                        '${filtrados.length} produto'
-                        '${filtrados.length == 1 ? '' : 's'}'
-                        '${podeSomar ? ' · toque para adicionar ao estoque' : ''}',
-                      ),
-                      ListaAgrupada(
-                        linhas: [
-                          for (final produto in filtrados)
-                            _LinhaProduto(
-                              produto: produto,
-                              aoTocar: podeSomar
-                                  ? () => somarAoEstoque(
-                                      context,
-                                      ref,
-                                      id: produto.id,
-                                      nome: produto.nome,
-                                      codigo: produto.codigo,
-                                      estoque: produto.estoque,
-                                      titulo: 'Adicionar ao estoque',
-                                      motivo: 'Entrada pelo estoque (app)',
-                                    )
-                                  : null,
-                            ),
-                        ],
-                      ),
-                    ],
+                    itemCount: blocos + 1,
+                    itemBuilder: (context, i) {
+                      if (i == 0) {
+                        return CabecalhoGrupo(
+                          '${filtrados.length} produto'
+                          '${filtrados.length == 1 ? '' : 's'}'
+                          '${podeSomar ? ' · toque para adicionar ao estoque' : ''}',
+                        );
+                      }
+                      final inicio = (i - 1) * _produtosPorBloco;
+                      final fim = (inicio + _produtosPorBloco).clamp(
+                        0,
+                        filtrados.length,
+                      );
+                      return Padding(
+                        padding: EdgeInsets.only(top: i > 1 ? 8 : 0),
+                        child: ListaAgrupada(
+                          linhas: [
+                            for (final produto in filtrados.sublist(
+                              inicio,
+                              fim,
+                            ))
+                              _LinhaProduto(
+                                produto: produto,
+                                aoTocar: podeSomar
+                                    ? () => somarAoEstoque(
+                                        context,
+                                        ref,
+                                        id: produto.id,
+                                        nome: produto.nome,
+                                        codigo: produto.codigo,
+                                        estoque: produto.estoque,
+                                        titulo: 'Adicionar ao estoque',
+                                        motivo: 'Entrada pelo estoque (app)',
+                                      )
+                                    : null,
+                              ),
+                          ],
+                        ),
+                      );
+                    },
                   );
                 },
               ),

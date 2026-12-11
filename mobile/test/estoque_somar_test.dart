@@ -14,6 +14,10 @@ import 'package:mobile/models/usuario.dart';
 
 /// Lista dois produtos e guarda os POSTs feitos.
 class _ServidorFalso implements HttpClientAdapter {
+  _ServidorFalso({this.extras = 0});
+
+  /// Produtos a mais alem dos dois fixos (teste de lista longa).
+  final int extras;
   final posts = <String, Map<String, dynamic>>{};
 
   @override
@@ -48,6 +52,8 @@ class _ServidorFalso implements HttpClientAdapter {
     return json([
       produto(7, '0007', 'BOLSA AZUL'),
       produto(8, '7891000', 'CADERNO'),
+      for (var i = 0; i < extras; i++)
+        produto(100 + i, 'X$i', 'ITEM ${i.toString().padLeft(4, '0')}'),
     ]);
   }
 
@@ -58,9 +64,10 @@ class _ServidorFalso implements HttpClientAdapter {
 Future<_ServidorFalso> _abrir(
   WidgetTester tester, {
   required List<String> permissoes,
+  int extras = 0,
 }) async {
   final api = ApiClient();
-  final servidor = _ServidorFalso();
+  final servidor = _ServidorFalso(extras: extras);
   api.dio.httpClientAdapter = servidor;
   final container = ProviderContainer(
     overrides: [
@@ -125,5 +132,26 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.text('Adicionar ao estoque'), findsNothing);
+  });
+
+  testWidgets('lista longa so constroi o que esta perto da tela', (
+    tester,
+  ) async {
+    await _abrir(tester, permissoes: const [], extras: 250);
+
+    await tester.tap(find.text('Todos'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('252 PRODUTOS'), findsOneWidget);
+    // (250: o Dio decodifica JSON grande em isolate, que o teste nao espera)
+    // so' uma fracao das 252 linhas existe na arvore de widgets
+    expect(find.textContaining(' un.').evaluate().length, lessThan(100));
+
+    await tester.scrollUntilVisible(
+      find.text('ITEM 0249'),
+      500,
+      scrollable: find.byType(Scrollable).last,
+    );
+    expect(find.text('ITEM 0249'), findsOneWidget);
   });
 }

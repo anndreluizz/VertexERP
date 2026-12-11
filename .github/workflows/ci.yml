@@ -97,6 +97,11 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
+      # o bash do runner Windows as vezes vem sem unzip e o flutter-action quebra
+      - name: Garante unzip
+        shell: bash
+        run: command -v unzip >/dev/null || choco install unzip -y --no-progress
+
       - uses: subosito/flutter-action@v2
         with:
           flutter-version: "3.44.0"

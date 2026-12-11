@@ -5,6 +5,7 @@ from services.produto_service import (
 )
 from services.relatorio_service import relatorio_vendas
 from services.api import configuracoes
+from services.worker import em_paralelo, rodar_em_thread
 from services import comprovante_service
 from PySide6.QtCore import Qt, QTimer, QSize
 from PySide6.QtGui import (
@@ -34,6 +35,24 @@ from design.widgets import (
     CampoTexto,
 )
 from utils.formatacao import formatar_moeda
+
+
+
+def _buscar_dados_rapidos():
+    """Roda na thread de fundo: catalogo + relatorio dos ultimos 30 dias."""
+    hoje = datetime.now().date()
+    inicio = hoje - timedelta(days=30)
+
+    def relatorio():
+        # Vendedor (sem financeiro.ver) leva 403 em Relatorios: cai nos
+        # favoritos
+        try:
+            return relatorio_vendas(inicio.isoformat(), hoje.isoformat(), limit=1)
+        except Exception:
+            return {}
+
+    produtos, rel = em_paralelo((listar_produtos,), (relatorio,))
+    return produtos, rel
 
 
 class LayoutMixin:
@@ -586,23 +605,28 @@ class LayoutMixin:
             if widget:
                 widget.deleteLater()
 
-        hoje = datetime.now().date()
-        inicio = hoje - timedelta(days=30)
+        # rede fora da thread da tela: abrir o PDV nao pode congelar a
+        # janela esperando o catalogo inteiro (800+ produtos) e o relatorio
+        rodar_em_thread(
+            self,
+            _buscar_dados_rapidos,
+            ao_sucesso=self._ao_carregar_mais_vendidos,
+            ao_erro=self._ao_erro_mais_vendidos,
+        )
 
-        try:
-            produtos = listar_produtos()
-        except Exception:
-            self.linha_mais_vendidos.setVisible(False)
-            return
+    def _ao_erro_mais_vendidos(self, _erro):
+        self.linha_mais_vendidos.setVisible(False)
 
-        # Vendedor (sem financeiro.ver) leva 403 em Relatorios: cai nos
-        # favoritos logo abaixo
-        try:
-            relatorio = relatorio_vendas(
-                inicio.isoformat(), hoje.isoformat(), limit=1
-            )
-        except Exception:
-            relatorio = {}
+    def _ao_carregar_mais_vendidos(self, dados):
+        produtos, relatorio = dados
+
+        # a busca pode voltar depois de outra atualizacao ter desenhado
+        # os chips: limpa de novo pra nao duplicar
+        while self.layout_chips_mais_vendidos.count():
+            item = self.layout_chips_mais_vendidos.takeAt(0)
+            widget = item.widget()
+            if widget:
+                widget.deleteLater()
 
         produtos_por_nome = {p["nome"]: p for p in produtos}
         top = relatorio.get("top_produtos", [])[:5]

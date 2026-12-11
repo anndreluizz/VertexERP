@@ -18,8 +18,15 @@ def _tecla(tela, tecla):
 
 
 def _digitar(tela, texto):
+    """Digita e entrega a resposta da busca na hora (a busca real roda em
+    thread; aqui o rodar_em_thread vira uma chamada direta)."""
     tela.campo_codigo.setText(texto)
-    with mock.patch("telas.pdv.sugestoes.pesquisar_produtos", return_value=ACHADOS) as busca:
+
+    def direto(parent, func, *args, ao_sucesso=None, **_):
+        ao_sucesso(func(*args))
+
+    with mock.patch("telas.pdv.sugestoes.pesquisar_produtos", return_value=ACHADOS) as busca, \
+            mock.patch("telas.pdv.sugestoes.rodar_em_thread", side_effect=direto):
         tela._atualizar_sugestoes()
     return busca
 
@@ -69,7 +76,12 @@ def test_muitos_resultados_rolam_e_avisam_que_ha_mais():
         for i in range(1, 32)  # 31 = pediu 1 a mais que o limite de 30
     ]
     tela.campo_codigo.setText("arroz")
-    with mock.patch("telas.pdv.sugestoes.pesquisar_produtos", return_value=muitos) as busca:
+
+    def direto(parent, func, *args, ao_sucesso=None, **_):
+        ao_sucesso(func(*args))
+
+    with mock.patch("telas.pdv.sugestoes.pesquisar_produtos", return_value=muitos) as busca, \
+            mock.patch("telas.pdv.sugestoes.rodar_em_thread", side_effect=direto):
         tela._atualizar_sugestoes()
     assert busca.call_args.kwargs["limite"] == 31
     assert tela.lista_sugestoes.count() == 31  # 30 produtos + linha de aviso
@@ -83,4 +95,21 @@ def test_muitos_resultados_rolam_e_avisam_que_ha_mais():
 def test_poucos_resultados_nao_mostram_aviso():
     tela = _tela_pdv()
     _digitar(tela, "arroz")
+    assert tela.lista_sugestoes.count() == 2
+
+
+def test_busca_roda_em_thread_e_resposta_velha_e_descartada():
+    tela = _tela_pdv()
+    tela.campo_codigo.setText("arroz")
+    with mock.patch("telas.pdv.sugestoes.rodar_em_thread") as thread:
+        tela._atualizar_sugestoes()
+    thread.assert_called_once()  # nao chamou o servidor na thread da tela
+
+    # a pessoa digitou mais enquanto a busca de "arroz" voltava
+    tela.campo_codigo.setText("arroz branco")
+    with mock.patch("telas.pdv.sugestoes.rodar_em_thread"):
+        tela._atualizar_sugestoes()
+    tela._ao_buscar_sugestoes(("arroz", ACHADOS))  # resposta velha
+    assert tela.lista_sugestoes.count() == 0
+    tela._ao_buscar_sugestoes(("arroz branco", ACHADOS))
     assert tela.lista_sugestoes.count() == 2

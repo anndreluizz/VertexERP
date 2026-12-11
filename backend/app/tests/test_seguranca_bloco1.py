@@ -138,3 +138,22 @@ def test_trocar_a_propria_senha_mantem_a_sessao_atual_e_derruba_as_outras(client
 
     assert client.get("/auth/me", headers=atual).status_code == 200
     assert client.get("/auth/me", headers=outra).status_code == 401
+
+
+# ---- bloco 3: movimento de estoque atomico ----
+
+def test_movimento_que_falha_nao_deixa_o_estoque_alterado(db, produto):
+    import pytest
+    from app.schemas.movimento_estoque import MovimentoEstoqueCreate
+    from app.services.movimento_estoque_service import MovimentoEstoqueService
+
+    antes = produto.estoque
+    dados = MovimentoEstoqueCreate(produto_id=produto.id, tipo="ENTRADA", quantidade=5, motivo="teste")
+
+    # usuario_id inexistente: o INSERT do movimento viola a FK
+    with pytest.raises(Exception):
+        MovimentoEstoqueService.criar(db, dados, usuario_id=999999)
+
+    db.rollback()
+    db.expire_all()
+    assert db.get(type(produto), produto.id).estoque == antes

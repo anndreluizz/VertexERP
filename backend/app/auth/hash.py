@@ -36,3 +36,15 @@ def validar_senha_nova(senha: str) -> None:
         raise Exception("A senha pode ter no máximo 72 caracteres.")
     if len(set(senha)) == 1 or senha.lower() in _SENHAS_FRACAS:
         raise Exception("Essa senha é fácil demais de adivinhar. Escolha outra.")
+
+
+_HASH_FALSO = None
+
+
+def gastar_tempo_de_hash(senha: str) -> None:
+    """Login de e-mail inexistente tambem gasta o tempo do bcrypt: sem isso
+    a resposta mais rapida entregava quais e-mails existem."""
+    global _HASH_FALSO
+    if _HASH_FALSO is None:
+        _HASH_FALSO = gerar_hash("senha-falsa-so-pra-gastar-tempo")
+    verificar_hash(senha, _HASH_FALSO)

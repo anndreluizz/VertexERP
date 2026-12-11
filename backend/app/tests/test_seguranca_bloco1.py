@@ -157,3 +157,13 @@ def test_movimento_que_falha_nao_deixa_o_estoque_alterado(db, produto):
     db.rollback()
     db.expire_all()
     assert db.get(type(produto), produto.id).estoque == antes
+
+
+# ---- limpeza: e-mail inexistente tambem gasta o hash ----
+
+def test_login_de_email_inexistente_gasta_hash_e_responde_igual(client, usuario):
+    from unittest import mock
+    with mock.patch("app.api.v1.auth.gastar_tempo_de_hash") as gasto:
+        r = client.post("/auth/login", json={"email": "ninguem@x.com", "senha": "qualquer123"})
+    assert r.status_code == 401 and r.json()["detail"] == "E-mail ou senha inválidos."
+    gasto.assert_called_once()

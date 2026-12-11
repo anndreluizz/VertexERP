@@ -3,7 +3,7 @@ from fastapi import APIRouter, Depends, HTTPException, Query
 from sqlalchemy.orm import Session
 
 from app.auth.dependencies import get_current_user, loja_para_leitura, resolver_loja_id
-from app.database.session import SessionLocal
+from app.auth.dependencies import get_db
 from app.schemas.movimento_caixa import (
     MovimentoCaixaCreate,
     MovimentoCaixaResponse,
@@ -16,15 +16,6 @@ router = APIRouter(
     prefix="/movimentos-caixa",
     tags=["Movimentos Caixa"],
 )
-
-
-def get_db():
-    db = SessionLocal()
-    try:
-        yield db
-    finally:
-        db.close()
-
 
 @router.post("/", response_model=MovimentoCaixaResponse)
 def criar_movimento(

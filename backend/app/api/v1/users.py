@@ -7,7 +7,7 @@ from app.auth.dependencies import (
     exigir_admin_apos_primeiro_usuario,
 )
 from app.core.responses import ApiResponse
-from app.database.session import SessionLocal
+from app.auth.dependencies import get_db
 from app.schemas.user import (
     RedefinirSenhaRequest,
     UserCreate,
@@ -20,15 +20,6 @@ router = APIRouter(
     prefix="/users",
     tags=["Usuários"],
 )
-
-
-def get_db():
-    db = SessionLocal()
-    try:
-        yield db
-    finally:
-        db.close()
-
 
 @router.get("/existe")
 def existe_usuario(

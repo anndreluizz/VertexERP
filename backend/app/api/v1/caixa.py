@@ -4,7 +4,7 @@ from fastapi import APIRouter, Depends, HTTPException, Query
 from sqlalchemy.orm import Session
 
 from app.auth.dependencies import exigir_financeiro, get_current_user, exigir_permissao, loja_para_leitura, resolver_loja_id, usuario_tem_permissao
-from app.database.session import SessionLocal
+from app.auth.dependencies import get_db
 from app.models.caixa import Caixa
 from app.models.user import User
 from app.schemas.caixa import (
@@ -20,15 +20,6 @@ router = APIRouter(
     prefix="/caixa",
     tags=["Caixa"]
 )
-
-
-def get_db():
-    db = SessionLocal()
-    try:
-        yield db
-    finally:
-        db.close()
-
 
 def caixa_to_response(caixa):
     if caixa is None:

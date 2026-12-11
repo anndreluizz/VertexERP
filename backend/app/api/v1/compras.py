@@ -7,7 +7,7 @@ from app.auth.dependencies import (
     get_current_user,
     resolver_loja_id,
 )
-from app.database.session import SessionLocal
+from app.auth.dependencies import get_db
 
 from app.schemas.compra import (
     CompraCreate,
@@ -23,15 +23,6 @@ router = APIRouter(
     tags=["Compras"],
     dependencies=[Depends(exigir_financeiro)],
 )
-
-
-def get_db():
-    db = SessionLocal()
-    try:
-        yield db
-    finally:
-        db.close()
-
 
 @router.post("/", response_model=CompraResponse)
 def criar(

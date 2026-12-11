@@ -11,7 +11,7 @@ from app.auth.dependencies import (
     resolver_loja_id,
     usuario_tem_permissao,
 )
-from app.database.session import SessionLocal
+from app.auth.dependencies import get_db
 from app.models.cliente import Cliente
 from app.schemas.devolucao import DevolucaoCreate, DevolucaoResponse
 from app.services.devolucao_service import DevolucaoService
@@ -35,15 +35,6 @@ router = APIRouter(
     prefix="/vendas",
     tags=["Vendas"],
 )
-
-
-def get_db():
-    db = SessionLocal()
-    try:
-        yield db
-    finally:
-        db.close()
-
 
 def _venda_visivel(db, usuario, venda_id):
     """A venda, se o usuario pode ve-la -- vendedor (sem financeiro.ver)

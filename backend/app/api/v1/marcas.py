@@ -1,7 +1,7 @@
 from fastapi import APIRouter, Depends, HTTPException
 from sqlalchemy.orm import Session
 
-from app.database.session import SessionLocal
+from app.auth.dependencies import get_db
 from app.schemas.marca import (
     MarcaCreate,
     MarcaUpdate,
@@ -14,15 +14,6 @@ router = APIRouter(
     prefix="/marcas",
     tags=["Marcas"]
 )
-
-
-def get_db():
-    db = SessionLocal()
-    try:
-        yield db
-    finally:
-        db.close()
-
 
 @router.post("/", response_model=MarcaResponse)
 def criar_marca(

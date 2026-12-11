@@ -1,4 +1,4 @@
-from fastapi import APIRouter, Depends, HTTPException
+from fastapi import APIRouter, Depends, HTTPException, Request
 from sqlalchemy.orm import Session
 
 from app.database.session import SessionLocal
@@ -62,12 +62,14 @@ def _emitir_tokens(db: Session, usuario, dispositivo: str | None):
 @router.post("/login")
 def login(
     dados: UserLogin,
+    request: Request,
     db: Session = Depends(get_db)
 ):
+    ip = request.client.host if request.client else None
 
     # checa o bloqueio ANTES de tocar no banco/hash -- nem vale a pena
     # gastar o custo do bcrypt numa tentativa que já vai ser recusada
-    espera = rate_limit.segundos_ate_desbloquear(dados.email)
+    espera = rate_limit.segundos_ate_desbloquear(dados.email, ip)
 
     if espera:
         minutos = max(1, espera // 60)
@@ -85,7 +87,7 @@ def login(
     )
 
     if not usuario:
-        rate_limit.registrar_falha(dados.email)
+        rate_limit.registrar_falha(dados.email, ip)
         raise HTTPException(
             status_code=401,
             detail="E-mail ou senha inválidos.",  # mesma msg: nao revela quais e-mails existem
@@ -95,7 +97,7 @@ def login(
         dados.senha,
         usuario.senha
     ):
-        rate_limit.registrar_falha(dados.email)
+        rate_limit.registrar_falha(dados.email, ip)
         raise HTTPException(
             status_code=401,
             detail="E-mail ou senha inválidos.",
@@ -107,7 +109,7 @@ def login(
             detail="Usuário desativado. Fale com um administrador.",
         )
 
-    rate_limit.limpar(dados.email)
+    rate_limit.limpar(dados.email, ip)
 
     # 2FA ativo: nao devolve os tokens ainda -- manda um codigo por
     # e-mail e devolve so o verificacao_id, que o cliente troca pelos

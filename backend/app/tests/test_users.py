@@ -4,7 +4,7 @@ def test_criar_usuario(client, auth_headers):
         json={
             "nome": "Novo Usuário",
             "email": "novo@vertex.com",
-            "senha": "123456",
+            "senha": "senha123456",
         },
         headers=auth_headers,
     )
@@ -45,7 +45,7 @@ def test_criar_usuario_sem_login_e_negado(client, usuario):
         json={
             "nome": "Sem Login",
             "email": "semlogin@vertex.com",
-            "senha": "123456",
+            "senha": "senha123456",
         },
     )
 
@@ -58,7 +58,7 @@ def test_criar_usuario_operador_comum_e_negado(client, auth_headers_comum):
         json={
             "nome": "Tentativa Operador",
             "email": "operador-tenta@vertex.com",
-            "senha": "123456",
+            "senha": "senha123456",
         },
         headers=auth_headers_comum,
     )
@@ -72,7 +72,7 @@ def test_definir_ativo_desativa_usuario(client, auth_headers):
         json={
             "nome": "Vai Ser Desativado",
             "email": "desativar@vertex.com",
-            "senha": "123456",
+            "senha": "senha123456",
         },
         headers=auth_headers,
     ).json()["data"]
@@ -148,7 +148,7 @@ def test_admin_pode_demover_a_si_mesmo_se_houver_outro_admin(
     outro_admin = User(
         nome="Outro Admin",
         email="outroadmin@vertex.com",
-        senha=gerar_hash("123456"),
+        senha=gerar_hash("senha123456"),
         ativo=True,
         admin=True,
     )
@@ -174,7 +174,7 @@ def test_admin_pode_desativar_outro_admin_se_permanecer_admin(
     outro_admin = User(
         nome="Outro Admin",
         email="outroadmin2@vertex.com",
-        senha=gerar_hash("123456"),
+        senha=gerar_hash("senha123456"),
         ativo=True,
         admin=True,
     )

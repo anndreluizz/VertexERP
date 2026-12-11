@@ -68,7 +68,7 @@ def _erro_email(texto):
 
 
 def _erro_senha(texto):
-    return None if len(texto) >= 6 else "A senha precisa ter pelo menos 6 caracteres."
+    return None if len(texto) >= 8 else "A senha precisa ter pelo menos 8 caracteres."
 
 
 def _erro_confirmacao(texto):
@@ -111,7 +111,7 @@ class CadastroInicialWindow(QWidget):
         dict(titulo="Vamos começar por você", sub="Você será o administrador da loja.",
              campos=[("Seu nome completo", "nome", "Ex.: André Lopes", "user", True, None),
                      ("Seu e-mail (é o seu login)", "email", "voce@loja.com", "mail", True, _erro_email)]),
-        dict(titulo="Crie uma senha de acesso", sub="Mínimo de 6 caracteres. Você troca quando quiser.",
+        dict(titulo="Crie uma senha de acesso", sub="Mínimo de 8 caracteres. Você troca quando quiser.",
              botao="Criar minha conta", carrega="Criando…", termos=True, voltar=True,
              campos=[("Senha", "senha", "Crie uma senha", "lock", True, _erro_senha),
                      ("Confirmar senha", "conf", "Digite de novo", "lock", True, _erro_confirmacao)]),

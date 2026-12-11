@@ -1,6 +1,6 @@
 from sqlalchemy.orm import Session
 
-from app.auth.hash import gerar_hash, verificar_hash
+from app.auth.hash import gerar_hash, validar_senha_nova, verificar_hash
 from app.models.user import User
 from app.models.loja import Loja
 from app.models.perfil import Perfil
@@ -34,6 +34,7 @@ class UserService:
         # os demais (cadastrados depois, por um admin) nascem comuns
         eh_primeiro_usuario = len(UserRepository.listar(db)) == 0
 
+        validar_senha_nova(dados.senha)
         senha_hash = gerar_hash(dados.senha)
 
         novo_usuario = User(
@@ -129,6 +130,7 @@ class UserService:
         if not senha_nova:
             raise Exception("Informe a nova senha.")
 
+        validar_senha_nova(senha_nova)
         usuario.senha = gerar_hash(senha_nova)
         _revogar_sessoes(db, usuario.id)
 
@@ -148,6 +150,7 @@ class UserService:
         if not senha_nova:
             raise Exception("Informe a nova senha.")
 
+        validar_senha_nova(senha_nova)
         usuario.senha = gerar_hash(senha_nova)
         _revogar_sessoes(db, usuario.id)
 

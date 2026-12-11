@@ -6,7 +6,7 @@ from app.models.refresh_token import RefreshToken
 def test_login_devolve_refresh_token(client, usuario):
     response = client.post(
         "/auth/login",
-        json={"email": usuario.email, "senha": "123456"},
+        json={"email": usuario.email, "senha": "senha123456"},
     )
 
     assert response.status_code == 200
@@ -20,7 +20,7 @@ def test_login_devolve_refresh_token(client, usuario):
 def test_refresh_com_token_valido_gera_novo_access_token(client, usuario):
     login = client.post(
         "/auth/login",
-        json={"email": usuario.email, "senha": "123456"},
+        json={"email": usuario.email, "senha": "senha123456"},
     ).json()
 
     response = client.post(
@@ -44,7 +44,7 @@ def test_refresh_com_token_invalido_falha(client):
 def test_refresh_com_token_expirado_falha(client, usuario, db):
     login = client.post(
         "/auth/login",
-        json={"email": usuario.email, "senha": "123456"},
+        json={"email": usuario.email, "senha": "senha123456"},
     ).json()
 
     sessao = (
@@ -66,7 +66,7 @@ def test_refresh_com_token_expirado_falha(client, usuario, db):
 def test_refresh_com_token_revogado_falha(client, usuario, auth_headers, db):
     login = client.post(
         "/auth/login",
-        json={"email": usuario.email, "senha": "123456"},
+        json={"email": usuario.email, "senha": "senha123456"},
     ).json()
 
     sessao = (

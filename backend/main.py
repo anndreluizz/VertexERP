@@ -58,10 +58,17 @@ from app.services.whatsapp_lembrete_service import (
     iniciar_verificacao_diaria as iniciar_lembrete_whatsapp,
 )
 
+# /docs, /redoc e /openapi.json ficam desligados: mostram o mapa inteiro da
+# API pra quem alcancar o servidor. Pra desenvolver, suba com VERTEX_DOCS=1.
+_DOCS = os.getenv("VERTEX_DOCS") == "1"
+
 app = FastAPI(
     title="Vertex ERP",
     description="Sistema ERP Empresarial",
-    version="1.0.0"
+    version="1.0.0",
+    docs_url="/docs" if _DOCS else None,
+    redoc_url="/redoc" if _DOCS else None,
+    openapi_url="/openapi.json" if _DOCS else None,
 )
 
 # site da vitrine (outro dominio) lendo /vitrine direto do navegador --
@@ -85,17 +92,25 @@ def home():
 
 @app.exception_handler(Exception)
 def handle_generic_exception(request: Request, exc: Exception):
-    # Mantem 400 + mensagem (as telas mostram esse "detail" direto),
-    # mas agora deixa o traceback no backend_log.txt -- antes todo erro
-    # inesperado sumia sem rastro nenhum no servidor.
+    # Sempre deixa o traceback no backend_log.txt.
     import traceback
 
     print(f"\nERRO em {request.method} {request.url.path}:", file=sys.stderr)
     traceback.print_exception(type(exc), exc, exc.__traceback__)
 
+    # Erro de regra de negocio = `raise Exception("mensagem")` (ou ValueError)
+    # nos services: 400 com a mensagem, as telas mostram esse "detail".
+    # Qualquer outro tipo (KeyError, erro do banco, bug) e' falha NOSSA: 500
+    # com texto generico -- a mensagem interna (SQL, caminhos) nao sai daqui.
+    if type(exc) in (Exception, ValueError):
+        return JSONResponse(status_code=400, content={"detail": str(exc)})
+
     return JSONResponse(
-        status_code=400,
-        content={"detail": str(exc)}
+        status_code=500,
+        content={
+            "detail": "Erro interno do servidor. Tente de novo; se continuar, "
+                      "avise o suporte."
+        },
     )
 
 

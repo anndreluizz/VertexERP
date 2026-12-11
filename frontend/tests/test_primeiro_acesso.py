@@ -23,5 +23,5 @@ def test_dados_finais_so_manda_o_que_foi_preenchido():
 def test_validacoes_das_etapas():
     assert _erro_email("voce@loja.com") is None
     assert _erro_email("voce@loja") and _erro_email("voceloja.com")
-    assert _erro_senha("12345") and _erro_senha("123456") is None
+    assert _erro_senha("1234567") and _erro_senha("12345678") is None
     assert forca("")[0] == 0 and forca("Segredo12!")[0] == 4

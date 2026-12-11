@@ -7,7 +7,7 @@ from app.auth.dependencies import (
     resolver_loja_id,
     usuario_tem_permissao,
 )
-from app.database.session import SessionLocal
+from app.auth.dependencies import get_db
 from app.schemas.movimento_fiado import (
     FichaFiadoResponse,
     MovimentoFiadoCreate,
@@ -23,15 +23,6 @@ router = APIRouter(
     prefix="/fiado",
     tags=["Fiado"],
 )
-
-
-def get_db():
-    db = SessionLocal()
-    try:
-        yield db
-    finally:
-        db.close()
-
 
 def _exigir_permissao_se_abate_sem_dinheiro(db, usuario, dados):
     """HAVER e PAGAMENTO sem forma_pagamento baixam a divida do cliente

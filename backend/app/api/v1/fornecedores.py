@@ -1,7 +1,7 @@
 from fastapi import APIRouter, Depends, Query
 from sqlalchemy.orm import Session
 
-from app.database.session import SessionLocal
+from app.auth.dependencies import get_db
 from app.schemas.fornecedor import (
     FornecedorCreate,
     FornecedorUpdate,
@@ -20,15 +20,6 @@ router = APIRouter(
     prefix="/fornecedores",
     tags=["Fornecedores"],
 )
-
-
-def get_db():
-    db = SessionLocal()
-    try:
-        yield db
-    finally:
-        db.close()
-
 
 @router.post("/", response_model=FornecedorResponse)
 def criar(

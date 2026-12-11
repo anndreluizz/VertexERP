@@ -1,7 +1,7 @@
 from fastapi import APIRouter, Depends, HTTPException, Query, Response
 from sqlalchemy.orm import Session
 
-from app.database.session import SessionLocal
+from app.auth.dependencies import get_db
 from app.schemas.cliente import (
     ClienteCreate,
     ClienteUpdate,
@@ -23,15 +23,6 @@ router = APIRouter(
     prefix="/clientes",
     tags=["Clientes"]
 )
-
-
-def get_db():
-    db = SessionLocal()
-    try:
-        yield db
-    finally:
-        db.close()
-
 
 @router.post("/", response_model=ClienteResponse)
 def criar_cliente(

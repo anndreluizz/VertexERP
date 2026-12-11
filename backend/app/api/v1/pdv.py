@@ -2,7 +2,7 @@ from fastapi import APIRouter, Depends, Query
 from sqlalchemy.orm import Session
 
 from app.auth.dependencies import get_current_user, resolver_loja_id
-from app.database.session import SessionLocal
+from app.auth.dependencies import get_db
 
 from app.schemas.pdv import ProdutoPDV
 from app.services.pdv_service import PDVService
@@ -12,15 +12,6 @@ router = APIRouter(
     prefix="/pdv",
     tags=["PDV"],
 )
-
-
-def get_db():
-    db = SessionLocal()
-    try:
-        yield db
-    finally:
-        db.close()
-
 
 @router.get(
     "/produtos",

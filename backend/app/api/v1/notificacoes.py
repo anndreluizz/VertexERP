@@ -2,7 +2,7 @@ from fastapi import APIRouter, Depends, HTTPException, Query
 from sqlalchemy.orm import Session
 
 from app.auth.dependencies import get_current_user
-from app.database.session import SessionLocal
+from app.auth.dependencies import get_db
 from app.schemas.device_token import DeviceTokenCreate
 from app.schemas.notificacao import ContagemNaoLidasResponse, NotificacaoResponse
 from app.services.device_token_service import DeviceTokenService
@@ -12,15 +12,6 @@ router = APIRouter(
     prefix="/notificacoes",
     tags=["Notificações"],
 )
-
-
-def get_db():
-    db = SessionLocal()
-    try:
-        yield db
-    finally:
-        db.close()
-
 
 @router.get("/", response_model=list[NotificacaoResponse])
 def listar(

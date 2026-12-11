@@ -1,7 +1,7 @@
 from fastapi import APIRouter, Depends, HTTPException, Request
 from sqlalchemy.orm import Session
 
-from app.database.session import SessionLocal
+from app.auth.dependencies import get_db
 from app.schemas.user import (
     TrocarSenhaRequest,
     UserLogin,
@@ -10,7 +10,7 @@ from app.schemas.user import (
 )
 from app.schemas.refresh_token import RefreshRequest, SessaoResponse
 from app.repositories.user_repository import UserRepository
-from app.auth.hash import verificar_hash
+from app.auth.hash import gastar_tempo_de_hash, verificar_hash
 from app.auth.jwt import criar_token
 from app.auth.dependencies import get_current_user
 from app.auth import rate_limit, dois_fatores
@@ -22,15 +22,6 @@ router = APIRouter(
     prefix="/auth",
     tags=["Autenticação"]
 )
-
-
-def get_db():
-    db = SessionLocal()
-    try:
-        yield db
-    finally:
-        db.close()
-
 
 def _emitir_tokens(db: Session, usuario, dispositivo: str | None):
     """Access token + refresh token de uma sessao autenticada -- usado
@@ -89,6 +80,7 @@ def login(
     )
 
     if not usuario:
+        gastar_tempo_de_hash(dados.senha)
         rate_limit.registrar_falha(dados.email, ip)
         raise HTTPException(
             status_code=401,

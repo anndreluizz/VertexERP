@@ -8,7 +8,7 @@ from app.auth.dependencies import (
     usuario_tem_permissao,
 )
 from app.models.produto import Produto
-from app.database.session import SessionLocal
+from app.auth.dependencies import get_db
 from app.schemas.produto import (
     ProdutoCreate,
     ProdutoUpdate,
@@ -33,15 +33,6 @@ router = APIRouter(
     prefix="/produtos",
     tags=["Produtos"],
 )
-
-
-def get_db():
-    db = SessionLocal()
-    try:
-        yield db
-    finally:
-        db.close()
-
 
 @router.post("/importar-csv/preview", response_model=PreviewImportacaoResponse)
 def importar_csv_preview(

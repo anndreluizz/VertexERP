@@ -6,7 +6,7 @@ from pydantic import Field
 from sqlalchemy.orm import Session
 
 from app.auth.dependencies import exigir_permissao, loja_para_leitura
-from app.database.session import SessionLocal
+from app.auth.dependencies import get_db
 from app.schemas.base import Schema
 from app.services.bi_service import BiService
 from app.services.log_auditoria_service import LogAuditoriaService
@@ -15,15 +15,6 @@ router = APIRouter(
     prefix="/bi",
     tags=["Inteligência de Negócios"],
 )
-
-
-def get_db():
-    db = SessionLocal()
-    try:
-        yield db
-    finally:
-        db.close()
-
 
 @router.get("/resumo")
 def resumo(

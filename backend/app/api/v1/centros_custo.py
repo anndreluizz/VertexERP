@@ -2,7 +2,7 @@ from fastapi import APIRouter, Depends, HTTPException
 from sqlalchemy.orm import Session
 
 from app.auth.dependencies import exigir_permissao, get_current_user
-from app.database.session import SessionLocal
+from app.auth.dependencies import get_db
 from app.schemas.centro_custo import (
     CentroCustoCreate,
     CentroCustoUpdate,
@@ -16,15 +16,6 @@ router = APIRouter(
     prefix="/centros-custo",
     tags=["Centros de Custo"],
 )
-
-
-def get_db():
-    db = SessionLocal()
-    try:
-        yield db
-    finally:
-        db.close()
-
 
 @router.get("/", response_model=list[CentroCustoResponse])
 def listar(

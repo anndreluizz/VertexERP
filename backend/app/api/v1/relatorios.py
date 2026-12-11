@@ -4,7 +4,7 @@ from fastapi import APIRouter, Depends, Query
 from sqlalchemy.orm import Session
 
 from app.auth.dependencies import exigir_financeiro, get_current_user, loja_para_leitura
-from app.database.session import SessionLocal
+from app.auth.dependencies import get_db
 from app.schemas.relatorio import (
     CategoriaSemVendaItem,
     ComparativoEstoqueLojaItem,
@@ -29,15 +29,6 @@ router = APIRouter(
     tags=["Relatórios"],
     dependencies=[Depends(exigir_financeiro)],
 )
-
-
-def get_db():
-    db = SessionLocal()
-    try:
-        yield db
-    finally:
-        db.close()
-
 
 @router.get("/vendas", response_model=RelatorioVendasResponse)
 def relatorio_vendas(

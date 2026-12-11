@@ -3,7 +3,7 @@ from sqlalchemy.orm import Session
 
 from app.auth.dependencies import get_current_admin, get_current_user
 from app.auth.permissoes import PERMISSOES_DISPONIVEIS
-from app.database.session import SessionLocal
+from app.auth.dependencies import get_db
 from app.schemas.perfil import PerfilCreate, PerfilUpdate, PerfilResponse
 from app.services.perfil_service import PerfilService
 
@@ -11,15 +11,6 @@ router = APIRouter(
     prefix="/perfis",
     tags=["Perfis e Permissões"],
 )
-
-
-def get_db():
-    db = SessionLocal()
-    try:
-        yield db
-    finally:
-        db.close()
-
 
 @router.get("/permissoes-disponiveis")
 def listar_permissoes_disponiveis(

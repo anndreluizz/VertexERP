@@ -1,7 +1,7 @@
 from fastapi import APIRouter, Depends, HTTPException
 from sqlalchemy.orm import Session
 
-from app.database.session import SessionLocal
+from app.auth.dependencies import get_db
 from app.schemas.loja import LojaCreate, LojaResponse, LojaUpdate
 from app.services.loja_service import LojaService
 from app.auth.dependencies import get_current_admin, get_current_user
@@ -10,15 +10,6 @@ router = APIRouter(
     prefix="/lojas",
     tags=["Lojas"],
 )
-
-
-def get_db():
-    db = SessionLocal()
-    try:
-        yield db
-    finally:
-        db.close()
-
 
 @router.get("/", response_model=list[LojaResponse])
 def listar_lojas(

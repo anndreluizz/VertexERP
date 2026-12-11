@@ -61,7 +61,10 @@ jobs:
           DB_PORT: 5432
           DB_USER: postgres
           DB_PASSWORD: postgres
-        run: pytest app/tests/ --ignore=app/tests/test_relatorios.py
+        # piso de cobertura: hoje 92%; abaixo de 88% o CI falha
+        run: |
+          pip install pytest-cov
+          pytest app/tests/ --ignore=app/tests/test_relatorios.py --cov=app --cov-fail-under=88
 
   frontend:
     name: Frontend (pytest, offscreen)

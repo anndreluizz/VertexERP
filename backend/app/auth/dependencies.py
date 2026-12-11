@@ -7,6 +7,7 @@ from app.auth.jwt import SECRET_KEY, ALGORITHM
 from app.database.session import SessionLocal
 from app.models.loja import Loja
 from app.models.perfil import Perfil
+from app.models.refresh_token import RefreshToken
 from app.models.user import User
 from app.services.log_auditoria_service import LogAuditoriaService
 
@@ -60,6 +61,24 @@ def get_current_user(
                 status_code=403,
                 detail="Usuário desativado.",
             )
+
+        # token com "sid" (todo token emitido no login/refresh): a sessao
+        # precisa continuar valida -- e' o que faz "Encerrar sessao" e a
+        # troca de senha derrubarem o access token na hora. Token antigo,
+        # sem "sid", vale ate expirar como antes.
+        sid = payload.get("sid")
+        if sid is not None:
+            sessao = db.get(RefreshToken, sid)
+            if (
+                sessao is None
+                or sessao.revogado
+                or sessao.usuario_id != usuario.id
+            ):
+                raise HTTPException(
+                    status_code=401,
+                    detail="Sessão encerrada. Faça login novamente.",
+                )
+            usuario.sessao_atual_id = sid  # atributo solto, nao vai pro banco
 
         return usuario
 

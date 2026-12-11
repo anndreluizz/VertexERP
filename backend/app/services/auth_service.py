@@ -16,7 +16,9 @@ class AuthService:
         db: Session,
         usuario_id: int,
         dispositivo: str | None = None,
-    ) -> str:
+    ) -> RefreshToken:
+        """Cria a sessao e devolve o registro: o .token vai pro cliente e o
+        .id vai dentro do access token como "sid" (ver get_current_user)."""
 
         token = secrets.token_urlsafe(48)
 
@@ -30,7 +32,7 @@ class AuthService:
 
         RefreshTokenRepository.criar(db, novo)
 
-        return token
+        return novo
 
     @staticmethod
     def validar_refresh_token(db: Session, token: str) -> RefreshToken | None:

@@ -9,15 +9,19 @@ from app.schemas.user import UserCreate
 from app.repositories.user_repository import UserRepository
 
 
-def _revogar_sessoes(db: Session, usuario_id: int) -> None:
+def _revogar_sessoes(db: Session, usuario_id: int, exceto_id: int | None = None) -> None:
     """Senha trocada = sessoes antigas (refresh token de 90 dias,
     ex.: celular perdido/roubado) deixam de valer -- sem isso quem
-    tinha a sessao continuava entrando mesmo depois da troca."""
+    tinha a sessao continuava entrando mesmo depois da troca.
+    exceto_id: a sessao de quem acabou de trocar a propria senha continua."""
 
-    db.query(RefreshToken).filter(
+    consulta = db.query(RefreshToken).filter(
         RefreshToken.usuario_id == usuario_id,
         RefreshToken.revogado.is_(False),
-    ).update({"revogado": True}, synchronize_session=False)
+    )
+    if exceto_id is not None:
+        consulta = consulta.filter(RefreshToken.id != exceto_id)
+    consulta.update({"revogado": True}, synchronize_session=False)
 
 
 class UserService:
@@ -132,7 +136,9 @@ class UserService:
 
         validar_senha_nova(senha_nova)
         usuario.senha = gerar_hash(senha_nova)
-        _revogar_sessoes(db, usuario.id)
+        _revogar_sessoes(
+            db, usuario.id, getattr(usuario, "sessao_atual_id", None)
+        )
 
         return UserRepository.atualizar(db, usuario)
 

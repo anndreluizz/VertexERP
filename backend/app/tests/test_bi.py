@@ -198,7 +198,7 @@ def test_usuario_preso_a_loja_so_ve_a_dele(client, db, produto, usuario_comum):
     usuario_comum.loja_id = filial.id
     db.commit()
     token = client.post(
-        "/auth/login", json={"email": usuario_comum.email, "senha": "123456"}
+        "/auth/login", json={"email": usuario_comum.email, "senha": "senha123456"}
     ).json()["access_token"]
 
     dados = _resumo(client, {"Authorization": f"Bearer {token}"}, loja_id=matriz.id).json()

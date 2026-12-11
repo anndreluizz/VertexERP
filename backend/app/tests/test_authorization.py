@@ -150,7 +150,7 @@ def test_admin_pode_promover_usuario_a_admin(
     # loga de novo pra pegar um token que reflita a promoção
     novo_token = client.post(
         "/auth/login",
-        json={"email": usuario_comum.email, "senha": "123456"},
+        json={"email": usuario_comum.email, "senha": "senha123456"},
     ).json()["access_token"]
 
     novos_headers = {"Authorization": f"Bearer {novo_token}"}

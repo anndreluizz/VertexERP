@@ -48,7 +48,7 @@ def test_despesa_sem_boleto_avisa_os_outros_admins(client, auth_headers, usuario
     from app.auth.hash import gerar_hash
     from app.models.user import User
 
-    outro = User(nome="Dona", email="dona@vertex.com", senha=gerar_hash("123456"), ativo=True, admin=True)
+    outro = User(nome="Dona", email="dona@vertex.com", senha=gerar_hash("senha123456"), ativo=True, admin=True)
     db.add(outro)
     db.commit()
 

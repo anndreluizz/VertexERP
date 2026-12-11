@@ -1,7 +1,7 @@
 def test_login_com_sucesso(client, usuario):
     response = client.post(
         "/auth/login",
-        json={"email": usuario.email, "senha": "123456"},
+        json={"email": usuario.email, "senha": "senha123456"},
     )
 
     assert response.status_code == 200
@@ -25,7 +25,7 @@ def test_login_com_senha_invalida(client, usuario):
 def test_login_com_email_inexistente(client):
     response = client.post(
         "/auth/login",
-        json={"email": "naoexiste@vertex.com", "senha": "123456"},
+        json={"email": "naoexiste@vertex.com", "senha": "senha123456"},
     )
 
     assert response.status_code == 401
@@ -54,7 +54,7 @@ def test_login_bloqueia_apos_muitas_senhas_erradas(client, usuario):
     # continuar adivinhando pra sempre
     bloqueada = client.post(
         "/auth/login",
-        json={"email": usuario.email, "senha": "123456"},
+        json={"email": usuario.email, "senha": "senha123456"},
     )
 
     assert bloqueada.status_code == 429
@@ -93,7 +93,7 @@ def test_login_com_sucesso_antes_do_limite_nao_bloqueia(client, usuario):
     # loga certo antes de bater o limite -- reseta o contador
     sucesso = client.post(
         "/auth/login",
-        json={"email": usuario.email, "senha": "123456"},
+        json={"email": usuario.email, "senha": "senha123456"},
     )
     assert sucesso.status_code == 200
 
@@ -113,7 +113,7 @@ def test_login_sem_2fa_ativo_continua_igual(client, usuario):
 
     response = client.post(
         "/auth/login",
-        json={"email": usuario.email, "senha": "123456"},
+        json={"email": usuario.email, "senha": "senha123456"},
     )
 
     assert response.status_code == 200
@@ -139,7 +139,7 @@ def test_login_com_2fa_ativo_nao_devolve_token_ainda(client, db, usuario, monkey
 
     response = client.post(
         "/auth/login",
-        json={"email": usuario.email, "senha": "123456"},
+        json={"email": usuario.email, "senha": "senha123456"},
     )
 
     assert response.status_code == 200
@@ -173,7 +173,7 @@ def test_fluxo_completo_de_2fa_ate_o_token(client, db, usuario, monkeypatch):
 
     primeiro_passo = client.post(
         "/auth/login",
-        json={"email": usuario.email, "senha": "123456"},
+        json={"email": usuario.email, "senha": "senha123456"},
     )
     verificacao_id = primeiro_passo.json()["verificacao_id"]
 
@@ -204,7 +204,7 @@ def test_verificar_2fa_com_codigo_errado_falha(client, db, usuario, monkeypatch)
 
     primeiro_passo = client.post(
         "/auth/login",
-        json={"email": usuario.email, "senha": "123456"},
+        json={"email": usuario.email, "senha": "senha123456"},
     )
     verificacao_id = primeiro_passo.json()["verificacao_id"]
 
@@ -241,7 +241,7 @@ def test_login_com_2fa_falha_de_envio_nao_deixa_passar(client, db, usuario, monk
 
     resposta = client.post(
         "/auth/login",
-        json={"email": usuario.email, "senha": "123456"},
+        json={"email": usuario.email, "senha": "senha123456"},
     )
 
     assert resposta.status_code == 503

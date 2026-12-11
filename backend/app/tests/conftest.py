@@ -226,7 +226,7 @@ def usuario(db):
     novo = User(
         nome="Usuário Teste",
         email="teste@vertex.com",
-        senha=gerar_hash("123456"),
+        senha=gerar_hash("senha123456"),
         ativo=True,
         admin=True,
     )
@@ -240,7 +240,7 @@ def usuario(db):
 def auth_headers(client, usuario):
     response = client.post(
         "/auth/login",
-        json={"email": usuario.email, "senha": "123456"},
+        json={"email": usuario.email, "senha": "senha123456"},
     )
     token = response.json()["access_token"]
     return {"Authorization": f"Bearer {token}"}
@@ -253,7 +253,7 @@ def usuario_comum(db):
     novo = User(
         nome="Usuário Comum",
         email="comum@vertex.com",
-        senha=gerar_hash("123456"),
+        senha=gerar_hash("senha123456"),
         ativo=True,
         admin=False,
     )
@@ -267,7 +267,7 @@ def usuario_comum(db):
 def auth_headers_comum(client, usuario_comum):
     response = client.post(
         "/auth/login",
-        json={"email": usuario_comum.email, "senha": "123456"},
+        json={"email": usuario_comum.email, "senha": "senha123456"},
     )
     token = response.json()["access_token"]
     return {"Authorization": f"Bearer {token}"}

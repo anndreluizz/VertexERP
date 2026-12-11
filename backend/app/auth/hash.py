@@ -18,3 +18,21 @@ def verificar_hash(
         senha,
         senha_hash
     )
+
+
+_SENHAS_FRACAS = {
+    "12345678", "123456789", "1234567890", "87654321", "11111111",
+    "00000000", "password", "senha123", "12341234", "qwertyui",
+    "abcd1234", "senha1234", "admin123",
+}
+
+
+def validar_senha_nova(senha: str) -> None:
+    """Regra minima de senha (cadastro, troca e redefinicao). Levanta
+    Exception simples -- o handler do main.py devolve 400 com a mensagem."""
+    if not senha or len(senha) < 8:
+        raise Exception("A senha precisa ter pelo menos 8 caracteres.")
+    if len(senha.encode("utf-8")) > 72:
+        raise Exception("A senha pode ter no máximo 72 caracteres.")
+    if len(set(senha)) == 1 or senha.lower() in _SENHAS_FRACAS:
+        raise Exception("Essa senha é fácil demais de adivinhar. Escolha outra.")

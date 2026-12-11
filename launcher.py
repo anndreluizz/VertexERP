@@ -518,7 +518,7 @@ def backend_pronto():
 
     try:
         urllib.request.urlopen(
-            f"https://127.0.0.1:{porta}/docs", timeout=3, context=contexto
+            f"https://127.0.0.1:{porta}/", timeout=3, context=contexto
         )
         return True
     except Exception:

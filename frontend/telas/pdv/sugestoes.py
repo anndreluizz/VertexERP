@@ -7,6 +7,7 @@ from PySide6.QtWidgets import QHBoxLayout, QLabel, QListWidget, QListWidgetItem,
 
 from design import tokens
 from services.pdv_service import pesquisar_produtos
+from services.worker import rodar_em_thread
 from telas.pdv.comum import _separar_multiplicador
 from utils.formatacao import eh_fracionado, formatar_moeda, formatar_quantidade
 
@@ -58,6 +59,12 @@ def _linha(produto):
     return w
 
 
+def _buscar(termo, limite):
+    # roda na thread de fundo: devolve o termo junto pra tela descartar
+    # resposta velha (quem digitou mais enquanto a busca ainda voltava)
+    return termo, pesquisar_produtos(termo, limite=limite)
+
+
 class SugestoesMixin:
 
     def _iniciar_sugestoes(self):
@@ -97,8 +104,30 @@ class SugestoesMixin:
             self._esconder_sugestoes()
             return
 
-        # pede 1 a mais so' pra saber se existem outros alem dos listados
-        produtos = pesquisar_produtos(termo, limite=MAX_SUGESTOES + 1)
+        # a busca vai pro servidor: fora da thread da tela, senao a janela
+        # congela a cada tecla quando a rede/servidor esta lento. Pede 1 a
+        # mais so' pra saber se existem outros alem dos listados.
+        self._termo_sugestao = termo
+        rodar_em_thread(
+            self,
+            _buscar,
+            termo,
+            MAX_SUGESTOES + 1,
+            ao_sucesso=self._ao_buscar_sugestoes,
+            ao_erro=self._ao_erro_sugestoes,
+        )
+
+    def _ao_erro_sugestoes(self, _erro):
+        self._esconder_sugestoes()
+
+    def _ao_buscar_sugestoes(self, resultado):
+        termo, produtos = resultado
+        # o campo mudou desde que a busca saiu: essa resposta e' velha
+        if termo != getattr(self, "_termo_sugestao", None):
+            return
+        self._mostrar_sugestoes(produtos)
+
+    def _mostrar_sugestoes(self, produtos):
         tem_mais = len(produtos) > MAX_SUGESTOES
         produtos = produtos[:MAX_SUGESTOES]
         if not produtos:

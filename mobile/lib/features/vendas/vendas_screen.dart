@@ -194,47 +194,49 @@ class _Conteudo extends StatelessWidget {
       }
     }
 
-    return ListView(
+    // sob demanda: um periodo longo tem centenas de vendas. Cada item e'
+    // construido so' quando chega perto da tela.
+    final blocos = <Widget Function()>[
+      () => _Resumo(vendas: vendas, periodo: periodo, totalOntem: totalOntem),
+      if (doPeriodo.isEmpty)
+        () => Padding(
+          padding: const EdgeInsets.only(top: 48),
+          child: Center(
+            child: Text(
+              'Nenhuma venda nesse período.',
+              style: TextStyle(color: VertexColors.textoSecundario),
+            ),
+          ),
+        )
+      else
+        for (final (titulo, grupo) in _agrupar(doPeriodo, periodo)) ...[
+          () => CabecalhoGrupo(
+            titulo,
+            resumo: moedaTela(
+              grupo.fold<double>(0, (s, i) => s + _valorEfetivo(i)),
+            ),
+          ),
+          () => ListaAgrupada(
+            recuo: 30,
+            linhas: [
+              for (final item in grupo)
+                switch (item) {
+                  AtividadeVenda(:final venda) => _LinhaVenda(venda: venda),
+                  AtividadeRecebimento(:final movimento, :final clienteNome) =>
+                    _LinhaRecebimento(
+                      movimento: movimento,
+                      clienteNome: clienteNome,
+                    ),
+                },
+            ],
+          ),
+        ],
+    ];
+
+    return ListView.builder(
       padding: const EdgeInsets.fromLTRB(16, 0, 16, 24),
-      children: [
-        _Resumo(vendas: vendas, periodo: periodo, totalOntem: totalOntem),
-        if (doPeriodo.isEmpty)
-          Padding(
-            padding: const EdgeInsets.only(top: 48),
-            child: Center(
-              child: Text(
-                'Nenhuma venda nesse período.',
-                style: TextStyle(color: VertexColors.textoSecundario),
-              ),
-            ),
-          )
-        else
-          for (final (titulo, grupo) in _agrupar(doPeriodo, periodo)) ...[
-            CabecalhoGrupo(
-              titulo,
-              resumo: moedaTela(
-                grupo.fold<double>(0, (s, i) => s + _valorEfetivo(i)),
-              ),
-            ),
-            ListaAgrupada(
-              recuo: 30,
-              linhas: [
-                for (final item in grupo)
-                  switch (item) {
-                    AtividadeVenda(:final venda) => _LinhaVenda(venda: venda),
-                    AtividadeRecebimento(
-                      :final movimento,
-                      :final clienteNome,
-                    ) =>
-                      _LinhaRecebimento(
-                        movimento: movimento,
-                        clienteNome: clienteNome,
-                      ),
-                  },
-              ],
-            ),
-          ],
-      ],
+      itemCount: blocos.length,
+      itemBuilder: (context, i) => blocos[i](),
     );
   }
 }

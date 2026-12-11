@@ -187,17 +187,10 @@ class _ClientesScreenState extends ConsumerState<ClientesScreen> {
                       );
                     }
 
-                    return ListView(
-                      padding: const EdgeInsets.fromLTRB(16, 0, 16, 24),
-                      children: [
-                        ListaAgrupada(
-                          recuo: 68,
-                          linhas: [
-                            for (final item in filtrados)
-                              _LinhaCliente(item: item),
-                          ],
-                        ),
-                      ],
+                    return ListaEmBlocos(
+                      recuo: 68,
+                      total: filtrados.length,
+                      construir: (i) => _LinhaCliente(item: filtrados[i]),
                     );
                   },
                 ),

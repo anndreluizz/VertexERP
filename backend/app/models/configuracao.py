@@ -4,6 +4,7 @@ from decimal import Decimal
 from sqlalchemy import Boolean, DateTime, Integer, LargeBinary, Numeric, String
 from sqlalchemy.orm import Mapped, mapped_column
 
+from app.core.cifra import TextoCifrado
 from app.database.base import Base
 
 
@@ -84,7 +85,7 @@ class Configuracao(Base):
     )
 
     smtp_senha: Mapped[str | None] = mapped_column(
-        String(255),
+        TextoCifrado,
         nullable=True
     )
 
@@ -108,7 +109,7 @@ class Configuracao(Base):
     )
 
     whatsapp_token: Mapped[str | None] = mapped_column(
-        String(150),
+        TextoCifrado,
         nullable=True
     )
 

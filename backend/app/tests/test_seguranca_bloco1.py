@@ -92,3 +92,49 @@ def test_sem_ip_continua_bloqueando_so_por_email():
     for _ in range(rate_limit.MAX_TENTATIVAS):
         rate_limit.registrar_falha("a@loja.com")
     assert rate_limit.segundos_ate_desbloquear("a@loja.com") > 0
+
+
+# ---- bloco 2: encerrar sessao derruba o access token na hora ----
+
+def _logar(client, email="admin@vertex.com", senha="senha123456"):
+    r = client.post("/auth/login", json={"email": email, "senha": senha})
+    assert r.status_code == 200, r.text
+    return r.json()
+
+
+def test_encerrar_sessao_derruba_o_access_token(client, usuario):
+    dados = _logar(client, usuario.email)
+    h = {"Authorization": f"Bearer {dados['access_token']}"}
+    assert client.get("/auth/me", headers=h).status_code == 200
+
+    # outro "aparelho" (segundo login) encerra a primeira sessao
+    h2 = {"Authorization": f"Bearer {_logar(client, usuario.email)['access_token']}"}
+    sessoes = client.get("/auth/sessoes", headers=h2).json()
+    alvo = min(s["id"] for s in sessoes)
+    assert client.delete(f"/auth/sessoes/{alvo}", headers=h2).status_code == 200
+
+    r = client.get("/auth/me", headers=h)
+    assert r.status_code == 401 and "Sessão encerrada" in r.json()["detail"]
+    assert client.get("/auth/me", headers=h2).status_code == 200
+
+
+def test_refresh_gera_access_token_da_mesma_sessao(client, usuario):
+    dados = _logar(client, usuario.email)
+    novo = client.post("/auth/refresh", json={"refresh_token": dados["refresh_token"]}).json()
+    h = {"Authorization": f"Bearer {novo['access_token']}"}
+    assert client.get("/auth/me", headers=h).status_code == 200
+
+
+def test_trocar_a_propria_senha_mantem_a_sessao_atual_e_derruba_as_outras(client, usuario):
+    atual = {"Authorization": f"Bearer {_logar(client, usuario.email)['access_token']}"}
+    outra = {"Authorization": f"Bearer {_logar(client, usuario.email)['access_token']}"}
+
+    r = client.put(
+        "/auth/senha",
+        json={"senha_atual": "senha123456", "senha_nova": "NovaSenha789"},
+        headers=atual,
+    )
+    assert r.status_code == 200, r.text
+
+    assert client.get("/auth/me", headers=atual).status_code == 200
+    assert client.get("/auth/me", headers=outra).status_code == 401

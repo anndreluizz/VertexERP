@@ -37,24 +37,26 @@ def _emitir_tokens(db: Session, usuario, dispositivo: str | None):
     tanto pelo login sem 2FA quanto pelo /auth/verificar-2fa (2o passo
     de quem tem 2FA ativo), pra nao duplicar essa parte nos dois."""
 
+    # Sessao de longa duracao (90 dias), revogavel a qualquer momento
+    # (ver /auth/sessoes). O id dela vai dentro do access token ("sid"):
+    # get_current_user confere a cada pedido se a sessao continua valida,
+    # entao encerrar a sessao derruba o access token na hora (sem isso ele
+    # valeria ate expirar, 24 h).
+    sessao = AuthService.gerar_refresh_token(
+        db, usuario.id, dispositivo=dispositivo
+    )
+
     token = criar_token(
         {
             "sub": usuario.email,
-            "id": usuario.id
+            "id": usuario.id,
+            "sid": sessao.id,
         }
-    )
-
-    # Sessao de longa duracao (90 dias), revogavel a qualquer momento
-    # (ver /auth/sessoes) -- o access_token acima sozinho nunca teria
-    # como ser "deslogado remotamente", ja que fica valido ate expirar
-    # naturalmente sem nenhum jeito de invalidar antes disso.
-    refresh_token = AuthService.gerar_refresh_token(
-        db, usuario.id, dispositivo=dispositivo
     )
 
     return {
         "access_token": token,
-        "refresh_token": refresh_token,
+        "refresh_token": sessao.token,
         "token_type": "bearer"
     }
 
@@ -203,7 +205,8 @@ def refresh(
     novo_access_token = criar_token(
         {
             "sub": usuario.email,
-            "id": usuario.id
+            "id": usuario.id,
+            "sid": sessao.id,
         }
     )
 

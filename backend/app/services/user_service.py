@@ -128,6 +128,12 @@ class UserService:
         ainda válido) não conseguir travar o dono de fora só trocando
         a senha sem saber a antiga."""
 
+        # `usuario` veio da sessao do get_current_user, outra sessao do
+        # banco que a `db` da rota: gravar nele e dar commit em `db` nao
+        # salvava nada (e o refresh falhava). Recarrega na sessao certa.
+        sessao_atual_id = getattr(usuario, "sessao_atual_id", None)
+        usuario = UserRepository.buscar_por_id(db, usuario.id)
+
         if not verificar_hash(senha_atual, usuario.senha):
             raise Exception("Senha atual incorreta.")
 
@@ -136,9 +142,7 @@ class UserService:
 
         validar_senha_nova(senha_nova)
         usuario.senha = gerar_hash(senha_nova)
-        _revogar_sessoes(
-            db, usuario.id, getattr(usuario, "sessao_atual_id", None)
-        )
+        _revogar_sessoes(db, usuario.id, sessao_atual_id)
 
         return UserRepository.atualizar(db, usuario)
 

@@ -99,3 +99,30 @@ def test_pesquisa_respeita_o_limite_pedido(client, auth_headers, db):
     assert qtd("&limite=31") == 31     # PDV pede 1 a mais pra saber se ha mais
     assert qtd("&limite=100") == 35
     assert client.get("/pdv/produtos?q=limite&limite=101", headers=auth_headers).status_code == 422
+
+
+def test_pesquisa_comeco_de_palavra_estoque_e_erro_de_digitacao(client, auth_headers, db):
+    from app.models.produto import Produto
+
+    for codigo, nome, estoque in [
+        ("Q401", "Banana Prata", 5),
+        ("Q402", "Ana Maria Vestido", 0),
+        ("Q403", "Vestido de Ana", 3),
+        ("Q404", "Camiseta Basica", 2),
+    ]:
+        db.add(Produto(
+            codigo=codigo, nome=nome, preco_custo=1, preco_venda=2,
+            estoque=estoque, estoque_minimo=1, ativo=True,
+        ))
+    db.commit()
+
+    def nomes(q):
+        r = client.get(f"/pdv/produtos?q={q}", headers=auth_headers)
+        assert r.status_code == 200
+        return [p["nome"] for p in r.json()]
+
+    # "ana" nao acha "Banana"; o zerado fica por ultimo
+    assert nomes("ana") == ["Vestido de Ana", "Ana Maria Vestido"]
+    # erro de digitacao corrigido so' quando nao ha resultado exato
+    assert nomes("camizeta") == ["Camiseta Basica"]
+    assert nomes("zzzxxx") == []

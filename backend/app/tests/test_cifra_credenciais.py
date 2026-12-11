@@ -31,7 +31,8 @@ def test_sem_secret_key_nao_cifra(monkeypatch):
     assert cifra.cifrar("segredo") == "segredo"
 
 
-def test_no_banco_fica_cifrado_e_o_codigo_le_em_claro(db):
+def test_no_banco_fica_cifrado_e_o_codigo_le_em_claro(db, monkeypatch):
+    monkeypatch.setenv("SECRET_KEY", "chave-de-teste")  # no CI nao ha .env
     cfg = Configuracao(nome_loja="Loja", smtp_senha="senha-smtp-123", whatsapp_token="tok-wpp-456")
     db.add(cfg)
     db.commit()

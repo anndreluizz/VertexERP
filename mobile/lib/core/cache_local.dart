@@ -69,4 +69,14 @@ class CacheLocal {
       DateTime.parse(linha['atualizado_em'] as String),
     );
   }
+
+  /// Apaga tudo que foi guardado. Chamado no logout e na troca de
+  /// servidor: o cache tem dado financeiro (dashboard) e nao e' separado
+  /// por usuario -- sem isso, quem entra depois veria o ultimo dado do
+  /// usuario anterior quando a rede falha.
+  static Future<void> limpar() async {
+    if (kIsWeb) return;
+    final db = await _abrir();
+    await db.delete('cache');
+  }
 }

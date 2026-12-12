@@ -3,7 +3,8 @@ import sys
 
 from alembic import command
 from alembic.config import Config
-from fastapi import FastAPI, Request
+from fastapi import Depends, FastAPI, Request
+from app.auth.dependencies import auditar_escrita, exigir_financeiro
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
 from fastapi.staticfiles import StaticFiles
@@ -117,24 +118,24 @@ def handle_generic_exception(request: Request, exc: Exception):
 app.include_router(auth_router)
 app.include_router(users_router)
 app.include_router(dashboard_router)
-app.include_router(clientes_router)
-app.include_router(categorias_router)
-app.include_router(marcas_router)
-app.include_router(produtos_router)
+app.include_router(clientes_router, dependencies=[Depends(auditar_escrita)])
+app.include_router(categorias_router, dependencies=[Depends(auditar_escrita)])
+app.include_router(marcas_router, dependencies=[Depends(auditar_escrita)])
+app.include_router(produtos_router, dependencies=[Depends(auditar_escrita)])
 app.include_router(vendas_router)
-app.include_router(caixa_router)
-app.include_router(movimento_caixa_router)
+app.include_router(caixa_router, dependencies=[Depends(auditar_escrita)])
+app.include_router(movimento_caixa_router, dependencies=[Depends(auditar_escrita)])
 app.include_router(contas_pagar_router)
 app.include_router(contas_recorrentes_router)
-app.include_router(categorias_despesa_router)
-app.include_router(centros_custo_router)
-app.include_router(plano_contas_router)
+app.include_router(categorias_despesa_router, dependencies=[Depends(exigir_financeiro), Depends(auditar_escrita)])
+app.include_router(centros_custo_router, dependencies=[Depends(exigir_financeiro), Depends(auditar_escrita)])
+app.include_router(plano_contas_router, dependencies=[Depends(exigir_financeiro), Depends(auditar_escrita)])
 app.include_router(extrato_bancario_router)
 app.include_router(perfis_router)
 app.include_router(auditoria_router)
 app.include_router(pdv_router)
-app.include_router(estoque_router)
-app.include_router(fiado_router)
+app.include_router(estoque_router, dependencies=[Depends(auditar_escrita)])
+app.include_router(fiado_router, dependencies=[Depends(auditar_escrita)])
 app.include_router(relatorios_router)
 app.include_router(bi_router)
 app.include_router(atualizacao_router)
@@ -143,8 +144,8 @@ app.include_router(notificacoes_router)
 app.include_router(backup_router)
 app.include_router(aprovacoes_router)
 app.include_router(lojas_router)
-app.include_router(fornecedores_router)
-app.include_router(compras_router)
+app.include_router(fornecedores_router, dependencies=[Depends(auditar_escrita)])
+app.include_router(compras_router, dependencies=[Depends(auditar_escrita)])
 app.include_router(vitrine_router)
 
 # Versao web do app do celular (iPhone pelo Safari, via Tailscale HTTPS):

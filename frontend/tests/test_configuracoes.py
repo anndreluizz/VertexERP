@@ -72,3 +72,40 @@ def test_busca_do_menu_de_configuracoes():
     assert secao_corresponde("usuario", "Usuários e perfis")
     assert not secao_corresponde("pix", "Backup")
     assert secao_corresponde("", "Backup")
+
+
+# ---- exigir 2FA dos administradores --------------------------------
+
+
+def test_exigir_2fa_admin_comeca_desligado_e_carrega_do_servidor():
+    tela = _tela_configuracoes()
+    assert tela.exigir_2fa_admin.isChecked() is False
+
+    tela._ao_carregar_sucesso({"exigir_2fa_admin": True})
+    assert tela.exigir_2fa_admin.isChecked() is True
+
+    tela._ao_carregar_sucesso({"exigir_2fa_admin": False})
+    assert tela.exigir_2fa_admin.isChecked() is False
+
+
+def test_salvar_envia_exigir_2fa_admin_ao_servidor():
+    tela = _tela_configuracoes()
+    tela._ao_carregar_sucesso({})
+    tela.exigir_2fa_admin.setChecked(True)
+
+    with mock.patch("telas.configuracoes.configuracoes.rodar_em_thread"):
+        tela.salvar()
+
+    assert tela._salvar_dados_pendente["exigir_2fa_admin"] is True
+
+
+def test_mascarar_dados_clientes_carrega_e_salva():
+    tela = _tela_configuracoes()
+    assert tela.mascarar_dados_clientes.isChecked() is False
+
+    tela._ao_carregar_sucesso({"mascarar_dados_clientes": True})
+    assert tela.mascarar_dados_clientes.isChecked() is True
+
+    with mock.patch("telas.configuracoes.configuracoes.rodar_em_thread"):
+        tela.salvar()
+    assert tela._salvar_dados_pendente["mascarar_dados_clientes"] is True

@@ -1,7 +1,15 @@
 from datetime import datetime
 from decimal import Decimal
 
-from sqlalchemy import Boolean, DateTime, Integer, LargeBinary, Numeric, String
+from sqlalchemy import (
+    Boolean,
+    DateTime,
+    Integer,
+    LargeBinary,
+    Numeric,
+    String,
+    false,
+)
 from sqlalchemy.orm import Mapped, mapped_column
 
 from app.core.cifra import TextoCifrado
@@ -97,6 +105,24 @@ class Configuracao(Base):
     smtp_ativo: Mapped[bool] = mapped_column(
         Boolean,
         default=False
+    )
+
+    # 2FA por e-mail obrigatorio pra quem e' administrador, mesmo sem ter
+    # ligado o dele (ver auth.py::login). Desligado por padrao e so' liga
+    # com o e-mail provado funcionando (ConfiguracaoService.atualizar):
+    # sem isso, um SMTP quebrado trancaria o admin fora do sistema.
+    # CPF/telefone/e-mail de cliente mascarados pra quem nao tem a permissao
+    # clientes.dados_completos (ver api/v1/clientes.py). Desligado por padrao.
+    mascarar_dados_clientes: Mapped[bool] = mapped_column(
+        Boolean,
+        default=False,
+        server_default=false(),
+    )
+
+    exigir_2fa_admin: Mapped[bool] = mapped_column(
+        Boolean,
+        default=False,
+        server_default=false(),
     )
 
     # Integracao com WhatsApp (via Z-API) -- instance_id/token sao a

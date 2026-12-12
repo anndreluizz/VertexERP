@@ -1,3 +1,5 @@
+from datetime import datetime
+
 from fastapi import Depends, HTTPException, Request
 from fastapi.security import HTTPBearer, HTTPAuthorizationCredentials
 from jose import jwt, JWTError
@@ -72,6 +74,7 @@ def get_current_user(
             if (
                 sessao is None
                 or sessao.revogado
+                or sessao.expira_em < datetime.utcnow()
                 or sessao.usuario_id != usuario.id
             ):
                 raise HTTPException(
@@ -218,6 +221,29 @@ def exigir_permissao(chave: str, auditar: bool = True):
         return usuario
 
     return dependencia
+
+
+def auditar_escrita(
+    request: Request,
+    usuario: User = Depends(get_current_user),
+    db: Session = Depends(get_db),
+):
+    """Router-level: toda escrita (POST/PUT/PATCH/DELETE) vira uma linha
+    em LogAuditoria com quem fez, o metodo e a rota. NAO bloqueia ninguem:
+    serve pras rotas que so' exigem login (sangria, contagem de estoque,
+    importar CSV...) e nao tinham rastro. Falha ao gravar nunca derruba
+    a operacao."""
+    if request.method in ("GET", "HEAD", "OPTIONS"):
+        return
+    try:
+        rota = request.scope.get("route")
+        caminho = getattr(rota, "path", request.url.path)
+        LogAuditoriaService.registrar(
+            db, usuario.id, f"escrita:{request.method}",
+            ip=_ip_do_pedido(request), detalhes=caminho,
+        )
+    except Exception:
+        db.rollback()
 
 
 # telas financeiras inteiras (router-level) -- quem nao tem e' Vendedor

@@ -554,6 +554,13 @@ class PrincipalWindow(QMainWindow):
         if resposta != QMessageBox.Yes:
             return
 
+        # encerra a sessao no servidor tambem (o token roubado depois nao
+        # serve mais); falha de rede nunca impede de sair
+        try:
+            api.post("/auth/logout", {})
+        except Exception:
+            pass
+
         api.logout()
 
         from telas.login import LoginWindow

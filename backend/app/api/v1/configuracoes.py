@@ -26,7 +26,7 @@ def atualizar_configuracao(
     db: Session = Depends(get_db),
     usuario=Depends(get_current_admin)
 ):
-    return ConfiguracaoService.atualizar(db, dados)
+    return ConfiguracaoService.atualizar(db, dados, por_usuario=usuario)
 
 
 @router.get("/logo")

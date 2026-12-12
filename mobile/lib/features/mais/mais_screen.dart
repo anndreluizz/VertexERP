@@ -151,7 +151,7 @@ class MaisScreen extends ConsumerWidget {
 
     if (confirmar != true) return;
 
-    ref.read(sessaoControllerProvider.notifier).logout();
+    ref.read(sessaoControllerProvider.notifier).logout(avisarServidor: true);
   }
 
   void _abrir(BuildContext context, Widget tela) {

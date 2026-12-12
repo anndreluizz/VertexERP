@@ -17,7 +17,29 @@ from app.services.cliente_service import ClienteService
 from app.services.cliente_observacao_service import ClienteObservacaoService
 from app.services.aprovacao_service import AprovacaoService
 from app.services.whatsapp_service import WhatsappService
-from app.auth.dependencies import get_current_admin, get_current_user, exigir_permissao, resolver_loja_id
+from app.auth.dependencies import get_current_admin, get_current_user, exigir_permissao, resolver_loja_id, usuario_tem_permissao
+from app.services.configuracao_service import ConfiguracaoService
+
+
+def _mascara(valor: str | None) -> str | None:
+    if not valor:
+        return valor
+    if "@" in valor:
+        nome, _, dominio = valor.partition("@")
+        return f"{nome[:1]}***@{dominio}"
+    return f"***{valor[-2:]}"
+
+
+def _ver(db, usuario, cliente):
+    """ClienteResponse, com CPF/telefone/e-mail mascarados se a opcao
+    'mascarar_dados_clientes' esta ligada e o usuario nao tem a permissao."""
+    resp = ClienteResponse.model_validate(cliente)
+    if (ConfiguracaoService.buscar(db).mascarar_dados_clientes
+            and not usuario_tem_permissao(db, usuario, "clientes.dados_completos")):
+        resp.cpf_cnpj = _mascara(resp.cpf_cnpj)
+        resp.telefone = _mascara(resp.telefone)
+        resp.email = _mascara(resp.email)
+    return resp
 
 router = APIRouter(
     prefix="/clientes",
@@ -32,9 +54,9 @@ def criar_cliente(
     usuario=Depends(get_current_user)
 ):
     try:
-        return ClienteService.criar(
+        return _ver(db, usuario, ClienteService.criar(
             db, dados, resolver_loja_id(db, usuario, loja_id)
-        )
+        ))
     except Exception as e:
         raise HTTPException(status_code=400, detail=str(e))
 
@@ -49,7 +71,7 @@ def listar_clientes(
     db: Session = Depends(get_db),
     usuario=Depends(get_current_user)
 ):
-    return ClienteService.listar(db, skip, limit, loja_id)
+    return [_ver(db, usuario, c) for c in ClienteService.listar(db, skip, limit, loja_id)]
 
 
 @router.get("/{cliente_id}", response_model=ClienteResponse)
@@ -66,7 +88,7 @@ def buscar_cliente(
             detail="Cliente não encontrado.",
         )
 
-    return cliente
+    return _ver(db, usuario, cliente)
 
 
 @router.get("/{cliente_id}/foto")
@@ -167,11 +189,11 @@ def atualizar_cliente(
     usuario=Depends(get_current_user)
 ):
     try:
-        return ClienteService.atualizar(
+        return _ver(db, usuario, ClienteService.atualizar(
             db,
             cliente_id,
             dados
-        )
+        ))
     except Exception as e:
         raise HTTPException(status_code=400, detail=str(e))
 

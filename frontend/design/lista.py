@@ -85,12 +85,19 @@ class FaixaAtencao(QFrame):
         self._layout = QHBoxLayout(self)
         self._layout.setContentsMargins(16, 8, 12, 8)
         self._layout.setSpacing(14)
+        self._dispensado = None   # avisos que o usuario fechou no "x"
+        self.hide()
+
+    def _fechar(self, chave):
+        # volta sozinha se os avisos mudarem (numero novo = informacao nova)
+        self._dispensado = chave
         self.hide()
 
     def definir(self, avisos):
         _limpar(self._layout)
 
-        if not avisos:
+        chave = tuple(texto for texto, _, _ in avisos)
+        if not avisos or chave == self._dispensado:
             self.hide()
             return
 
@@ -137,6 +144,20 @@ class FaixaAtencao(QFrame):
             self._layout.addWidget(bt)
 
         self._layout.addStretch()
+
+        bt_fechar = QPushButton()
+        bt_fechar.setFixedSize(28, 28)
+        bt_fechar.setCursor(Qt.PointingHandCursor)
+        bt_fechar.setToolTip("Fechar aviso")
+        bt_fechar.setAccessibleName("Fechar aviso")
+        bt_fechar.setIcon(icone("x", cor=tokens.ALERTA_TEXTO, tamanho=16))
+        bt_fechar.setStyleSheet(f"""
+            QPushButton {{ background:transparent; border:none; border-radius:14px; }}
+            QPushButton:hover {{ background:{tokens.CARD}; }}
+        """)
+        bt_fechar.clicked.connect(lambda _=False, c=chave: self._fechar(c))
+        self._layout.addWidget(bt_fechar)
+
         self.show()
 
 

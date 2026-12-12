@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../models/usuario.dart';
 import 'api_client.dart';
+import 'cache_local.dart';
 import 'vertex_storage.dart';
 
 enum StatusSessao {
@@ -310,7 +311,16 @@ class SessaoController extends StateNotifier<SessaoState> {
 
   Future<String?> ultimoEmail() => _storage.lerUltimoEmail();
 
+  /// Falha ao limpar o cache nunca pode impedir o logout (ex.: plugin
+  /// indisponivel em teste) -- o pior caso e' o cache ficar como estava.
+  Future<void> _limparCache() async {
+    try {
+      await CacheLocal.limpar();
+    } catch (_) {}
+  }
+
   Future<void> trocarServidor() async {
+    await _limparCache();
     await _storage.removerToken();
     _api.removerToken();
     _refreshToken = null;
@@ -318,6 +328,7 @@ class SessaoController extends StateNotifier<SessaoState> {
   }
 
   Future<void> logout() async {
+    await _limparCache();
     await _storage.removerToken();
     _api.removerToken();
     _refreshToken = null;

@@ -154,11 +154,11 @@ def _status_cliente(cliente, agr, prazo_dias):
     if not agr:
         return "Sem movimento", "neutro"
 
+    # sem selo "Atrasado · N dias" (pedido do dono, 12/12): quem esta' atrasado
+    # aparece como "Fiado em aberto" aqui; o filtro Inadimplentes e o cartao
+    # do topo continuam existindo
     if cliente_analise.eh_inadimplente(agr, prazo_dias):
-        return f"Atrasado · {agr.get('dias_em_atraso')} dias", "erro"
-
-    if cliente_analise.atrasado_sem_ser_inadimplente(agr, prazo_dias):
-        return f"Atrasado · {agr.get('dias_em_atraso')} dias", "alerta"
+        return "Inadimplente", "erro"
 
     if cliente_analise.eh_em_dia(agr):
         return "Em dia", "sucesso"

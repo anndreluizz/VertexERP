@@ -50,7 +50,7 @@ from design.icons import icone, icone_pixmap
 from design.lista import BarraProgresso, FaixaAtencao, PainelDetalhe, PainelFixo, pagina_rolavel
 from design.teclado import tornar_acionavel
 from design.widgets import (
-    Avatar, Badge, BotaoPrimario, BotaoSecundario, CampoTexto, CardKPI, estilo_checkbox,
+    Avatar, Badge, botao_acao_linha, BotaoPrimario, BotaoSecundario, CampoTexto, CardKPI, estilo_checkbox,
 )
 from services.worker import rodar_em_thread, em_paralelo
 from services import api
@@ -402,6 +402,12 @@ class Produtos(QWidget):
             self.tabela.horizontalHeader().setSectionResizeMode(coluna, QHeaderView.Fixed)
             self.tabela.setColumnWidth(coluna, largura)
 
+        # cabecalho acompanha o conteudo da coluna (antes todos centralizados,
+        # com Codigo/Produto alinhados a esquerda embaixo)
+        for coluna, alinh in ((2, Qt.AlignLeft), (3, Qt.AlignLeft), (6, Qt.AlignRight)):
+            cab = self.tabela.horizontalHeaderItem(coluna)
+            if cab is not None:
+                cab.setTextAlignment(alinh | Qt.AlignVCenter)
         self.tabela.setAlternatingRowColors(True)
 
         # os widgets das celulas (foto, badges, acoes) so' sao criados nas
@@ -728,11 +734,8 @@ class Produtos(QWidget):
             botao.setText(f"{botao.property('rotulo')}  {contagem.get(chave, 0)}")
 
         avisos = []
-        if sem_estoque:
-            avisos.append((
-                f"{sem_estoque} produto{'s' if sem_estoque != 1 else ''} sem estoque",
-                "Ver lista", lambda: self.selecionar_status("SEM_ESTOQUE"),
-            ))
+        # "sem estoque" ja' aparece no card de reposicao e no chip de filtro;
+        # repetir aqui era o mesmo numero 4 vezes (Navalha de Occam)
         if estoque_baixo:
             avisos.append((
                 f"{estoque_baixo} abaixo do mínimo",
@@ -1154,7 +1157,10 @@ class Produtos(QWidget):
         layout.setSpacing(5)
         layout.setAlignment(Qt.AlignCenter)
 
-        layout.addWidget(Badge(str(estoque), variante), 0, Qt.AlignHCenter)
+        selo = Badge(str(estoque), variante)
+        # numero legivel de longe (antes 12px, perdido sobre a barra)
+        selo.setStyleSheet(selo.styleSheet() + f"font-size:{tokens.TAMANHO_MD}px; font-weight:800; padding:2px 12px;")
+        layout.addWidget(selo, 0, Qt.AlignHCenter)
 
         base = minimo * 3 if minimo > 0 else max(estoque, 1)
         barra = BarraProgresso(estoque / base * 100, cor_barra, altura=4)
@@ -1180,32 +1186,18 @@ class Produtos(QWidget):
         container.setStyleSheet("background:transparent;")
         layout = QHBoxLayout(container)
         layout.setContentsMargins(4, 0, 4, 0)
-        layout.setSpacing(2)
+        layout.setSpacing(6)
         layout.setAlignment(Qt.AlignCenter)
 
-        bt_editar = QPushButton()
-        bt_editar.setFixedSize(28, 28)
-        bt_editar.setCursor(Qt.PointingHandCursor)
-        bt_editar.setToolTip("Editar produto")
-        bt_editar.setAccessibleName("Editar produto")
-        bt_editar.setIcon(icone("edit-2", cor=tokens.PRIMARIA, tamanho=15))
-        bt_editar.setStyleSheet(f"""
-            QPushButton {{ background:transparent; border:none; border-radius:6px; }}
-            QPushButton:hover {{ background:{tokens.PRIMARIA_CLARA}; }}
-        """)
-        bt_editar.clicked.connect(lambda checked=False, p=produto: self._abrir_edicao(p))
+        bt_editar = botao_acao_linha(
+            "edit-2", tokens.PRIMARIA, tokens.PRIMARIA_CLARA, "Editar produto",
+            lambda p=produto: self._abrir_edicao(p),
+        )
 
-        bt_excluir = QPushButton()
-        bt_excluir.setFixedSize(28, 28)
-        bt_excluir.setCursor(Qt.PointingHandCursor)
-        bt_excluir.setToolTip("Excluir produto")
-        bt_excluir.setAccessibleName("Excluir produto")
-        bt_excluir.setIcon(icone("trash-2", cor=tokens.ERRO, tamanho=15))
-        bt_excluir.setStyleSheet(f"""
-            QPushButton {{ background:transparent; border:none; border-radius:6px; }}
-            QPushButton:hover {{ background:{tokens.ERRO_CLARO}; }}
-        """)
-        bt_excluir.clicked.connect(lambda checked=False, p=produto: self._excluir_um(p))
+        bt_excluir = botao_acao_linha(
+            "trash-2", tokens.ERRO, tokens.ERRO_CLARO, "Excluir produto",
+            lambda p=produto: self._excluir_um(p),
+        )
         if not self._pode_excluir_produto:
             bt_excluir.hide()
 

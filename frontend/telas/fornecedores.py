@@ -15,7 +15,7 @@ from PySide6.QtWidgets import (
 from widgets.dialogs.message_dialog import perguntar
 from design import tokens
 from design.icons import icone, icone_pixmap
-from design.widgets import Avatar, Badge, BotaoPrimario, BotaoSecundario, CampoTexto
+from design.widgets import Avatar, Badge, botao_acao_linha, BotaoPrimario, BotaoSecundario, CampoTexto
 from services.fornecedor_service import listar_fornecedores, excluir_fornecedor
 from services.worker import rodar_em_thread
 from services import api
@@ -539,36 +539,20 @@ class Fornecedores(QWidget):
         container.setStyleSheet("background:transparent;")
         layout = QHBoxLayout(container)
         layout.setContentsMargins(4, 0, 4, 0)
-        layout.setSpacing(2)
+        layout.setSpacing(6)
         layout.setAlignment(Qt.AlignCenter)
 
-        bt_editar = QPushButton()
-        bt_editar.setFixedSize(28, 28)
-        bt_editar.setCursor(Qt.PointingHandCursor)
-        bt_editar.setToolTip("Editar fornecedor")
-        bt_editar.setAccessibleName("Editar fornecedor")
-        bt_editar.setIcon(icone("edit-2", cor=tokens.PRIMARIA, tamanho=15))
-        bt_editar.setStyleSheet(f"""
-            QPushButton {{ background:transparent; border:none; border-radius:6px; }}
-            QPushButton:hover {{ background:{tokens.PRIMARIA_CLARA}; }}
-        """)
-        bt_editar.clicked.connect(lambda checked=False, x=f: self._editar(x))
-        layout.addWidget(bt_editar)
+        layout.addWidget(botao_acao_linha(
+            "edit-2", tokens.PRIMARIA, tokens.PRIMARIA_CLARA, "Editar fornecedor",
+            lambda x=f: self._editar(x),
+        ))
 
         # inativo já está "excluído" (soft-delete): sem botão de excluir
         if self._pode_excluir and f.get("ativo", True):
-            bt_excluir = QPushButton()
-            bt_excluir.setFixedSize(28, 28)
-            bt_excluir.setCursor(Qt.PointingHandCursor)
-            bt_excluir.setToolTip("Excluir fornecedor")
-            bt_excluir.setAccessibleName("Excluir fornecedor")
-            bt_excluir.setIcon(icone("trash-2", cor=tokens.ERRO, tamanho=15))
-            bt_excluir.setStyleSheet(f"""
-                QPushButton {{ background:transparent; border:none; border-radius:6px; }}
-                QPushButton:hover {{ background:{tokens.ERRO_CLARO}; }}
-            """)
-            bt_excluir.clicked.connect(lambda checked=False, x=f: self._excluir(x))
-            layout.addWidget(bt_excluir)
+            layout.addWidget(botao_acao_linha(
+                "trash-2", tokens.ERRO, tokens.ERRO_CLARO, "Excluir fornecedor",
+                lambda x=f: self._excluir(x),
+            ))
 
         return container
 

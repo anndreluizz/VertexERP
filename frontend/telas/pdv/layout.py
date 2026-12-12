@@ -9,9 +9,13 @@ from services.worker import em_paralelo, rodar_em_thread
 from services import comprovante_service
 from PySide6.QtCore import Qt, QTimer, QSize
 from PySide6.QtGui import (
+    QColor,
+    QPainter,
+    QPainterPath,
     QPixmap,
 )
 from PySide6.QtWidgets import (
+    QGraphicsDropShadowEffect,
     QWidget,
     QVBoxLayout,
     QHBoxLayout,
@@ -36,6 +40,25 @@ from design.widgets import (
 )
 from utils.formatacao import formatar_moeda
 
+
+
+LADO_LOGO_PDV = 72
+
+
+def _logo_arredondada(pixmap, lado, raio=16):
+    """Logo quadrada com cantos arredondados (recorte suave, sem serrilhado)."""
+    origem = pixmap.scaled(lado, lado, Qt.KeepAspectRatioByExpanding, Qt.SmoothTransformation)
+    saida = QPixmap(lado, lado)
+    saida.fill(Qt.transparent)
+    pintor = QPainter(saida)
+    pintor.setRenderHint(QPainter.Antialiasing)
+    pintor.setRenderHint(QPainter.SmoothPixmapTransform)
+    caminho = QPainterPath()
+    caminho.addRoundedRect(0, 0, lado, lado, raio, raio)
+    pintor.setClipPath(caminho)
+    pintor.drawPixmap((lado - origem.width()) // 2, (lado - origem.height()) // 2, origem)
+    pintor.end()
+    return saida
 
 
 def _buscar_dados_rapidos():
@@ -101,9 +124,16 @@ class LayoutMixin:
         # (fica de frente pro cliente, no caixa). So aparece se a loja
         # tiver logo cadastrado em Configuracoes.
         self.lbl_logo_pdv = QLabel()
-        self.lbl_logo_pdv.setFixedSize(40, 40)
+        # logo grande, com cantos arredondados e sombra suave (estilo icone
+        # de app): a logo da loja e' um quadrado escuro e pequena se perdia
+        self.lbl_logo_pdv.setFixedSize(LADO_LOGO_PDV, LADO_LOGO_PDV)
         self.lbl_logo_pdv.setAlignment(Qt.AlignCenter)
         self.lbl_logo_pdv.setStyleSheet("background:transparent; border:none;")
+        sombra = QGraphicsDropShadowEffect(self.lbl_logo_pdv)
+        sombra.setBlurRadius(16)
+        sombra.setOffset(0, 3)
+        sombra.setColor(QColor(0, 0, 0, 70))
+        self.lbl_logo_pdv.setGraphicsEffect(sombra)
         self.lbl_logo_pdv.setVisible(False)
 
         logo_bytes = None
@@ -120,11 +150,7 @@ class LayoutMixin:
         if logo_bytes:
             pixmap_logo = QPixmap()
             if pixmap_logo.loadFromData(logo_bytes):
-                self.lbl_logo_pdv.setPixmap(
-                    pixmap_logo.scaled(
-                        40, 40, Qt.KeepAspectRatio, Qt.SmoothTransformation
-                    )
-                )
+                self.lbl_logo_pdv.setPixmap(_logo_arredondada(pixmap_logo, LADO_LOGO_PDV))
                 self.lbl_logo_pdv.setVisible(True)
 
         self.lbl_loja = QLabel(nome_loja)
@@ -258,11 +284,12 @@ class LayoutMixin:
         _, item_acrescimo = self._item_atalho("F7", "Acréscimo")
         _, item_quantidade = self._item_atalho("+ −", "Quantidade")
         _, item_remover = self._item_atalho("Del", "Remover")
+        _, item_pagar_com = self._item_atalho("Alt+1…5", "Pagar com")
 
         for item in (
             item_cliente, item_finalizar,
             item_produto, item_desconto, item_acrescimo,
-            item_quantidade, item_remover,
+            item_quantidade, item_remover, item_pagar_com,
         ):
             layout.addLayout(item)
 
@@ -335,6 +362,7 @@ class LayoutMixin:
             QLineEdit {{
                 border: none; outline: none; background: transparent;
                 color: {tokens.TEXTO}; font-size: 19px; font-weight: 600;
+                placeholder-text-color: {tokens.TEXTO_SECUNDARIO};
             }}
         """)
         # ícone desenhado dentro do próprio campo (QLineEdit.addAction)
@@ -955,19 +983,16 @@ class LayoutMixin:
             QFrame {{ background:{tokens.SIDEBAR_HOVER}; border-radius:{tokens.RADIUS_SM}px; }}
         """)
         ajuste_layout = QHBoxLayout(self.bloco_ajuste)
-        ajuste_layout.setContentsMargins(12, 10, 12, 10)
-        ajuste_layout.setSpacing(12)
-        rotulo_claro = (f"background:transparent; color:{tokens.TEXTO_SIDEBAR}; "
-                        f"font-size:{tokens.TAMANHO_XS}px; font-weight:700;")
+        ajuste_layout.setContentsMargins(10, 8, 10, 8)
+        ajuste_layout.setSpacing(10)
         for texto, attr in (("DESCONTO (R$)", "campo_desconto"), ("ACRÉSCIMO (R$)", "campo_acrescimo")):
             col = QVBoxLayout()
-            col.setSpacing(4)
-            lbl = QLabel(texto)
-            lbl.setStyleSheet(rotulo_claro)
-            campo = CampoTexto("0,00")
+            col.setSpacing(0)
+            # o rotulo vira a dica dentro do campo: o bloco perde uma linha
+            campo = CampoTexto(texto.replace(" (R$)", " R$"))
             campo.textChanged.connect(self._recalcular_totais)
             setattr(self, attr, campo)
-            col.addWidget(lbl)
+            campo.setToolTip(texto)
             col.addWidget(campo)
             ajuste_layout.addLayout(col)
         layout.addWidget(self.bloco_ajuste)
@@ -995,8 +1020,8 @@ class LayoutMixin:
 
         self.total = QLabel("R$ 0,00")
         self.total.setStyleSheet(f"""
-            background:transparent; font-size: 46px; font-weight: 800;
-            color: #4ADE80; font-family:'{familia_titulo()}';
+            background:transparent; font-size: {tokens.TAMANHO_DISPLAY}px; font-weight: 800;
+            color: {tokens.SOBRE_ESCURO_SUCESSO}; font-family:'{familia_titulo()}';
         """)
         layout.addWidget(self.total)
 
@@ -1040,23 +1065,30 @@ class LayoutMixin:
             bt.setCursor(Qt.PointingHandCursor)
             bt.setFocusPolicy(Qt.NoFocus)
             bt.setMinimumHeight(50)
-            bt.setIcon(icone(icone_nome, cor=tokens.TEXTO_SECUNDARIO, tamanho=17))
+            bt.setIcon(icone(icone_nome, cor=tokens.TEXTO_SECUNDARIO, tamanho=20))
             bt.setStyleSheet(f"""
                 QPushButton {{
                     background:{tokens.CARD}; color:{tokens.TEXTO};
                     border:1px solid {tokens.BORDA_FORTE}; border-radius:{tokens.RADIUS_SM + 2}px;
-                    font-size:14px; font-weight:600;
+                    font-size:{tokens.TAMANHO_MD}px; font-weight:700;
                 }}
                 QPushButton:hover {{
                     background:{tokens.PRIMARIA_CLARA}; color:{tokens.PRIMARIA};
                     border-color:{tokens.PRIMARIA};
                 }}
             """)
-            bt.setToolTip(f"Pagar com {rotulo}")
+            bt.setToolTip(f"Pagar com {rotulo}  (Alt+{i + 1})")
             bt.clicked.connect(lambda _=False, v=valor: self.finalizar_venda(v))
-            grade.addWidget(bt, i // 3, i % 3)
+            # 6 colunas: 3 botoes na 1a linha (2 colunas cada) e o resto dividindo
+            # a linha de baixo inteira -- sem buraco quando nao e' multiplo de 3
+            if i < 3:
+                grade.addWidget(bt, 0, i * 2, 1, 2)
+            else:
+                restantes = len(FORMAS) - 3
+                largura = 6 // restantes
+                grade.addWidget(bt, 1, (i - 3) * largura, 1, largura)
             self.botoes_forma_pdv[valor] = bt
-        for coluna in range(3):
+        for coluna in range(6):
             grade.setColumnStretch(coluna, 1)
         lay.addLayout(grade)
         return cartao

@@ -154,11 +154,11 @@ def _status_cliente(cliente, agr, prazo_dias):
     if not agr:
         return "Sem movimento", "neutro"
 
+    # sem selo "Atrasado · N dias" (pedido do dono, 12/12): quem esta' atrasado
+    # aparece como "Fiado em aberto" aqui; o filtro Inadimplentes e o cartao
+    # do topo continuam existindo
     if cliente_analise.eh_inadimplente(agr, prazo_dias):
-        return f"Atrasado · {agr.get('dias_em_atraso')} dias", "erro"
-
-    if cliente_analise.atrasado_sem_ser_inadimplente(agr, prazo_dias):
-        return f"Atrasado · {agr.get('dias_em_atraso')} dias", "alerta"
+        return "Inadimplente", "erro"
 
     if cliente_analise.eh_em_dia(agr):
         return "Em dia", "sucesso"
@@ -314,7 +314,13 @@ class ClienteLinha(QFrame):
         col_valor = QVBoxLayout(col_valor_w)
         col_valor.setContentsMargins(0, 0, 0, 0)
         col_valor.setSpacing(3)
-        lbl_saldo = _rotulo(formatar_moeda(saldo), tokens.TAMANHO_MD, peso=700)
+        # quem deve aparece em vermelho e grande; quem nao deve, apagado
+        lbl_saldo = _rotulo(
+            formatar_moeda(saldo),
+            tokens.TAMANHO_LG if saldo > 0.009 else tokens.TAMANHO_MD,
+            cor=tokens.ERRO if saldo > 0.009 else tokens.TEXTO_TERCIARIO,
+            peso=800 if saldo > 0.009 else 600,
+        )
         lbl_saldo.setAlignment(Qt.AlignRight)
         col_valor.addWidget(lbl_saldo)
         col_valor.addWidget(Badge(texto_status, variante), 0, Qt.AlignRight)
@@ -569,7 +575,7 @@ class Clientes(QWidget):
         self._ordem_grid = []
         self.filtro_status = "TODOS"
         self._carregando = False
-        self.ordenacao = "MOVIMENTO_RECENTE"
+        self.ordenacao = "MAIOR_SALDO"
         self.prazo_inadimplencia = cliente_analise.PRAZO_INADIMPLENCIA_PADRAO
 
         self.setStyleSheet(f"background:{tokens.FUNDO};")
@@ -733,6 +739,10 @@ class Clientes(QWidget):
         for rotulo, chave in ORDENACOES:
             self.combo_ordenacao.addItem(rotulo, chave)
         self.combo_ordenacao.setToolTip("Ordenar por")
+        # padrao: quem mais deve primeiro (o que importa pra cobrar)
+        self.combo_ordenacao.setCurrentIndex(
+            [c for _, c in ORDENACOES].index("MAIOR_SALDO")
+        )
         self.combo_ordenacao.setMinimumHeight(40)
         self.combo_ordenacao.setMinimumWidth(250)
         self.combo_ordenacao.setCursor(Qt.PointingHandCursor)

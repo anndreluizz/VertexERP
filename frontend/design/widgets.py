@@ -182,9 +182,11 @@ class CardKPI(Card):
         cor_legenda = (
             "rgba(255, 255, 255, 0.6)" if self._destaque else tokens.TEXTO_TERCIARIO
         )
+        # periodo anterior minusculo gera +525%, +3000%...: mais que isso so' assusta
+        texto_pct = ">500%" if abs(percentual) > 500 else f"{abs(percentual):.0f}%"
         privacidade.definir_texto(
             self.lbl_variacao,
-            f'<span style="color:{cor}; font-weight:700;">{seta} {abs(percentual):.0f}%</span> '
+            f'<span style="color:{cor}; font-weight:700;">{seta} {texto_pct}</span> '
             f'<span style="color:{cor_legenda};">{legenda}</span>',
         )
         self.lbl_variacao.show()
@@ -493,6 +495,30 @@ class BotaoSecundario(_BotaoAnimado):
             cor_texto=tokens.TEXTO_SECUNDARIO,
             contorno=True,
         )
+
+
+# ==========================================
+# BOTAO DE ACAO DE LINHA (editar / excluir em tabela)
+# ==========================================
+
+LADO_BOTAO_LINHA = 34  # alvo de clique confortavel (Lei de Fitts); era 28
+
+
+def botao_acao_linha(icone_nome, cor, cor_hover, dica, ao_clicar):
+    """Botao so' de icone pras acoes de uma linha de tabela. Um componente
+    pra todas as telas (Produtos e Fornecedores tinham copias identicas)."""
+    bt = QPushButton()
+    bt.setFixedSize(LADO_BOTAO_LINHA, LADO_BOTAO_LINHA)
+    bt.setCursor(Qt.PointingHandCursor)
+    bt.setToolTip(dica)
+    bt.setAccessibleName(dica)
+    bt.setIcon(icone(icone_nome, cor=cor, tamanho=18))
+    bt.setStyleSheet(f"""
+        QPushButton {{ background:transparent; border:none; border-radius:{tokens.RADIUS_SM}px; }}
+        QPushButton:hover {{ background:{cor_hover}; }}
+    """)
+    bt.clicked.connect(lambda checked=False: ao_clicar())
+    return bt
 
 
 # ==========================================

@@ -165,6 +165,9 @@ class FinanceiroMixin:
             ["Loja", "Faturamento", "Lucro", "Qtd. Vendas", "Ticket Médio"]
         )
         self._estilizar_tabela(self.tabela_comparativo_lojas)
+        for coluna in range(1, 5):
+            self.tabela_comparativo_lojas.horizontalHeaderItem(coluna).setTextAlignment(
+                Qt.AlignRight | Qt.AlignVCenter)
         self.tabela_comparativo_lojas.setMinimumHeight(150)
         self.painel_comparativo_lojas.corpo.addWidget(self.tabela_comparativo_lojas)
 
@@ -342,6 +345,9 @@ class FinanceiroMixin:
             self.tabela_comparativo_lojas.setItem(
                 linha, 4, QTableWidgetItem(formatar_moeda(item["ticket_medio"]))
             )
+            for coluna in range(1, 5):
+                self.tabela_comparativo_lojas.item(linha, coluna).setTextAlignment(
+                    Qt.AlignRight | Qt.AlignVCenter)
 
     def _ao_atualizar_financeiro_erro(self, erro):
         Mensagem.erro(

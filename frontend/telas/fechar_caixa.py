@@ -847,14 +847,14 @@ def montar_html_fechamento(caixa, resumo, movimentos, valor_contado, observacoes
     diferenca = (valor_contado or 0) - total_previsto
 
     if valor_contado is None:
-        cor_diferenca, texto_diferenca = "#666", "não contado"
+        cor_diferenca, texto_diferenca = tokens.TEXTO_SECUNDARIO, "não contado"
     elif abs(diferenca) < 0.01:
-        cor_diferenca, texto_diferenca = "#16A34A", "R$ 0,00 (confere)"
+        cor_diferenca, texto_diferenca = tokens.SUCESSO, "R$ 0,00 (confere)"
     elif diferenca > 0:
-        cor_diferenca = "#2563EB"
+        cor_diferenca = tokens.PRIMARIA
         texto_diferenca = f"+ {formatar_moeda(diferenca)} (sobra)"
     else:
-        cor_diferenca = "#DC2626"
+        cor_diferenca = tokens.ERRO
         texto_diferenca = f"- {formatar_moeda(abs(diferenca))} (falta)"
 
     linhas_resumo = "".join(

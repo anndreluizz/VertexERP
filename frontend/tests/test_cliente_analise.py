@@ -79,7 +79,9 @@ def test_selo_ao_lado_do_nome():
         movs += [_mov("COMPRA", 50, 60 - i * 10), _mov("PAGAMENTO", 50, 58 - i * 10)]
     assert ca.selo_pagador(_agr(*movs)) == ("★ Bom pagador", "sucesso")
     lento = _agr(_mov("COMPRA", 50, 90), _mov("PAGAMENTO", 50, 20))
-    assert ca.selo_pagador(lento) == ("Paga com atraso", "alerta")
+    assert ca.selo_pagador(lento) == ("70 dias", "alerta")   # so' os dias, sem "Paga com atraso"
+    em_aberto = _agr(_mov("COMPRA", 50, 75))
+    assert ca.selo_pagador(em_aberto) == ("75 dias", "alerta")
     assert ca.selo_pagador(_agr(_mov("COMPRA", 50, 3))) is None
     assert ca.selo_pagador({}) is None
 
@@ -121,10 +123,12 @@ def test_atrasado_amarelo_entre_2_meses_e_inadimplencia():
     cliente = {"nome": "R", "ativo": True}
     agr = _agr(_mov("COMPRA", 320, 75))
     assert ca.atrasado_sem_ser_inadimplente(agr)
-    assert _status_cliente(cliente, agr, 90) == ("Atrasado · 75 dias", "alerta")
+    # sem selo "Atrasado · N dias": entre 2 meses e a inadimplencia e' fiado em aberto
+    assert _status_cliente(cliente, agr, 90) == ("Fiado em aberto", "info")
+    # no PDV (seletor de cliente) o caixa continua vendo o atraso antes de vender fiado
     assert situacao_fiado({**cliente, "_agr": agr})[:2] == ("Atrasado · 75 dias", "alerta")
     # passou do prazo de inadimplencia: vermelho
-    assert _status_cliente(cliente, _agr(_mov("COMPRA", 50, 120)), 90)[1] == "erro"
+    assert _status_cliente(cliente, _agr(_mov("COMPRA", 50, 120)), 90) == ("Inadimplente", "erro")
     # ate' 2 meses: fiado em aberto normal
     assert _status_cliente(cliente, _agr(_mov("COMPRA", 50, 50)), 90) == ("Fiado em aberto", "info")
 

@@ -293,13 +293,13 @@ class CarrinhoMixin:
             f"Desconto − {formatar_moeda(self.desconto_valor)}" if self.desconto_valor else ""
         )
         self.lbl_desconto_valor.setStyleSheet(
-            f"background:transparent; font-size:{tokens.TAMANHO_MD}px; font-weight:700; color:#FCA5A5;"
+            f"background:transparent; font-size:{tokens.TAMANHO_MD}px; font-weight:700; color:{tokens.SOBRE_ESCURO_ERRO};"
         )
         self.lbl_acrescimo_valor.setText(
             f"Acréscimo + {formatar_moeda(self.acrescimo_valor)}" if self.acrescimo_valor else ""
         )
         self.lbl_acrescimo_valor.setStyleSheet(
-            f"background:transparent; font-size:{tokens.TAMANHO_MD}px; font-weight:700; color:#4ADE80;"
+            f"background:transparent; font-size:{tokens.TAMANHO_MD}px; font-weight:700; color:{tokens.SOBRE_ESCURO_SUCESSO};"
         )
 
         self.total.setText(formatar_moeda(total))

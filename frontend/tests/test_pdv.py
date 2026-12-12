@@ -108,3 +108,58 @@ def test_cartao_do_cliente_mostra_situacao_do_fiado():
     assert tela.bt_selecionar_cliente.text() == "Trocar  F2"
     tela.limpar_cliente()
     assert tela.lbl_cliente_info.text() == "Para fiado, escolha um cliente"
+
+
+def test_dica_do_campo_de_busca_tem_cor_propria():
+    """A dica do campo do PDV sumia em alguns temas: cor fixa no stylesheet."""
+    import inspect
+    from telas.pdv import layout
+    assert "placeholder-text-color" in inspect.getsource(layout)
+
+
+def test_botoes_de_pagamento_ocupam_a_grade_sem_buraco():
+    """3 na primeira linha, o resto dividindo a segunda inteira."""
+    from telas.pagamento import FORMAS
+    tela = _tela_pdv()
+    from PySide6.QtWidgets import QGridLayout
+    cartao = tela.botoes_forma_pdv[FORMAS[0][1]].parentWidget()
+    grade = cartao.findChild(QGridLayout)
+    ocupadas = set()
+    for i in range(grade.count()):
+        linha, coluna, _, largura = grade.getItemPosition(i)
+        if grade.itemAt(i).widget() in tela.botoes_forma_pdv.values():
+            ocupadas |= {(linha, c) for c in range(coluna, coluna + largura)}
+    assert ocupadas == {(l, c) for l in (0, 1) for c in range(6)}
+
+
+def test_bloco_de_desconto_rola_e_finalizar_fica_fixo():
+    """Em janela baixa a coluna da direita rola (nada e' espremido) e o
+    botao Finalizar fica fora da area rolavel, sempre visivel.
+    (Sem show(): mostrar o PDV inteiro derrubava o Qt offscreen no CI.)"""
+    from PySide6.QtWidgets import QScrollArea
+    tela = _tela_pdv()
+    rolagem = next(r for r in tela.findChildren(QScrollArea) if r.isAncestorOf(tela.bloco_ajuste))
+    assert rolagem.isAncestorOf(tela.bloco_ajuste)
+    assert not rolagem.isAncestorOf(tela.bt_pagar)
+    assert not rolagem.isAncestorOf(tela.bt_cancelar)
+
+
+def test_logo_do_pdv_e_grande_e_com_cantos_arredondados():
+    from telas.pdv.layout import LADO_LOGO_PDV
+    tela = _tela_pdv(tem_logo=True)
+    assert tela.lbl_logo_pdv.width() == LADO_LOGO_PDV >= 64
+    img = tela.lbl_logo_pdv.pixmap().toImage()
+    # canto recortado (transparente) e centro preenchido
+    assert img.pixelColor(0, 0).alpha() == 0
+    assert img.pixelColor(img.width() // 2, img.height() // 2).alpha() == 255
+
+
+def test_alt_numero_abre_o_pagamento_na_forma_certa():
+    from unittest import mock
+    from telas.pagamento import FORMAS
+    tela = _tela_pdv()
+    assert [a.key().toString() for a in tela.atalhos_forma] == [f"Alt+{i + 1}" for i in range(len(FORMAS))]
+    with mock.patch.object(tela, "finalizar_venda") as fin:
+        tela.atalhos_forma[1].activated.emit()
+    fin.assert_called_once_with(FORMAS[1][1])
+    assert "Alt+2" in tela.botoes_forma_pdv[FORMAS[1][1]].toolTip()

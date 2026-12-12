@@ -156,10 +156,29 @@ class PDV(LayoutMixin, CarrinhoMixin, VendasSuspensasMixin, OrcamentoMixin, Suge
         # topo do card (ver stretch interno em _construir_cartao_resumo).
         # Vertex 2.0 (prototipo): cliente, total escuro, formas
         # coloridas, Finalizar e Cancelar
-        layout_resumo.addWidget(self._construir_cartao_cliente())
-        layout_resumo.addWidget(self._construir_cartao_resumo())
-        layout_resumo.addWidget(self._construir_formas_pagamento())
-        layout_resumo.addStretch()
+        # cliente/total/formas rolam se a janela for baixa (com o bloco de
+        # desconto aberto faltavam ~130px e o Qt espremia o cartao escuro);
+        # Finalizar e Cancelar ficam sempre visiveis embaixo.
+        topo_resumo = QWidget()
+        topo_resumo.setStyleSheet("background:transparent;")
+        layout_topo = QVBoxLayout(topo_resumo)
+        layout_topo.setContentsMargins(0, 0, 0, 0)
+        layout_topo.setSpacing(12)
+        layout_topo.addWidget(self._construir_cartao_cliente())
+        layout_topo.addWidget(self._construir_cartao_resumo())
+        layout_topo.addWidget(self._construir_formas_pagamento())
+        layout_topo.addStretch()
+
+        rolagem_resumo = QScrollArea()
+        rolagem_resumo.setWidgetResizable(True)
+        rolagem_resumo.setFrameShape(QFrame.NoFrame)
+        rolagem_resumo.setHorizontalScrollBarPolicy(Qt.ScrollBarAlwaysOff)
+        rolagem_resumo.setStyleSheet(
+            "QScrollArea { background:transparent; border:none; }"
+            "QScrollArea > QWidget > QWidget { background:transparent; }"
+        )
+        rolagem_resumo.setWidget(topo_resumo)
+        layout_resumo.addWidget(rolagem_resumo, stretch=1)
         layout_resumo.addWidget(self._construir_botao_pagar())
         layout_resumo.addWidget(self.bt_cancelar)
 
@@ -174,6 +193,16 @@ class PDV(LayoutMixin, CarrinhoMixin, VendasSuspensasMixin, OrcamentoMixin, Suge
         # ======================
 
         contexto = Qt.WidgetWithChildrenShortcut
+
+        # Alt+1..5 abre o pagamento ja' na forma escolhida (mesma ordem dos
+        # botoes). Alt, e nao so' o numero, porque o campo do codigo recebe digitos.
+        from telas.pagamento import FORMAS
+        self.atalhos_forma = []
+        for i, (_, valor, _) in enumerate(FORMAS):
+            atalho = QShortcut(QKeySequence(f"Alt+{i + 1}"), self)
+            atalho.setContext(contexto)
+            atalho.activated.connect(lambda v=valor: self.finalizar_venda(v))
+            self.atalhos_forma.append(atalho)
 
         self.atalho_f4 = QShortcut(QKeySequence(self.atalhos["cadastro_rapido"]), self)
         self.atalho_f4.setContext(contexto)
@@ -661,7 +690,7 @@ class PDV(LayoutMixin, CarrinhoMixin, VendasSuspensasMixin, OrcamentoMixin, Suge
         self.campo_acrescimo.setText("")
         self.bloco_ajuste.setVisible(False)
 
-        self.lbl_itens_valor.setText("0")
+        self.lbl_itens_valor.setText("0 itens")
         self.lbl_itens_tabela.setText("0 itens")
         self.lbl_subtotal_valor.setText(formatar_moeda(0))
         self.lbl_desconto_valor.setText(formatar_moeda(0))

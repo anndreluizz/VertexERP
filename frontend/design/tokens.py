@@ -102,8 +102,8 @@ _ESCURO = {
     "SIDEBAR_ATIVO": "#223655",
 
     "CARD": "#182130",
-    "BORDA": "#29334A",
-    "BORDA_FORTE": "#39445E",
+    "BORDA": "#394662",  # era #29334A (1,28:1 sobre CARD: cartao sumia no fundo)
+    "BORDA_FORTE": "#4A5878",
     "BORDA_CAMPO": "#667391",  # 3,41:1 sobre CARD escuro
     # no escuro os fundos preenchidos sao claros: texto escuro (>= 4,5:1)
     "TEXTO_SOBRE_COR": "#0E1420",
@@ -112,7 +112,7 @@ _ESCURO = {
     "TEXTO_SECUNDARIO": "#9AA3B0",
     # mesmo motivo do tema claro: era #6B7280, ~3,34:1 sobre CARD
     # escuro (#182130), tambem reprova AA -- este tom da ~4,70:1.
-    "TEXTO_TERCIARIO": "#818B9D",
+    "TEXTO_TERCIARIO": "#929CAE",  # era #818B9D (4,71:1); agora ~6:1
     "TEXTO_CLARO": "#FFFFFF",
     "TEXTO_SIDEBAR": "#B7C2D6",
     "TEXTO_SIDEBAR_APAGADO": "#71809C",
@@ -180,6 +180,23 @@ TAMANHO_MD = 15
 TAMANHO_LG = 17
 TAMANHO_XL = 20
 TAMANHO_XXL = 28
+
+# Cores de TEXTO/valor sobre superficie escura permanente (SIDEBAR, painel do
+# PDV, pagamento, sangria): iguais nos dois temas porque o fundo e' escuro
+# nos dois. Antes cada tela tinha a sua copia (#4ADE80 etc.).
+SOBRE_ESCURO_SUCESSO = "#4ADE80"
+SOBRE_ESCURO_ALERTA = "#FBBF24"
+SOBRE_ESCURO_ERRO = "#FCA5A5"
+
+# Escala de titulos/numeros grandes (acima do TAMANHO_XXL) e de espacamento
+TAMANHO_TITULO = 34
+TAMANHO_DISPLAY = 46
+ESPACO_XS, ESPACO_SM, ESPACO_MD, ESPACO_LG, ESPACO_XL = 4, 8, 12, 16, 24
+
+# Movimento (ms): rapido o bastante pra nao pesar (Limite de Doherty, <400ms)
+DURACAO_RAPIDA = 140
+DURACAO_NORMAL = 220
+DURACAO_LENTA = 320
 
 # ==========================================
 # SOMBRA (usado com QGraphicsDropShadowEffect)

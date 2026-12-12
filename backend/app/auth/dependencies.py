@@ -1,3 +1,5 @@
+from datetime import datetime
+
 from fastapi import Depends, HTTPException, Request
 from fastapi.security import HTTPBearer, HTTPAuthorizationCredentials
 from jose import jwt, JWTError
@@ -72,6 +74,7 @@ def get_current_user(
             if (
                 sessao is None
                 or sessao.revogado
+                or sessao.expira_em < datetime.utcnow()
                 or sessao.usuario_id != usuario.id
             ):
                 raise HTTPException(

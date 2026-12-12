@@ -104,15 +104,14 @@ def test_listar_sessoes_so_mostra_as_proprias(
 
 
 def test_listar_sessoes_nao_mostra_expirada(client, usuario, auth_headers, db):
+    # segunda sessao (outro aparelho): e' ela que vai expirar -- expirar
+    # a da propria auth_headers derrubaria o token usado pra listar
+    outra = _login(client, usuario)
+
     antes = client.get("/auth/sessoes", headers=auth_headers).json()
     qtd_antes = len(antes)
 
-    sessao = (
-        db.query(RefreshToken)
-        .filter(RefreshToken.usuario_id == usuario.id)
-        .order_by(RefreshToken.id.desc())
-        .first()
-    )
+    sessao = _sessao_do_refresh(db, outra["refresh_token"])
     sessao.expira_em = datetime.utcnow() - timedelta(days=1)
     db.commit()
 
@@ -146,3 +145,110 @@ def test_revogar_sessao_de_outro_usuario_falha(
 
     db.refresh(sessao_do_outro)
     assert sessao_do_outro.revogado is False
+
+
+# ---- access_token preso a sessao (claim "sid") -------------------------
+# Antes, encerrar uma sessao em /auth/sessoes so' impedia renovar o token:
+# o access_token ja emitido seguia valendo ate expirar (24h).
+
+
+def _login(client, usuario):
+    return client.post(
+        "/auth/login",
+        json={"email": usuario.email, "senha": "senha123456"},
+    ).json()
+
+
+def _sessao_do_refresh(db, refresh_token):
+    return (
+        db.query(RefreshToken)
+        .filter(RefreshToken.token == refresh_token)
+        .first()
+    )
+
+
+def test_access_token_para_de_valer_quando_a_sessao_e_revogada(
+    client, usuario, db
+):
+    login = _login(client, usuario)
+    cabecalho = {"Authorization": f"Bearer {login['access_token']}"}
+
+    assert client.get("/auth/me", headers=cabecalho).status_code == 200
+
+    sessao = _sessao_do_refresh(db, login["refresh_token"])
+    client.delete(f"/auth/sessoes/{sessao.id}", headers=cabecalho)
+
+    assert client.get("/auth/me", headers=cabecalho).status_code == 401
+
+
+def test_access_token_para_de_valer_quando_a_sessao_expira(
+    client, usuario, db
+):
+    login = _login(client, usuario)
+    cabecalho = {"Authorization": f"Bearer {login['access_token']}"}
+
+    sessao = _sessao_do_refresh(db, login["refresh_token"])
+    sessao.expira_em = datetime.utcnow() - timedelta(days=1)
+    db.commit()
+
+    assert client.get("/auth/me", headers=cabecalho).status_code == 401
+
+
+def test_access_token_renovado_tambem_morre_com_a_sessao(
+    client, usuario, db
+):
+    login = _login(client, usuario)
+    novo = client.post(
+        "/auth/refresh", json={"refresh_token": login["refresh_token"]}
+    ).json()["access_token"]
+    cabecalho = {"Authorization": f"Bearer {novo}"}
+
+    assert client.get("/auth/me", headers=cabecalho).status_code == 200
+
+    sessao = _sessao_do_refresh(db, login["refresh_token"])
+    sessao.revogado = True
+    db.commit()
+
+    assert client.get("/auth/me", headers=cabecalho).status_code == 401
+
+
+def test_access_token_antigo_sem_sid_continua_valendo(client, usuario):
+    # tokens emitidos antes desta correcao nao tem "sid": nao podem ser
+    # derrubados na hora da atualizacao (o caixa nao pode ser deslogado
+    # no meio do turno) -- valem ate expirar, como sempre valeram.
+    from app.auth.jwt import criar_token
+
+    antigo = criar_token({"sub": usuario.email, "id": usuario.id})
+
+    resposta = client.get(
+        "/auth/me", headers={"Authorization": f"Bearer {antigo}"}
+    )
+
+    assert resposta.status_code == 200
+
+
+def test_access_token_com_sid_de_outro_usuario_e_recusado(
+    client, usuario, usuario_comum, db
+):
+    # sessao pertence ao usuario_comum, mas o token diz que e' do
+    # usuario (admin): nao pode valer
+    from app.auth.jwt import criar_token
+
+    sessao_alheia = RefreshToken(
+        usuario_id=usuario_comum.id,
+        token="token-sessao-alheia",
+        expira_em=datetime.utcnow() + timedelta(days=90),
+    )
+    db.add(sessao_alheia)
+    db.commit()
+    db.refresh(sessao_alheia)
+
+    forjado = criar_token(
+        {"sub": usuario.email, "id": usuario.id, "sid": sessao_alheia.id}
+    )
+
+    resposta = client.get(
+        "/auth/me", headers={"Authorization": f"Bearer {forjado}"}
+    )
+
+    assert resposta.status_code == 401

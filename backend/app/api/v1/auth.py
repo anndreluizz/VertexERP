@@ -15,6 +15,7 @@ from app.auth.jwt import criar_token
 from app.auth.dependencies import get_current_user
 from app.auth import rate_limit, dois_fatores
 from app.services.auth_service import AuthService
+from app.services.log_auditoria_service import LogAuditoriaService
 from app.services.configuracao_service import ConfiguracaoService
 from app.services.user_service import UserService
 from app.services.email_service import EmailService
@@ -24,7 +25,47 @@ router = APIRouter(
     tags=["Autenticação"]
 )
 
-def _emitir_tokens(db: Session, usuario, dispositivo: str | None):
+def _auditar(db, usuario_id, acao, ip, detalhes=None):
+    """Registra evento de autenticacao na auditoria. Falha ao gravar o
+    log nunca pode derrubar o login/logout (disponibilidade da loja
+    vem primeiro); nunca recebe senha, codigo nem e-mail de tentativa."""
+
+    try:
+        LogAuditoriaService.registrar(
+            db, usuario_id, acao, ip=ip, detalhes=detalhes
+        )
+    except Exception:
+        db.rollback()
+
+
+def _auditar_bloqueio(db, ip):
+    """Uma linha por IP a cada 15 min: sem isso, quem insiste depois do
+    bloqueio encheria o log de linhas iguais."""
+
+    from datetime import datetime, timedelta
+
+    from app.models.log_auditoria import LogAuditoria
+
+    recente = (
+        db.query(LogAuditoria.id)
+        .filter(
+            LogAuditoria.acao == "auth.login_bloqueado",
+            LogAuditoria.ip == ip,
+            LogAuditoria.data > datetime.now() - timedelta(minutes=15),
+        )
+        .first()
+    )
+
+    if not recente:
+        _auditar(
+            db, None, "auth.login_bloqueado", ip,
+            "bloqueado por excesso de tentativas",
+        )
+
+
+def _emitir_tokens(
+    db: Session, usuario, dispositivo: str | None, ip: str | None = None
+):
     """Access token + refresh token de uma sessao autenticada -- usado
     tanto pelo login sem 2FA quanto pelo /auth/verificar-2fa (2o passo
     de quem tem 2FA ativo), pra nao duplicar essa parte nos dois."""
@@ -46,6 +87,8 @@ def _emitir_tokens(db: Session, usuario, dispositivo: str | None):
         }
     )
 
+    _auditar(db, usuario.id, "auth.login", ip)
+
     return {
         "access_token": token,
         "refresh_token": sessao.token,
@@ -66,6 +109,7 @@ def login(
     espera = rate_limit.segundos_ate_desbloquear(dados.email, ip)
 
     if espera:
+        _auditar_bloqueio(db, ip)
         minutos = max(1, espera // 60)
         raise HTTPException(
             status_code=429,
@@ -83,6 +127,7 @@ def login(
     if not usuario:
         gastar_tempo_de_hash(dados.senha)
         rate_limit.registrar_falha(dados.email, ip)
+        _auditar(db, None, "auth.login_falhou", ip, "e-mail desconhecido")
         raise HTTPException(
             status_code=401,
             detail="E-mail ou senha inválidos.",  # mesma msg: nao revela quais e-mails existem
@@ -93,12 +138,14 @@ def login(
         usuario.senha
     ):
         rate_limit.registrar_falha(dados.email, ip)
+        _auditar(db, usuario.id, "auth.login_falhou", ip, "senha incorreta")
         raise HTTPException(
             status_code=401,
             detail="E-mail ou senha inválidos.",
         )
 
     if not usuario.ativo:
+        _auditar(db, usuario.id, "auth.login_falhou", ip, "usuario desativado")
         raise HTTPException(
             status_code=403,
             detail="Usuário desativado. Fale com um administrador.",
@@ -146,12 +193,13 @@ def login(
             "verificacao_id": verificacao_id,
         }
 
-    return _emitir_tokens(db, usuario, dados.dispositivo)
+    return _emitir_tokens(db, usuario, dados.dispositivo, ip)
 
 
 @router.post("/verificar-2fa")
 def verificar_2fa(
     dados: Verificar2FARequest,
+    request: Request,
     db: Session = Depends(get_db),
 ):
     """2o passo do login pra quem tem 2FA ativo -- troca o
@@ -160,7 +208,10 @@ def verificar_2fa(
 
     usuario_id = dois_fatores.verificar(dados.verificacao_id, dados.codigo)
 
+    ip = request.client.host if request.client else None
+
     if not usuario_id:
+        _auditar(db, None, "auth.2fa_falhou", ip, "codigo invalido ou expirado")
         raise HTTPException(
             status_code=401,
             detail="Código inválido ou expirado. Faça login novamente.",
@@ -174,7 +225,7 @@ def verificar_2fa(
             detail="Usuário inválido ou desativado.",
         )
 
-    return _emitir_tokens(db, usuario, dados.dispositivo)
+    return _emitir_tokens(db, usuario, dados.dispositivo, ip)
 
 
 @router.post("/refresh")
@@ -210,6 +261,31 @@ def refresh(
         "access_token": novo_access_token,
         "token_type": "bearer",
     }
+
+
+@router.post("/logout")
+def logout(
+    request: Request,
+    db: Session = Depends(get_db),
+    usuario=Depends(get_current_user),
+):
+    """Encerra a sessao do aparelho que chamou: o access token dela e o
+    refresh token param de valer na hora (get_current_user confere a
+    sessao a cada pedido). Token antigo, sem "sid", nao tem sessao pra
+    encerrar -- so' registra o logout."""
+
+    sid = getattr(usuario, "sessao_atual_id", None)
+
+    if sid is not None:
+        try:
+            AuthService.revogar_sessao(db, usuario.id, sid)
+        except Exception:
+            pass
+
+    ip = request.client.host if request.client else None
+    _auditar(db, usuario.id, "auth.logout", ip)
+
+    return {"success": True, "message": "Sessão encerrada."}
 
 
 @router.get("/sessoes", response_model=list[SessaoResponse])

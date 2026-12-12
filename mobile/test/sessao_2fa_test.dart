@@ -180,4 +180,31 @@ void main() {
 
     expect(await controller.ultimoEmail(), 'teste@vertex.com');
   });
+
+  test('Sair feito pela pessoa avisa o servidor; logout automatico nao', () async {
+    _ArmazenamentoFalso().instalar();
+
+    final api = ApiClient();
+    final controller = SessaoController(api, VertexStorage());
+    await controller.configurarServidor('https://127.0.0.1:$_porta');
+
+    Future<List<dynamic>> avisos() async {
+      final r = await api.dio.get('/_logouts');
+      return List<dynamic>.from(r.data['autorizacoes'] as List);
+    }
+
+    await controller.login('teste@vertex.com', 'sem2fa', lembrar: false);
+    final antes = (await avisos()).length;
+
+    // 401 do servidor (sessao ja derrubada): nao avisa de novo
+    await controller.logout();
+    expect((await avisos()).length, antes);
+
+    await controller.login('teste@vertex.com', 'sem2fa', lembrar: false);
+    await controller.logout(avisarServidor: true);
+
+    final depois = await avisos();
+    expect(depois.length, antes + 1);
+    expect(depois.last, 'Bearer token-direto');
+  });
 }

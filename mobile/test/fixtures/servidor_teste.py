@@ -23,7 +23,7 @@ from cryptography.hazmat.primitives.asymmetric import rsa
 from cryptography.x509.oid import NameOID
 
 import uvicorn
-from fastapi import FastAPI, HTTPException
+from fastapi import FastAPI, HTTPException, Request
 
 CODIGO_2FA_CERTO = "654321"
 VERIFICACAO_ID = "verif-teste-123"
@@ -105,6 +105,20 @@ def verificar_2fa(dados: dict):
         }
 
     raise HTTPException(status_code=401, detail="Código inválido ou expirado.")
+
+
+LOGOUTS = []
+
+
+@app.post("/auth/logout")
+def logout(request: Request):
+    LOGOUTS.append(request.headers.get("authorization"))
+    return {"success": True}
+
+
+@app.get("/_logouts")
+def logouts():
+    return {"autorizacoes": LOGOUTS}
 
 
 @app.get("/auth/me")

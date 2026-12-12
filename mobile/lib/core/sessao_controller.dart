@@ -327,7 +327,24 @@ class SessaoController extends StateNotifier<SessaoState> {
     state = const SessaoState(status: StatusSessao.semServidor);
   }
 
-  Future<void> logout() async {
+  /// [avisarServidor]: true so' no "Sair" feito pela pessoa -- manda
+  /// POST /auth/logout pra encerrar a sessao no servidor (o token roubado
+  /// depois nao serve mais). Falso quando o proprio servidor ja derrubou
+  /// a sessao (401) -- avisar de novo so' geraria outro 401. Falha de rede
+  /// aqui nunca impede de sair.
+  Future<void> logout({bool avisarServidor = false}) async {
+    if (avisarServidor) {
+      try {
+        await _api.dio.post(
+          '/auth/logout',
+          options: Options(
+            sendTimeout: const Duration(seconds: 5),
+            receiveTimeout: const Duration(seconds: 5),
+          ),
+        );
+      } catch (_) {}
+    }
+
     await _limparCache();
     await _storage.removerToken();
     _api.removerToken();

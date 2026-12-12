@@ -132,19 +132,16 @@ def test_botoes_de_pagamento_ocupam_a_grade_sem_buraco():
     assert ocupadas == {(l, c) for l in (0, 1) for c in range(6)}
 
 
-def test_bloco_de_desconto_nao_e_espremido_em_janela_baixa(_qapp):
-    """Com o bloco aberto, o cartao escuro mantem a altura natural mesmo
-    numa janela baixa (a coluna da direita rola em vez de espremer)."""
+def test_bloco_de_desconto_rola_e_finalizar_fica_fixo():
+    """Em janela baixa a coluna da direita rola (nada e' espremido) e o
+    botao Finalizar fica fora da area rolavel, sempre visivel.
+    (Sem show(): mostrar o PDV inteiro derrubava o Qt offscreen no CI.)"""
+    from PySide6.QtWidgets import QScrollArea
     tela = _tela_pdv()
-    tela.resize(1400, 640)
-    tela.show()
-    _qapp.processEvents()
-    tela.bloco_ajuste.setVisible(True)
-    _qapp.processEvents()
-    _qapp.processEvents()
-    cartao = tela.bloco_ajuste.parentWidget()
-    assert cartao.height() >= cartao.sizeHint().height()
-    assert tela.campo_desconto.height() >= 40
+    rolagem = next(r for r in tela.findChildren(QScrollArea) if r.isAncestorOf(tela.bloco_ajuste))
+    assert rolagem.isAncestorOf(tela.bloco_ajuste)
+    assert not rolagem.isAncestorOf(tela.bt_pagar)
+    assert not rolagem.isAncestorOf(tela.bt_cancelar)
 
 
 def test_logo_do_pdv_e_grande_e_com_cantos_arredondados():

@@ -79,3 +79,69 @@ Traceback (most recent call last):
   File "C:\dev\VertexERP\.venv-front\Lib\site-packages\requests\adapters.py", line 729, in send
     raise ConnectionError(e, request=request)
 requests.exceptions.ConnectionError: HTTPSConnectionPool(host='127.0.0.1', port=8000): Max retries exceeded with url: /caixa/aberto (Caused by NewConnectionError("HTTPSConnection(host='127.0.0.1', port=8000): Failed to establish a new connection: [WinError 10061] Nenhuma conexão pôde ser feita porque a máquina de destino as recusou ativamente"))
+
+[2026-12-12T15:35:45] Excecao nao tratada:
+Traceback (most recent call last):
+  File "C:\dev\VertexERP-design\frontend\telas\login.py", line 465, in _ao_login_sucesso
+    self._mostrar_erro(erro or "E-mail ou senha incorretos. Confira e tente de novo.")
+  File "C:\dev\VertexERP-design\frontend\telas\login.py", line 351, in _mostrar_erro
+    self._aviso.setText(texto)
+TypeError: 'PySide6.QtWidgets.QLabel.setText' called with wrong argument types:
+  PySide6.QtWidgets.QLabel.setText(list)
+Supported signatures:
+  PySide6.QtWidgets.QLabel.setText(arg__1: str, /)
+
+[2026-12-12T15:35:50] Excecao nao tratada:
+Traceback (most recent call last):
+  File "C:\dev\VertexERP-design\frontend\telas\login.py", line 465, in _ao_login_sucesso
+    self._mostrar_erro(erro or "E-mail ou senha incorretos. Confira e tente de novo.")
+  File "C:\dev\VertexERP-design\frontend\telas\login.py", line 351, in _mostrar_erro
+    self._aviso.setText(texto)
+TypeError: 'PySide6.QtWidgets.QLabel.setText' called with wrong argument types:
+  PySide6.QtWidgets.QLabel.setText(list)
+Supported signatures:
+  PySide6.QtWidgets.QLabel.setText(arg__1: str, /)
+
+[2026-12-12T15:35:59] Excecao nao tratada:
+Traceback (most recent call last):
+  File "C:\dev\VertexERP-design\frontend\telas\login.py", line 465, in _ao_login_sucesso
+    self._mostrar_erro(erro or "E-mail ou senha incorretos. Confira e tente de novo.")
+  File "C:\dev\VertexERP-design\frontend\telas\login.py", line 351, in _mostrar_erro
+    self._aviso.setText(texto)
+TypeError: 'PySide6.QtWidgets.QLabel.setText' called with wrong argument types:
+  PySide6.QtWidgets.QLabel.setText(list)
+Supported signatures:
+  PySide6.QtWidgets.QLabel.setText(arg__1: str, /)
+
+[2026-12-12T15:36:00] Excecao nao tratada:
+Traceback (most recent call last):
+  File "C:\dev\VertexERP-design\frontend\telas\login.py", line 465, in _ao_login_sucesso
+    self._mostrar_erro(erro or "E-mail ou senha incorretos. Confira e tente de novo.")
+  File "C:\dev\VertexERP-design\frontend\telas\login.py", line 351, in _mostrar_erro
+    self._aviso.setText(texto)
+TypeError: 'PySide6.QtWidgets.QLabel.setText' called with wrong argument types:
+  PySide6.QtWidgets.QLabel.setText(list)
+Supported signatures:
+  PySide6.QtWidgets.QLabel.setText(arg__1: str, /)
+
+[2026-12-12T15:36:00] Excecao nao tratada:
+Traceback (most recent call last):
+  File "C:\dev\VertexERP-design\frontend\telas\login.py", line 465, in _ao_login_sucesso
+    self._mostrar_erro(erro or "E-mail ou senha incorretos. Confira e tente de novo.")
+  File "C:\dev\VertexERP-design\frontend\telas\login.py", line 351, in _mostrar_erro
+    self._aviso.setText(texto)
+TypeError: 'PySide6.QtWidgets.QLabel.setText' called with wrong argument types:
+  PySide6.QtWidgets.QLabel.setText(list)
+Supported signatures:
+  PySide6.QtWidgets.QLabel.setText(arg__1: str, /)
+
+[2026-12-12T15:36:01] Excecao nao tratada:
+Traceback (most recent call last):
+  File "C:\dev\VertexERP-design\frontend\telas\login.py", line 465, in _ao_login_sucesso
+    self._mostrar_erro(erro or "E-mail ou senha incorretos. Confira e tente de novo.")
+  File "C:\dev\VertexERP-design\frontend\telas\login.py", line 351, in _mostrar_erro
+    self._aviso.setText(texto)
+TypeError: 'PySide6.QtWidgets.QLabel.setText' called with wrong argument types:
+  PySide6.QtWidgets.QLabel.setText(list)
+Supported signatures:
+  PySide6.QtWidgets.QLabel.setText(arg__1: str, /)

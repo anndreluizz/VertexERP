@@ -211,7 +211,10 @@ def login(usuario: str, senha: str, lembrar: bool = False):
         return True, None, None
 
     try:
-        mensagem = response.json().get("detail") or "Usuário ou senha inválidos."
+        mensagem = response.json().get("detail")
+        # 422 de validacao traz "detail" como lista: nunca repassar isso pra tela
+        if not isinstance(mensagem, str) or not mensagem:
+            mensagem = "Usuário ou senha inválidos."
     except Exception:
         mensagem = "Usuário ou senha inválidos."
 
@@ -247,7 +250,10 @@ def verificar_codigo_2fa(verificacao_id: str, codigo: str, lembrar: bool = False
         return True, None
 
     try:
-        mensagem = response.json().get("detail") or "Código inválido."
+        mensagem = response.json().get("detail")
+        # 422 de validacao traz "detail" como lista: nunca repassar isso pra tela
+        if not isinstance(mensagem, str) or not mensagem:
+            mensagem = "Código inválido."
     except Exception:
         mensagem = "Código inválido."
 

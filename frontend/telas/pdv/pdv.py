@@ -156,10 +156,29 @@ class PDV(LayoutMixin, CarrinhoMixin, VendasSuspensasMixin, OrcamentoMixin, Suge
         # topo do card (ver stretch interno em _construir_cartao_resumo).
         # Vertex 2.0 (prototipo): cliente, total escuro, formas
         # coloridas, Finalizar e Cancelar
-        layout_resumo.addWidget(self._construir_cartao_cliente())
-        layout_resumo.addWidget(self._construir_cartao_resumo())
-        layout_resumo.addWidget(self._construir_formas_pagamento())
-        layout_resumo.addStretch()
+        # cliente/total/formas rolam se a janela for baixa (com o bloco de
+        # desconto aberto faltavam ~130px e o Qt espremia o cartao escuro);
+        # Finalizar e Cancelar ficam sempre visiveis embaixo.
+        topo_resumo = QWidget()
+        topo_resumo.setStyleSheet("background:transparent;")
+        layout_topo = QVBoxLayout(topo_resumo)
+        layout_topo.setContentsMargins(0, 0, 0, 0)
+        layout_topo.setSpacing(12)
+        layout_topo.addWidget(self._construir_cartao_cliente())
+        layout_topo.addWidget(self._construir_cartao_resumo())
+        layout_topo.addWidget(self._construir_formas_pagamento())
+        layout_topo.addStretch()
+
+        rolagem_resumo = QScrollArea()
+        rolagem_resumo.setWidgetResizable(True)
+        rolagem_resumo.setFrameShape(QFrame.NoFrame)
+        rolagem_resumo.setHorizontalScrollBarPolicy(Qt.ScrollBarAlwaysOff)
+        rolagem_resumo.setStyleSheet(
+            "QScrollArea { background:transparent; border:none; }"
+            "QScrollArea > QWidget > QWidget { background:transparent; }"
+        )
+        rolagem_resumo.setWidget(topo_resumo)
+        layout_resumo.addWidget(rolagem_resumo, stretch=1)
         layout_resumo.addWidget(self._construir_botao_pagar())
         layout_resumo.addWidget(self.bt_cancelar)
 

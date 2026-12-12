@@ -130,3 +130,18 @@ def test_botoes_de_pagamento_ocupam_a_grade_sem_buraco():
         if grade.itemAt(i).widget() in tela.botoes_forma_pdv.values():
             ocupadas |= {(linha, c) for c in range(coluna, coluna + largura)}
     assert ocupadas == {(l, c) for l in (0, 1) for c in range(6)}
+
+
+def test_bloco_de_desconto_nao_e_espremido_em_janela_baixa(_qapp):
+    """Com o bloco aberto, o cartao escuro mantem a altura natural mesmo
+    numa janela baixa (a coluna da direita rola em vez de espremer)."""
+    tela = _tela_pdv()
+    tela.resize(1400, 640)
+    tela.show()
+    _qapp.processEvents()
+    tela.bloco_ajuste.setVisible(True)
+    _qapp.processEvents()
+    _qapp.processEvents()
+    cartao = tela.bloco_ajuste.parentWidget()
+    assert cartao.height() >= cartao.sizeHint().height()
+    assert tela.campo_desconto.height() >= 40

@@ -101,9 +101,14 @@ class LayoutMixin:
         # (fica de frente pro cliente, no caixa). So aparece se a loja
         # tiver logo cadastrado em Configuracoes.
         self.lbl_logo_pdv = QLabel()
-        self.lbl_logo_pdv.setFixedSize(40, 40)
+        # logo maior sobre um "selo" claro com borda: some menos no cabecalho
+        # (a logo da loja e' escura e se perdia no fundo cinza da tela)
+        self.lbl_logo_pdv.setFixedSize(64, 64)
         self.lbl_logo_pdv.setAlignment(Qt.AlignCenter)
-        self.lbl_logo_pdv.setStyleSheet("background:transparent; border:none;")
+        self.lbl_logo_pdv.setStyleSheet(
+            f"background:{tokens.CARD}; border:1px solid {tokens.BORDA_FORTE}; "
+            f"border-radius:{tokens.RADIUS_MD}px; padding:4px;"
+        )
         self.lbl_logo_pdv.setVisible(False)
 
         logo_bytes = None
@@ -122,7 +127,7 @@ class LayoutMixin:
             if pixmap_logo.loadFromData(logo_bytes):
                 self.lbl_logo_pdv.setPixmap(
                     pixmap_logo.scaled(
-                        40, 40, Qt.KeepAspectRatio, Qt.SmoothTransformation
+                        54, 54, Qt.KeepAspectRatio, Qt.SmoothTransformation
                     )
                 )
                 self.lbl_logo_pdv.setVisible(True)
@@ -956,19 +961,16 @@ class LayoutMixin:
             QFrame {{ background:{tokens.SIDEBAR_HOVER}; border-radius:{tokens.RADIUS_SM}px; }}
         """)
         ajuste_layout = QHBoxLayout(self.bloco_ajuste)
-        ajuste_layout.setContentsMargins(12, 10, 12, 10)
-        ajuste_layout.setSpacing(12)
-        rotulo_claro = (f"background:transparent; color:{tokens.TEXTO_SIDEBAR}; "
-                        f"font-size:{tokens.TAMANHO_XS}px; font-weight:700;")
+        ajuste_layout.setContentsMargins(10, 8, 10, 8)
+        ajuste_layout.setSpacing(10)
         for texto, attr in (("DESCONTO (R$)", "campo_desconto"), ("ACRÉSCIMO (R$)", "campo_acrescimo")):
             col = QVBoxLayout()
-            col.setSpacing(4)
-            lbl = QLabel(texto)
-            lbl.setStyleSheet(rotulo_claro)
-            campo = CampoTexto("0,00")
+            col.setSpacing(0)
+            # o rotulo vira a dica dentro do campo: o bloco perde uma linha
+            campo = CampoTexto(texto.replace(" (R$)", " R$"))
             campo.textChanged.connect(self._recalcular_totais)
             setattr(self, attr, campo)
-            col.addWidget(lbl)
+            campo.setToolTip(texto)
             col.addWidget(campo)
             ajuste_layout.addLayout(col)
         layout.addWidget(self.bloco_ajuste)
@@ -1040,7 +1042,7 @@ class LayoutMixin:
             bt = QPushButton(f" {rotulo}")
             bt.setCursor(Qt.PointingHandCursor)
             bt.setFocusPolicy(Qt.NoFocus)
-            bt.setMinimumHeight(56)
+            bt.setMinimumHeight(50)
             bt.setIcon(icone(icone_nome, cor=tokens.TEXTO_SECUNDARIO, tamanho=20))
             bt.setStyleSheet(f"""
                 QPushButton {{

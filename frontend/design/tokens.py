@@ -102,8 +102,8 @@ _ESCURO = {
     "SIDEBAR_ATIVO": "#223655",
 
     "CARD": "#182130",
-    "BORDA": "#29334A",
-    "BORDA_FORTE": "#39445E",
+    "BORDA": "#394662",  # era #29334A (1,28:1 sobre CARD: cartao sumia no fundo)
+    "BORDA_FORTE": "#4A5878",
     "BORDA_CAMPO": "#667391",  # 3,41:1 sobre CARD escuro
     # no escuro os fundos preenchidos sao claros: texto escuro (>= 4,5:1)
     "TEXTO_SOBRE_COR": "#0E1420",
@@ -112,7 +112,7 @@ _ESCURO = {
     "TEXTO_SECUNDARIO": "#9AA3B0",
     # mesmo motivo do tema claro: era #6B7280, ~3,34:1 sobre CARD
     # escuro (#182130), tambem reprova AA -- este tom da ~4,70:1.
-    "TEXTO_TERCIARIO": "#818B9D",
+    "TEXTO_TERCIARIO": "#929CAE",  # era #818B9D (4,71:1); agora ~6:1
     "TEXTO_CLARO": "#FFFFFF",
     "TEXTO_SIDEBAR": "#B7C2D6",
     "TEXTO_SIDEBAR_APAGADO": "#71809C",

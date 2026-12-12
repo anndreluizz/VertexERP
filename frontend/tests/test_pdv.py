@@ -145,3 +145,13 @@ def test_bloco_de_desconto_nao_e_espremido_em_janela_baixa(_qapp):
     cartao = tela.bloco_ajuste.parentWidget()
     assert cartao.height() >= cartao.sizeHint().height()
     assert tela.campo_desconto.height() >= 40
+
+
+def test_logo_do_pdv_e_grande_e_com_cantos_arredondados():
+    from telas.pdv.layout import LADO_LOGO_PDV
+    tela = _tela_pdv(tem_logo=True)
+    assert tela.lbl_logo_pdv.width() == LADO_LOGO_PDV >= 64
+    img = tela.lbl_logo_pdv.pixmap().toImage()
+    # canto recortado (transparente) e centro preenchido
+    assert img.pixelColor(0, 0).alpha() == 0
+    assert img.pixelColor(img.width() // 2, img.height() // 2).alpha() == 255

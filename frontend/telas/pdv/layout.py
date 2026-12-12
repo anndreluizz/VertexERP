@@ -9,9 +9,13 @@ from services.worker import em_paralelo, rodar_em_thread
 from services import comprovante_service
 from PySide6.QtCore import Qt, QTimer, QSize
 from PySide6.QtGui import (
+    QColor,
+    QPainter,
+    QPainterPath,
     QPixmap,
 )
 from PySide6.QtWidgets import (
+    QGraphicsDropShadowEffect,
     QWidget,
     QVBoxLayout,
     QHBoxLayout,
@@ -36,6 +40,25 @@ from design.widgets import (
 )
 from utils.formatacao import formatar_moeda
 
+
+
+LADO_LOGO_PDV = 72
+
+
+def _logo_arredondada(pixmap, lado, raio=16):
+    """Logo quadrada com cantos arredondados (recorte suave, sem serrilhado)."""
+    origem = pixmap.scaled(lado, lado, Qt.KeepAspectRatioByExpanding, Qt.SmoothTransformation)
+    saida = QPixmap(lado, lado)
+    saida.fill(Qt.transparent)
+    pintor = QPainter(saida)
+    pintor.setRenderHint(QPainter.Antialiasing)
+    pintor.setRenderHint(QPainter.SmoothPixmapTransform)
+    caminho = QPainterPath()
+    caminho.addRoundedRect(0, 0, lado, lado, raio, raio)
+    pintor.setClipPath(caminho)
+    pintor.drawPixmap((lado - origem.width()) // 2, (lado - origem.height()) // 2, origem)
+    pintor.end()
+    return saida
 
 
 def _buscar_dados_rapidos():
@@ -101,14 +124,16 @@ class LayoutMixin:
         # (fica de frente pro cliente, no caixa). So aparece se a loja
         # tiver logo cadastrado em Configuracoes.
         self.lbl_logo_pdv = QLabel()
-        # logo maior sobre um "selo" claro com borda: some menos no cabecalho
-        # (a logo da loja e' escura e se perdia no fundo cinza da tela)
-        self.lbl_logo_pdv.setFixedSize(64, 64)
+        # logo grande, com cantos arredondados e sombra suave (estilo icone
+        # de app): a logo da loja e' um quadrado escuro e pequena se perdia
+        self.lbl_logo_pdv.setFixedSize(LADO_LOGO_PDV, LADO_LOGO_PDV)
         self.lbl_logo_pdv.setAlignment(Qt.AlignCenter)
-        self.lbl_logo_pdv.setStyleSheet(
-            f"background:{tokens.CARD}; border:1px solid {tokens.BORDA_FORTE}; "
-            f"border-radius:{tokens.RADIUS_MD}px; padding:4px;"
-        )
+        self.lbl_logo_pdv.setStyleSheet("background:transparent; border:none;")
+        sombra = QGraphicsDropShadowEffect(self.lbl_logo_pdv)
+        sombra.setBlurRadius(16)
+        sombra.setOffset(0, 3)
+        sombra.setColor(QColor(0, 0, 0, 70))
+        self.lbl_logo_pdv.setGraphicsEffect(sombra)
         self.lbl_logo_pdv.setVisible(False)
 
         logo_bytes = None
@@ -125,11 +150,7 @@ class LayoutMixin:
         if logo_bytes:
             pixmap_logo = QPixmap()
             if pixmap_logo.loadFromData(logo_bytes):
-                self.lbl_logo_pdv.setPixmap(
-                    pixmap_logo.scaled(
-                        54, 54, Qt.KeepAspectRatio, Qt.SmoothTransformation
-                    )
-                )
+                self.lbl_logo_pdv.setPixmap(_logo_arredondada(pixmap_logo, LADO_LOGO_PDV))
                 self.lbl_logo_pdv.setVisible(True)
 
         self.lbl_loja = QLabel(nome_loja)

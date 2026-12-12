@@ -335,6 +335,7 @@ class LayoutMixin:
             QLineEdit {{
                 border: none; outline: none; background: transparent;
                 color: {tokens.TEXTO}; font-size: 19px; font-weight: 600;
+                placeholder-text-color: {tokens.TEXTO_SECUNDARIO};
             }}
         """)
         # ícone desenhado dentro do próprio campo (QLineEdit.addAction)

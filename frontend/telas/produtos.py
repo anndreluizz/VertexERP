@@ -734,11 +734,8 @@ class Produtos(QWidget):
             botao.setText(f"{botao.property('rotulo')}  {contagem.get(chave, 0)}")
 
         avisos = []
-        if sem_estoque:
-            avisos.append((
-                f"{sem_estoque} produto{'s' if sem_estoque != 1 else ''} sem estoque",
-                "Ver lista", lambda: self.selecionar_status("SEM_ESTOQUE"),
-            ))
+        # "sem estoque" ja' aparece no card de reposicao e no chip de filtro;
+        # repetir aqui era o mesmo numero 4 vezes (Navalha de Occam)
         if estoque_baixo:
             avisos.append((
                 f"{estoque_baixo} abaixo do mínimo",
@@ -1160,7 +1157,10 @@ class Produtos(QWidget):
         layout.setSpacing(5)
         layout.setAlignment(Qt.AlignCenter)
 
-        layout.addWidget(Badge(str(estoque), variante), 0, Qt.AlignHCenter)
+        selo = Badge(str(estoque), variante)
+        # numero legivel de longe (antes 12px, perdido sobre a barra)
+        selo.setStyleSheet(selo.styleSheet() + f"font-size:{tokens.TAMANHO_MD}px; font-weight:800; padding:2px 12px;")
+        layout.addWidget(selo, 0, Qt.AlignHCenter)
 
         base = minimo * 3 if minimo > 0 else max(estoque, 1)
         barra = BarraProgresso(estoque / base * 100, cor_barra, altura=4)

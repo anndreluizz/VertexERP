@@ -77,3 +77,12 @@ def test_comparativo_lojas_alinha_numeros_a_direita_inclusive_o_traco(_qapp, mon
     for coluna in range(1, 5):
         assert t.horizontalHeaderItem(coluna).textAlignment() & Qt.AlignRight
         assert t.item(0, coluna).textAlignment() & Qt.AlignRight
+
+
+def test_variacao_gigante_vira_mais_de_500(_qapp):
+    from design.widgets import CardKPI
+    card = CardKPI("Faturamento", "dollar-sign")
+    card.definir_variacao(525)
+    assert ">500%" in card.lbl_variacao.text()
+    card.definir_variacao(60)
+    assert "60%" in card.lbl_variacao.text()

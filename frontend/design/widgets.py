@@ -182,9 +182,11 @@ class CardKPI(Card):
         cor_legenda = (
             "rgba(255, 255, 255, 0.6)" if self._destaque else tokens.TEXTO_TERCIARIO
         )
+        # periodo anterior minusculo gera +525%, +3000%...: mais que isso so' assusta
+        texto_pct = ">500%" if abs(percentual) > 500 else f"{abs(percentual):.0f}%"
         privacidade.definir_texto(
             self.lbl_variacao,
-            f'<span style="color:{cor}; font-weight:700;">{seta} {abs(percentual):.0f}%</span> '
+            f'<span style="color:{cor}; font-weight:700;">{seta} {texto_pct}</span> '
             f'<span style="color:{cor_legenda};">{legenda}</span>',
         )
         self.lbl_variacao.show()

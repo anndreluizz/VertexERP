@@ -108,3 +108,10 @@ def test_cartao_do_cliente_mostra_situacao_do_fiado():
     assert tela.bt_selecionar_cliente.text() == "Trocar  F2"
     tela.limpar_cliente()
     assert tela.lbl_cliente_info.text() == "Para fiado, escolha um cliente"
+
+
+def test_dica_do_campo_de_busca_tem_cor_propria():
+    """A dica do campo do PDV sumia em alguns temas: cor fixa no stylesheet."""
+    import inspect
+    from telas.pdv import layout
+    assert "placeholder-text-color" in inspect.getsource(layout)

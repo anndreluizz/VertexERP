@@ -39,3 +39,22 @@ def test_saudacao():
     assert saudacao(datetime(2026, 11, 5, 8)) == "Bom dia"
     assert saudacao(datetime(2026, 11, 5, 14)) == "Boa tarde"
     assert saudacao(datetime(2026, 11, 5, 19)) == "Boa noite"
+
+
+def test_comparacao_so_ate_a_mesma_hora():
+    passada = HOJE - timedelta(days=7)
+    vendas = [_venda(HOJE, 9, 100), _venda(passada, 9, 100), _venda(passada, 17, 900)]
+    # de manha (10h) o dia passado so conta ate as 10h: 100 x 100 = +0%
+    r = resumo_inicio(vendas, {"vendas_hoje": 100, "vendas_hoje_qtd": 1}, [], {}, hoje=HOJE, hora_atual=10)
+    assert "+0% que quinta passada até as 10h" in r["nota_vendas"]
+    # dia fechado: compara o dia inteiro (100 x 1000)
+    r = resumo_inicio(vendas, {"vendas_hoje": 100, "vendas_hoje_qtd": 1}, [], {}, hoje=HOJE)
+    assert "-90% que quinta passada" in r["nota_vendas"] and "até" not in r["nota_vendas"]
+
+
+def test_nomes_repetidos_nos_mais_vendidos_ganham_o_codigo():
+    vendas = [_venda(HOJE, 10, 10, [(1, 3), (2, 2), (3, 1)])]
+    produtos = {1: {"nome": "CAMISA", "codigo": "160728"}, 2: {"nome": "CAMISA", "codigo": "160726"},
+                3: {"nome": "BLUSA", "codigo": "160727"}}
+    r = resumo_inicio(vendas, {}, [], produtos, hoje=HOJE)
+    assert r["mais_vendidos"] == [("CAMISA · 160728", 3), ("CAMISA · 160726", 2), ("BLUSA", 1)]

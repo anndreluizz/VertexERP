@@ -77,9 +77,11 @@ def saudacao(agora):
     return "Boa tarde" if agora.hour < 18 else "Boa noite"
 
 
-def resumo_inicio(vendas, dados, movimentos_fiado, produtos_por_id, hoje=None):
+def resumo_inicio(vendas, dados, movimentos_fiado, produtos_por_id, hoje=None, hora_atual=None):
     """Tudo que a tela mostra, calculado de uma vez (testavel sem Qt)."""
     hoje = hoje or date.today()
+    if hora_atual is None:
+        hora_atual = datetime.now().hour if hoje == date.today() else 23
     finalizadas = [v for v in vendas if v.get("status") == "FINALIZADA"]
 
     por_dia, qtd_dia = {}, {}
@@ -93,12 +95,18 @@ def resumo_inicio(vendas, dados, movimentos_fiado, produtos_por_id, hoje=None):
     qtd_hoje = int(dados.get("vendas_hoje_qtd", qtd_dia.get(hoje, 0)) or 0)
 
     semana_passada = hoje - timedelta(days=7)
-    anterior = por_dia.get(semana_passada, 0.0)
+    # compara "ate agora" com o MESMO trecho do dia passado: o dia inteiro da
+    # semana passada contra o hoje parcial sempre parecia queda de manha
+    anterior = sum(
+        float(v.get("valor_total") or 0) for v in finalizadas
+        if (q := _quando(v.get("data"))) and q.date() == semana_passada and q.hour <= hora_atual
+    )
     nota_vendas = f"{qtd_hoje} {'venda' if qtd_hoje == 1 else 'vendas'}"
     cor_vendas = tokens.TEXTO_SECUNDARIO
     if anterior > 0.009:
         variacao = (vendas_hoje - anterior) / anterior * 100
-        nota_vendas += f" · {variacao:+.0f}% que {DIAS[semana_passada.weekday()]} passada"
+        trecho = f" até as {hora_atual}h" if hora_atual < 23 else ""
+        nota_vendas += f" · {variacao:+.0f}% que {DIAS[semana_passada.weekday()]} passada{trecho}"
         cor_vendas = tokens.SUCESSO if variacao >= 0 else tokens.ERRO
 
     mes = [d for d in por_dia if d.year == hoje.year and d.month == hoje.month]
@@ -132,8 +140,14 @@ def resumo_inicio(vendas, dados, movimentos_fiado, produtos_por_id, hoje=None):
             hora_media[quando.hour] += valor / SEMANAS_MEDIA
 
     mais_vendidos = [
-        ((produtos_por_id.get(pid) or {}).get("nome") or f"Produto #{pid}", qtd)
+        ((produtos_por_id.get(pid) or {}).get("nome") or f"Produto #{pid}", qtd, pid)
         for pid, qtd in sorted(top.items(), key=lambda kv: -kv[1])[:5]
+    ]
+    # nomes repetidos (ex.: dois "CAMISA" de precos diferentes): sufixo com o codigo
+    nomes = [n for n, _, _ in mais_vendidos]
+    mais_vendidos = [
+        (f"{n} · {(produtos_por_id.get(pid) or {}).get('codigo') or pid}" if nomes.count(n) > 1 else n, qtd)
+        for n, qtd, pid in mais_vendidos
     ]
 
     return {

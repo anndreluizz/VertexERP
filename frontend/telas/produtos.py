@@ -402,6 +402,12 @@ class Produtos(QWidget):
             self.tabela.horizontalHeader().setSectionResizeMode(coluna, QHeaderView.Fixed)
             self.tabela.setColumnWidth(coluna, largura)
 
+        # cabecalho acompanha o conteudo da coluna (antes todos centralizados,
+        # com Codigo/Produto alinhados a esquerda embaixo)
+        for coluna, alinh in ((2, Qt.AlignLeft), (3, Qt.AlignLeft), (6, Qt.AlignRight)):
+            cab = self.tabela.horizontalHeaderItem(coluna)
+            if cab is not None:
+                cab.setTextAlignment(alinh | Qt.AlignVCenter)
         self.tabela.setAlternatingRowColors(True)
 
         # os widgets das celulas (foto, badges, acoes) so' sao criados nas

@@ -63,3 +63,17 @@ def test_atualizar_entradas_passa_na_validacao_do_worker(_qapp, monkeypatch):
     monkeypatch.setattr(caixa, "entradas_caixa", lambda *a: DADOS)
 
     tela._atualizar_entradas()  # levantava TypeError
+
+
+def test_comparativo_lojas_alinha_numeros_a_direita_inclusive_o_traco(_qapp, monkeypatch):
+    from PySide6.QtCore import Qt
+    _sem_thread(monkeypatch)
+    tela = Relatorios()
+    tela._ao_atualizar_comparativo_lojas_sucesso([
+        {"loja_nome": "Matriz", "receita_total": 10, "lucro": 0, "custo_incompleto": True,
+         "quantidade_vendas": 2, "ticket_medio": 5},
+    ])
+    t = tela.tabela_comparativo_lojas
+    for coluna in range(1, 5):
+        assert t.horizontalHeaderItem(coluna).textAlignment() & Qt.AlignRight
+        assert t.item(0, coluna).textAlignment() & Qt.AlignRight

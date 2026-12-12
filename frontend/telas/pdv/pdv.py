@@ -661,7 +661,7 @@ class PDV(LayoutMixin, CarrinhoMixin, VendasSuspensasMixin, OrcamentoMixin, Suge
         self.campo_acrescimo.setText("")
         self.bloco_ajuste.setVisible(False)
 
-        self.lbl_itens_valor.setText("0")
+        self.lbl_itens_valor.setText("0 itens")
         self.lbl_itens_tabela.setText("0 itens")
         self.lbl_subtotal_valor.setText(formatar_moeda(0))
         self.lbl_desconto_valor.setText(formatar_moeda(0))

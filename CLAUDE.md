@@ -6,7 +6,10 @@ Este arquivo fornece orientações ao Claude Code (claude.ai/code) ao trabalhar 
 
 Vertex ERP é um ERP empresarial brasileiro com backend em FastAPI e frontend desktop em PySide6 (Qt). O domínio cobre vendas (PDV/vendas), estoque (produtos), clientes, caixa e contas a pagar/receber. Todo o código de domínio (models, variáveis, endpoints, textos de UI) é escrito em português — mantenha essa convenção em código novo.
 
-**Compras/Fornecedores foi removido** (a pedido do usuário, commit `remove: modulo de Fornecedores e Compras`): sem tela no frontend, sem router registrado em `main.py`. Os models `backend/app/models/compra.py`/`fornecedor.py` (e `item_compra.py`) ainda existem no disco mas estão órfãos — não trate como domínio ativo.
+**Compras/Fornecedores continuam ativos**: routers `fornecedores`/`compras` registrados em `main.py`, tela `telas/fornecedores.py` e services no desktop (a remoção anunciada antes nunca foi concluída; confirmado na auditoria de 12/12/2026).
+
+**Opções de segurança (Configurações, desligadas por padrão):** `exigir_2fa_admin` e `mascarar_dados_clientes` (CPF/telefone/e-mail de cliente só aparecem completos pra admin ou perfil com `clientes.dados_completos`; valor mascarado devolvido numa edição é ignorado pelo servidor). Escritas em rotas só com login são registradas na auditoria (`auditar_escrita`); contagem/cancelamento de estoque exigem `estoque.ajustar`, importar CSV `produtos.importar`, cadastros financeiros `financeiro.ver`.
+Desligar a máscara em emergência: `UPDATE configuracoes SET mascarar_dados_clientes = false;`
 
 ## Comandos
 

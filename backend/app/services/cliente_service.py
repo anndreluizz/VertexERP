@@ -79,6 +79,9 @@ class ClienteService:
         campos = dados.model_dump(exclude_unset=True, exclude={"foto_base64"})
 
         for campo, valor in campos.items():
+            # valor mascarado ("***") devolvido pela tela: nao sobrescreve o real
+            if campo in ("cpf_cnpj", "telefone", "email") and valor and "*" in str(valor):
+                continue
             setattr(cliente, campo, valor)
 
         if dados.foto_base64:

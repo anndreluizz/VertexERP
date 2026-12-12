@@ -4,7 +4,7 @@ import sys
 from alembic import command
 from alembic.config import Config
 from fastapi import Depends, FastAPI, Request
-from app.auth.dependencies import auditar_escrita
+from app.auth.dependencies import auditar_escrita, exigir_financeiro
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
 from fastapi.staticfiles import StaticFiles
@@ -127,9 +127,9 @@ app.include_router(caixa_router, dependencies=[Depends(auditar_escrita)])
 app.include_router(movimento_caixa_router, dependencies=[Depends(auditar_escrita)])
 app.include_router(contas_pagar_router)
 app.include_router(contas_recorrentes_router)
-app.include_router(categorias_despesa_router, dependencies=[Depends(auditar_escrita)])
-app.include_router(centros_custo_router, dependencies=[Depends(auditar_escrita)])
-app.include_router(plano_contas_router, dependencies=[Depends(auditar_escrita)])
+app.include_router(categorias_despesa_router, dependencies=[Depends(exigir_financeiro), Depends(auditar_escrita)])
+app.include_router(centros_custo_router, dependencies=[Depends(exigir_financeiro), Depends(auditar_escrita)])
+app.include_router(plano_contas_router, dependencies=[Depends(exigir_financeiro), Depends(auditar_escrita)])
 app.include_router(extrato_bancario_router)
 app.include_router(perfis_router)
 app.include_router(auditoria_router)

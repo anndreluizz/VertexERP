@@ -97,3 +97,15 @@ def test_salvar_envia_exigir_2fa_admin_ao_servidor():
         tela.salvar()
 
     assert tela._salvar_dados_pendente["exigir_2fa_admin"] is True
+
+
+def test_mascarar_dados_clientes_carrega_e_salva():
+    tela = _tela_configuracoes()
+    assert tela.mascarar_dados_clientes.isChecked() is False
+
+    tela._ao_carregar_sucesso({"mascarar_dados_clientes": True})
+    assert tela.mascarar_dados_clientes.isChecked() is True
+
+    with mock.patch("telas.configuracoes.configuracoes.rodar_em_thread"):
+        tela.salvar()
+    assert tela._salvar_dados_pendente["mascarar_dados_clientes"] is True

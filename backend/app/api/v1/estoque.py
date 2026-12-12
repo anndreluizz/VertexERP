@@ -223,7 +223,7 @@ def registrar_item_contagem(
 def finalizar_contagem(
     contagem_id: int,
     db: Session = Depends(get_db),
-    usuario=Depends(get_current_user),
+    usuario=Depends(exigir_permissao("estoque.ajustar")),
 ):
     try:
         contagem = ContagemEstoqueService.finalizar(
@@ -242,7 +242,7 @@ def finalizar_contagem(
 def cancelar_contagem(
     contagem_id: int,
     db: Session = Depends(get_db),
-    usuario=Depends(get_current_user),
+    usuario=Depends(exigir_permissao("estoque.ajustar")),
 ):
     try:
         contagem = ContagemEstoqueService.cancelar(db, contagem_id)

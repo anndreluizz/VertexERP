@@ -54,9 +54,9 @@ EPSILON = 0.005
 
 # resumo da venda: coluna sempre escura (como o cartao do total do PDV),
 # entao estes tons nao trocam com o tema
-VERDE_NO_ESCURO = "#4ADE80"
-AMBAR_NO_ESCURO = "#FBBF24"
-VERMELHO_NO_ESCURO = "#FCA5A5"
+VERDE_NO_ESCURO = tokens.SOBRE_ESCURO_SUCESSO
+AMBAR_NO_ESCURO = tokens.SOBRE_ESCURO_ALERTA
+VERMELHO_NO_ESCURO = tokens.SOBRE_ESCURO_ERRO
 # quantos itens da venda aparecem listados no resumo (o resto vira "+ N itens")
 ITENS_NO_RESUMO = 6
 

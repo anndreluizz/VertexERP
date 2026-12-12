@@ -181,6 +181,23 @@ TAMANHO_LG = 17
 TAMANHO_XL = 20
 TAMANHO_XXL = 28
 
+# Cores de TEXTO/valor sobre superficie escura permanente (SIDEBAR, painel do
+# PDV, pagamento, sangria): iguais nos dois temas porque o fundo e' escuro
+# nos dois. Antes cada tela tinha a sua copia (#4ADE80 etc.).
+SOBRE_ESCURO_SUCESSO = "#4ADE80"
+SOBRE_ESCURO_ALERTA = "#FBBF24"
+SOBRE_ESCURO_ERRO = "#FCA5A5"
+
+# Escala de titulos/numeros grandes (acima do TAMANHO_XXL) e de espacamento
+TAMANHO_TITULO = 34
+TAMANHO_DISPLAY = 46
+ESPACO_XS, ESPACO_SM, ESPACO_MD, ESPACO_LG, ESPACO_XL = 4, 8, 12, 16, 24
+
+# Movimento (ms): rapido o bastante pra nao pesar (Limite de Doherty, <400ms)
+DURACAO_RAPIDA = 140
+DURACAO_NORMAL = 220
+DURACAO_LENTA = 320
+
 # ==========================================
 # SOMBRA (usado com QGraphicsDropShadowEffect)
 # ==========================================

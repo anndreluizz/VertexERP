@@ -995,8 +995,8 @@ class LayoutMixin:
 
         self.total = QLabel("R$ 0,00")
         self.total.setStyleSheet(f"""
-            background:transparent; font-size: 46px; font-weight: 800;
-            color: #4ADE80; font-family:'{familia_titulo()}';
+            background:transparent; font-size: {tokens.TAMANHO_DISPLAY}px; font-weight: 800;
+            color: {tokens.SOBRE_ESCURO_SUCESSO}; font-family:'{familia_titulo()}';
         """)
         layout.addWidget(self.total)
 

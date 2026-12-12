@@ -13,9 +13,9 @@ from utils.formatacao import formatar_moeda
 
 # painel da gaveta: coluna sempre escura (como o resumo do Pagamento), entao
 # estes tons nao trocam com o tema
-VERDE_NO_ESCURO = "#4ADE80"
-VERMELHO_NO_ESCURO = "#FCA5A5"
-AMBAR_NO_ESCURO = "#FBBF24"
+VERDE_NO_ESCURO = tokens.SOBRE_ESCURO_SUCESSO
+VERMELHO_NO_ESCURO = tokens.SOBRE_ESCURO_ERRO
+AMBAR_NO_ESCURO = tokens.SOBRE_ESCURO_ALERTA
 
 
 class MovimentoGavetaDialog(DialogoPadrao):

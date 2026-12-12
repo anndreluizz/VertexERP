@@ -278,6 +278,11 @@ class PaginasMixin:
         self.smtp_ativo = self._interruptor(
             layout, "Ativar envio de comprovante por e-mail", "Usa o servidor configurado acima")
 
+        self.exigir_2fa_admin = self._interruptor(
+            layout, "Exigir 2FA dos administradores",
+            "Pede um código enviado por e-mail no login de todo administrador. "
+            "Só liga com o e-mail funcionando: ao salvar, enviamos um e-mail de teste pra você.")
+
         layout.addStretch()
 
         return self._envolver_com_rolagem(pagina, 4)

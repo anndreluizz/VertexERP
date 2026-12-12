@@ -41,6 +41,10 @@ eles são a evidência.
 | Senha do e-mail (SMTP) ou token do WhatsApp expostos | Trocar nos provedores e atualizar em Configurações |
 | Senha do banco exposta | Trocar a senha do Postgres e `DB_PASSWORD` no `.env` |
 
+Se o 2FA obrigatório para administradores estiver ligado e o e-mail (SMTP) parar de funcionar,
+nenhum admin consegue entrar. Saída: no Postgres do servidor, rode
+`UPDATE configuracoes SET exigir_2fa_admin = false;`, entre, conserte o e-mail e ligue de novo.
+
 Se o PC servidor foi acessado por estranhos: desligue o acesso remoto
 (Tailscale) até concluir a investigação.
 

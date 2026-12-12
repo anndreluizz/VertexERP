@@ -502,6 +502,7 @@ class Configuracoes(PaginasMixin, ImpressoraMixin, LojasMixin, BackupMixin, QWid
         self.smtp_senha.setText("")
         self.smtp_remetente.setText(dados.get("smtp_remetente") or "")
         self.smtp_ativo.setChecked(bool(dados.get("smtp_ativo")))
+        self.exigir_2fa_admin.setChecked(bool(dados.get("exigir_2fa_admin")))
 
         self._carregando_dados = False
         self._alterado = False
@@ -526,7 +527,7 @@ class Configuracoes(PaginasMixin, ImpressoraMixin, LojasMixin, BackupMixin, QWid
             self.whatsapp_lembrete_fiado_ativo, self.whatsapp_lembrete_fiado_dias,
             self.whatsapp_comprovante_venda_ativo,
             self.smtp_host, self.smtp_porta, self.smtp_usuario, self.smtp_senha,
-            self.smtp_remetente, self.smtp_ativo,
+            self.smtp_remetente, self.smtp_ativo, self.exigir_2fa_admin,
         ]
 
     def _ligar_deteccao_alteracao(self):
@@ -634,6 +635,7 @@ class Configuracoes(PaginasMixin, ImpressoraMixin, LojasMixin, BackupMixin, QWid
             "smtp_usuario": self.smtp_usuario.text().strip() or None,
             "smtp_remetente": self.smtp_remetente.text().strip() or None,
             "smtp_ativo": self.smtp_ativo.isChecked(),
+            "exigir_2fa_admin": self.exigir_2fa_admin.isChecked(),
         }
 
         # so manda a senha se o usuario digitou uma nova -- senao nem

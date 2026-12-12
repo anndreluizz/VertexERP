@@ -15,6 +15,7 @@ from app.auth.jwt import criar_token
 from app.auth.dependencies import get_current_user
 from app.auth import rate_limit, dois_fatores
 from app.services.auth_service import AuthService
+from app.services.configuracao_service import ConfiguracaoService
 from app.services.user_service import UserService
 from app.services.email_service import EmailService
 
@@ -108,7 +109,10 @@ def login(
     # 2FA ativo: nao devolve os tokens ainda -- manda um codigo por
     # e-mail e devolve so o verificacao_id, que o cliente troca pelos
     # tokens de verdade em /auth/verificar-2fa (ver funcao abaixo).
-    if usuario.dois_fatores_ativo:
+    if usuario.dois_fatores_ativo or (
+        usuario.admin
+        and ConfiguracaoService.buscar(db).exigir_2fa_admin
+    ):
 
         verificacao_id, codigo = dois_fatores.criar_pendente(usuario.id)
 

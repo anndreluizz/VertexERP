@@ -26,6 +26,7 @@ class ConfiguracaoUpdate(Schema):
     smtp_senha: str | None = None
     smtp_remetente: str | None = None
     smtp_ativo: bool | None = None
+    exigir_2fa_admin: bool | None = None
 
 
 class ConfiguracaoResponse(Schema):
@@ -55,3 +56,4 @@ class ConfiguracaoResponse(Schema):
     smtp_usuario: str | None = None
     smtp_remetente: str | None = None
     smtp_ativo: bool
+    exigir_2fa_admin: bool = False

@@ -50,7 +50,7 @@ from design.icons import icone, icone_pixmap
 from design.lista import BarraProgresso, FaixaAtencao, PainelDetalhe, PainelFixo, pagina_rolavel
 from design.teclado import tornar_acionavel
 from design.widgets import (
-    Avatar, Badge, BotaoPrimario, BotaoSecundario, CampoTexto, CardKPI, estilo_checkbox,
+    Avatar, Badge, botao_acao_linha, BotaoPrimario, BotaoSecundario, CampoTexto, CardKPI, estilo_checkbox,
 )
 from services.worker import rodar_em_thread, em_paralelo
 from services import api
@@ -1186,32 +1186,18 @@ class Produtos(QWidget):
         container.setStyleSheet("background:transparent;")
         layout = QHBoxLayout(container)
         layout.setContentsMargins(4, 0, 4, 0)
-        layout.setSpacing(2)
+        layout.setSpacing(6)
         layout.setAlignment(Qt.AlignCenter)
 
-        bt_editar = QPushButton()
-        bt_editar.setFixedSize(28, 28)
-        bt_editar.setCursor(Qt.PointingHandCursor)
-        bt_editar.setToolTip("Editar produto")
-        bt_editar.setAccessibleName("Editar produto")
-        bt_editar.setIcon(icone("edit-2", cor=tokens.PRIMARIA, tamanho=15))
-        bt_editar.setStyleSheet(f"""
-            QPushButton {{ background:transparent; border:none; border-radius:6px; }}
-            QPushButton:hover {{ background:{tokens.PRIMARIA_CLARA}; }}
-        """)
-        bt_editar.clicked.connect(lambda checked=False, p=produto: self._abrir_edicao(p))
+        bt_editar = botao_acao_linha(
+            "edit-2", tokens.PRIMARIA, tokens.PRIMARIA_CLARA, "Editar produto",
+            lambda p=produto: self._abrir_edicao(p),
+        )
 
-        bt_excluir = QPushButton()
-        bt_excluir.setFixedSize(28, 28)
-        bt_excluir.setCursor(Qt.PointingHandCursor)
-        bt_excluir.setToolTip("Excluir produto")
-        bt_excluir.setAccessibleName("Excluir produto")
-        bt_excluir.setIcon(icone("trash-2", cor=tokens.ERRO, tamanho=15))
-        bt_excluir.setStyleSheet(f"""
-            QPushButton {{ background:transparent; border:none; border-radius:6px; }}
-            QPushButton:hover {{ background:{tokens.ERRO_CLARO}; }}
-        """)
-        bt_excluir.clicked.connect(lambda checked=False, p=produto: self._excluir_um(p))
+        bt_excluir = botao_acao_linha(
+            "trash-2", tokens.ERRO, tokens.ERRO_CLARO, "Excluir produto",
+            lambda p=produto: self._excluir_um(p),
+        )
         if not self._pode_excluir_produto:
             bt_excluir.hide()
 

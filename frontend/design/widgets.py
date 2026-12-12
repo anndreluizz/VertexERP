@@ -498,6 +498,30 @@ class BotaoSecundario(_BotaoAnimado):
 
 
 # ==========================================
+# BOTAO DE ACAO DE LINHA (editar / excluir em tabela)
+# ==========================================
+
+LADO_BOTAO_LINHA = 34  # alvo de clique confortavel (Lei de Fitts); era 28
+
+
+def botao_acao_linha(icone_nome, cor, cor_hover, dica, ao_clicar):
+    """Botao so' de icone pras acoes de uma linha de tabela. Um componente
+    pra todas as telas (Produtos e Fornecedores tinham copias identicas)."""
+    bt = QPushButton()
+    bt.setFixedSize(LADO_BOTAO_LINHA, LADO_BOTAO_LINHA)
+    bt.setCursor(Qt.PointingHandCursor)
+    bt.setToolTip(dica)
+    bt.setAccessibleName(dica)
+    bt.setIcon(icone(icone_nome, cor=cor, tamanho=18))
+    bt.setStyleSheet(f"""
+        QPushButton {{ background:transparent; border:none; border-radius:{tokens.RADIUS_SM}px; }}
+        QPushButton:hover {{ background:{cor_hover}; }}
+    """)
+    bt.clicked.connect(lambda checked=False: ao_clicar())
+    return bt
+
+
+# ==========================================
 # BADGE — etiqueta de status colorida
 # ==========================================
 

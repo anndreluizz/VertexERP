@@ -284,11 +284,12 @@ class LayoutMixin:
         _, item_acrescimo = self._item_atalho("F7", "Acréscimo")
         _, item_quantidade = self._item_atalho("+ −", "Quantidade")
         _, item_remover = self._item_atalho("Del", "Remover")
+        _, item_pagar_com = self._item_atalho("Alt+1…5", "Pagar com")
 
         for item in (
             item_cliente, item_finalizar,
             item_produto, item_desconto, item_acrescimo,
-            item_quantidade, item_remover,
+            item_quantidade, item_remover, item_pagar_com,
         ):
             layout.addLayout(item)
 
@@ -1076,7 +1077,7 @@ class LayoutMixin:
                     border-color:{tokens.PRIMARIA};
                 }}
             """)
-            bt.setToolTip(f"Pagar com {rotulo}")
+            bt.setToolTip(f"Pagar com {rotulo}  (Alt+{i + 1})")
             bt.clicked.connect(lambda _=False, v=valor: self.finalizar_venda(v))
             # 6 colunas: 3 botoes na 1a linha (2 colunas cada) e o resto dividindo
             # a linha de baixo inteira -- sem buraco quando nao e' multiplo de 3

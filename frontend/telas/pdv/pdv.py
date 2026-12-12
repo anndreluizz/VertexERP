@@ -194,6 +194,16 @@ class PDV(LayoutMixin, CarrinhoMixin, VendasSuspensasMixin, OrcamentoMixin, Suge
 
         contexto = Qt.WidgetWithChildrenShortcut
 
+        # Alt+1..5 abre o pagamento ja' na forma escolhida (mesma ordem dos
+        # botoes). Alt, e nao so' o numero, porque o campo do codigo recebe digitos.
+        from telas.pagamento import FORMAS
+        self.atalhos_forma = []
+        for i, (_, valor, _) in enumerate(FORMAS):
+            atalho = QShortcut(QKeySequence(f"Alt+{i + 1}"), self)
+            atalho.setContext(contexto)
+            atalho.activated.connect(lambda v=valor: self.finalizar_venda(v))
+            self.atalhos_forma.append(atalho)
+
         self.atalho_f4 = QShortcut(QKeySequence(self.atalhos["cadastro_rapido"]), self)
         self.atalho_f4.setContext(contexto)
         self.atalho_f4.activated.connect(self.abrir_novo_produto)

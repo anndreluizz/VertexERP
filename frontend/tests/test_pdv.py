@@ -155,3 +155,14 @@ def test_logo_do_pdv_e_grande_e_com_cantos_arredondados():
     # canto recortado (transparente) e centro preenchido
     assert img.pixelColor(0, 0).alpha() == 0
     assert img.pixelColor(img.width() // 2, img.height() // 2).alpha() == 255
+
+
+def test_alt_numero_abre_o_pagamento_na_forma_certa():
+    from unittest import mock
+    from telas.pagamento import FORMAS
+    tela = _tela_pdv()
+    assert [a.key().toString() for a in tela.atalhos_forma] == [f"Alt+{i + 1}" for i in range(len(FORMAS))]
+    with mock.patch.object(tela, "finalizar_venda") as fin:
+        tela.atalhos_forma[1].activated.emit()
+    fin.assert_called_once_with(FORMAS[1][1])
+    assert "Alt+2" in tela.botoes_forma_pdv[FORMAS[1][1]].toolTip()

@@ -79,7 +79,9 @@ def test_selo_ao_lado_do_nome():
         movs += [_mov("COMPRA", 50, 60 - i * 10), _mov("PAGAMENTO", 50, 58 - i * 10)]
     assert ca.selo_pagador(_agr(*movs)) == ("★ Bom pagador", "sucesso")
     lento = _agr(_mov("COMPRA", 50, 90), _mov("PAGAMENTO", 50, 20))
-    assert ca.selo_pagador(lento) == ("Paga com atraso", "alerta")
+    assert ca.selo_pagador(lento) == ("70 dias", "alerta")   # so' os dias, sem "Paga com atraso"
+    em_aberto = _agr(_mov("COMPRA", 50, 75))
+    assert ca.selo_pagador(em_aberto) == ("75 dias", "alerta")
     assert ca.selo_pagador(_agr(_mov("COMPRA", 50, 3))) is None
     assert ca.selo_pagador({}) is None
 

@@ -115,3 +115,18 @@ def test_dica_do_campo_de_busca_tem_cor_propria():
     import inspect
     from telas.pdv import layout
     assert "placeholder-text-color" in inspect.getsource(layout)
+
+
+def test_botoes_de_pagamento_ocupam_a_grade_sem_buraco():
+    """3 na primeira linha, o resto dividindo a segunda inteira."""
+    from telas.pagamento import FORMAS
+    tela = _tela_pdv()
+    from PySide6.QtWidgets import QGridLayout
+    cartao = tela.botoes_forma_pdv[FORMAS[0][1]].parentWidget()
+    grade = cartao.findChild(QGridLayout)
+    ocupadas = set()
+    for i in range(grade.count()):
+        linha, coluna, _, largura = grade.getItemPosition(i)
+        if grade.itemAt(i).widget() in tela.botoes_forma_pdv.values():
+            ocupadas |= {(linha, c) for c in range(coluna, coluna + largura)}
+    assert ocupadas == {(l, c) for l in (0, 1) for c in range(6)}

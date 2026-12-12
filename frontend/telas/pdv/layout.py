@@ -1040,13 +1040,13 @@ class LayoutMixin:
             bt = QPushButton(f" {rotulo}")
             bt.setCursor(Qt.PointingHandCursor)
             bt.setFocusPolicy(Qt.NoFocus)
-            bt.setMinimumHeight(50)
-            bt.setIcon(icone(icone_nome, cor=tokens.TEXTO_SECUNDARIO, tamanho=17))
+            bt.setMinimumHeight(56)
+            bt.setIcon(icone(icone_nome, cor=tokens.TEXTO_SECUNDARIO, tamanho=20))
             bt.setStyleSheet(f"""
                 QPushButton {{
                     background:{tokens.CARD}; color:{tokens.TEXTO};
                     border:1px solid {tokens.BORDA_FORTE}; border-radius:{tokens.RADIUS_SM + 2}px;
-                    font-size:14px; font-weight:600;
+                    font-size:{tokens.TAMANHO_MD}px; font-weight:700;
                 }}
                 QPushButton:hover {{
                     background:{tokens.PRIMARIA_CLARA}; color:{tokens.PRIMARIA};
@@ -1055,9 +1055,16 @@ class LayoutMixin:
             """)
             bt.setToolTip(f"Pagar com {rotulo}")
             bt.clicked.connect(lambda _=False, v=valor: self.finalizar_venda(v))
-            grade.addWidget(bt, i // 3, i % 3)
+            # 6 colunas: 3 botoes na 1a linha (2 colunas cada) e o resto dividindo
+            # a linha de baixo inteira -- sem buraco quando nao e' multiplo de 3
+            if i < 3:
+                grade.addWidget(bt, 0, i * 2, 1, 2)
+            else:
+                restantes = len(FORMAS) - 3
+                largura = 6 // restantes
+                grade.addWidget(bt, 1, (i - 3) * largura, 1, largura)
             self.botoes_forma_pdv[valor] = bt
-        for coluna in range(3):
+        for coluna in range(6):
             grade.setColumnStretch(coluna, 1)
         lay.addLayout(grade)
         return cartao

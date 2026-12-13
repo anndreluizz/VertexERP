@@ -13,7 +13,7 @@ import pytest
 from app.models.cliente import Cliente
 from app.models.movimento_fiado import MovimentoFiado
 from app.repositories.movimento_fiado_repository import MovimentoFiadoRepository
-from app.services.bi_service import _compra_mais_antiga_em_aberto
+from app.services.bi_service import _inicio_do_atraso
 
 _ARQUIVO = Path(__file__).resolve().parents[3] / "testes_compartilhados" / "fiado_casos.json"
 CASOS = json.loads(_ARQUIVO.read_text(encoding="utf-8"))["casos"]
@@ -36,6 +36,6 @@ def test_caso_compartilhado(caso, db, usuario):
     saldo = MovimentoFiadoRepository.saldo_por_cliente(db, cliente.id)
     assert float(saldo) == caso["saldo"]
 
-    desde = _compra_mais_antiga_em_aberto(movs) if saldo > 0 else None
+    desde = _inicio_do_atraso(movs) if saldo > 0 else None
     dias = (agora - desde).days if desde else None
     assert dias == caso["dias_em_atraso"]

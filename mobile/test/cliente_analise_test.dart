@@ -35,7 +35,7 @@ void main() {
       _mov('COMPRA', 100, 20),
       _mov('PAGAMENTO', 100, 10),
     ]);
-    expect(a.diasEmAtraso, 20);
+    expect(a.diasEmAtraso, 10);
     expect(a.prazoMedioPagamento, 110);
     expect(a.inadimplente, isFalse);
     expect(a.status, StatusCliente.pagaComAtraso);
@@ -43,7 +43,7 @@ void main() {
 
   test('quem pagou dentro do prazo nao e inadimplente', () {
     final a = _agr([_mov('COMPRA', 450.96, 93), _mov('PAGAMENTO', 150, 0)]);
-    expect(a.diasEmAtraso, 93);
+    expect(a.diasEmAtraso, 0);
     expect(a.status, StatusCliente.pagaComAtraso);
     final velho = _agr([_mov('COMPRA', 1000, 200), _mov('PAGAMENTO', 5, 120)]);
     expect(velho.status, StatusCliente.inadimplente);
@@ -105,10 +105,10 @@ void main() {
   });
 
   test('selo amarelo "Atrasado" igual ao Desktop', () {
-    // pagando, mas a compra mais antiga em aberto passou dos 60 dias
-    final atrasado = _agr([_mov('COMPRA', 450.96, 93), _mov('PAGAMENTO', 150, 0)]);
+    // sem pagar ha mais de 60 dias, mas ainda nao e' inadimplente
+    final atrasado = _agr([_mov('COMPRA', 450.96, 75)]);
     expect(atrasado.atrasadoSemSerInadimplente, isTrue);
-    expect(atrasado.textoSelo, 'Atrasado · 93 dias');
+    expect(atrasado.textoSelo, 'Atrasado · 75 dias');
 
     // so' paga devagar no historico, divida atual recente: rotulo normal
     final devagar = _agr([

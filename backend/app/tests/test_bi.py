@@ -110,12 +110,11 @@ def test_fiado_por_idade_da_compra_mais_antiga_em_aberto(client, auth_headers, d
             data=datetime.now() - timedelta(days=dias_atras),
         ))
 
-    # 100 de 200 dias atras ja pago; resta a compra de 40 dias: faixa 31-60
+    # pagou qualquer valor = contagem recomeca no dia do pagamento (faixa 0-30)
     ana = cliente("Ana", "1199")
     mov(ana, "COMPRA", 100, 200)
     mov(ana, "COMPRA", 80, 40)
     mov(ana, "PAGAMENTO", 100, 10)
-    # pagou so' uma parte da compra de 100 dias: continua na faixa 91-180
     bia = cliente("Bia", None)
     mov(bia, "COMPRA", 300, 100)
     mov(bia, "PAGAMENTO", 50, 5)
@@ -131,10 +130,10 @@ def test_fiado_por_idade_da_compra_mais_antiga_em_aberto(client, auth_headers, d
     assert fiado["clientes_devendo"] == 2
     assert fiado["devedores_sem_telefone"] == 1
     faixas = {f["de_dias"]: (f["clientes"], float(f["total"])) for f in fiado["faixas_atraso"]}
-    assert faixas[31] == (1, 80)
-    assert faixas[91] == (1, 250)
+    assert faixas[0] == (2, 330)
+    assert faixas[31] == (0, 0)
     assert [d["nome"] for d in fiado["maiores_devedores"]] == ["Bia", "Ana"]
-    assert fiado["maiores_devedores"][1]["dias_em_atraso"] == 40
+    assert fiado["maiores_devedores"][1]["dias_em_atraso"] == 10
 
 
 def test_contas_por_vencimento_e_previsao(client, auth_headers, db, produto, usuario):

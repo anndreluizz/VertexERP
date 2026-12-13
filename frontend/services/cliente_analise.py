@@ -142,6 +142,11 @@ def calcular_agregados(cliente, movimentos_do_cliente):
             float(m.get("valor", 0) or 0) for m in compras
         ),
         "ultima_compra": ultima_compra,
+        "primeira_compra": min(datas_compra) if datas_compra else None,
+        # data da compra mais antiga que ainda nao foi paga (so' com saldo)
+        "compra_em_aberto": (
+            compra_em_aberto if saldo_devedor > _EPSILON else None
+        ),
         "ultimo_pagamento": ultimo_pagamento,
         "ultima_movimentacao": ultima_movimentacao,
         "criado_em": criado_em,
@@ -152,9 +157,13 @@ def calcular_agregados(cliente, movimentos_do_cliente):
         # idade da compra mais antiga ainda não paga -- é isso que mede
         # atraso (a última movimentação engana: quem compra toda semana
         # e nunca paga, ou paga R$5 de vez em quando, parecia "em dia")
+        # pagou qualquer valor (PAGAMENTO, nao haver/perda) = a contagem
+        # recomeca no dia do pagamento (pedido do dono, 13/12/2026)
         "dias_em_atraso": (
-            _dias_ate_agora(compra_em_aberto)
-            if saldo_devedor > _EPSILON else None
+            _dias_ate_agora(
+                max(d for d in (compra_em_aberto, ultimo_pagamento) if d)
+            )
+            if saldo_devedor > _EPSILON and compra_em_aberto else None
         ),
         "prazo_medio_pagamento": prazo_medio,
         "perdido": sum(
@@ -292,13 +301,13 @@ def calcular_aviso(agr, prazo_dias=PRAZO_INADIMPLENCIA_PADRAO):
         return "🔴 Cliente negativado · bloqueado para vendas"
     if eh_inadimplente(agr, prazo_dias):
         return (
-            f"🔴 Cliente inadimplente · compra em aberto há "
+            f"🔴 Cliente inadimplente · sem pagar há "
             f"{agr['dias_em_atraso']} dias"
         )
     if paga_com_atraso(agr, prazo_dias):
         atraso = agr.get("dias_em_atraso") or 0
         if atraso > PRAZO_BOM_PAGADOR_DIAS:
-            return f"🟡 Pagamento atrasado · compra em aberto há {atraso} dias"
+            return f"🟡 Pagamento atrasado · sem pagar há {atraso} dias"
         return (
             f"🟡 Costuma pagar com atraso · leva em média "
             f"{agr['prazo_medio_pagamento']} dias pra quitar"

@@ -173,14 +173,27 @@ AnaliseCliente analisarCliente(
     if (ultima == null || m.data.isAfter(ultima)) ultima = m.data;
   }
   final pagos = abatimentos.where((m) => m.tipo != 'PERDA').toList();
+  // so PAGAMENTO (haver nao e' dinheiro pago)
+  final pagamentoRecente = abatimentos
+      .where((m) => m.tipo == 'PAGAMENTO')
+      .fold<DateTime?>(
+        null,
+        (a, m) => a == null || m.data.isAfter(a) ? m.data : a,
+      );
 
   return AnaliseCliente(
     saldoDevedor: saldo,
     qtdCompras: compras.length,
     totalComprado: totalComprado,
     ultimaMovimentacao: ultima,
+    // pagou qualquer valor: a contagem recomeca no dia do pagamento
     diasEmAtraso: saldo > _epsilon && maisAntigaAberta != null
-        ? _diasAte(maisAntigaAberta, hoje)
+        ? _diasAte(
+            pagamentoRecente != null && pagamentoRecente.isAfter(maisAntigaAberta)
+                ? pagamentoRecente
+                : maisAntigaAberta,
+            hoje,
+          )
         : null,
     prazoMedioPagamento: somaValor > 0
         ? (somaValorDias / somaValor).round()

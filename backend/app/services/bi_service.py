@@ -65,6 +65,16 @@ def _compra_mais_antiga_em_aberto(movimentos):
     return None
 
 
+def _inicio_do_atraso(movimentos):
+    """De onde conta o atraso: a compra mais antiga em aberto, ou o dia do
+    ultimo PAGAMENTO se for mais recente (pagou qualquer valor, recomeca)."""
+    desde = _compra_mais_antiga_em_aberto(movimentos)
+    pagamentos = [m.data for m in movimentos if m.tipo == "PAGAMENTO"]
+    if desde and pagamentos:
+        return max(desde, max(pagamentos))
+    return desde
+
+
 class BiService:
 
     @staticmethod
@@ -320,7 +330,7 @@ class BiService:
             # negativado: divida tratada como dinheiro perdido, fora do aberto
             if saldo <= _EPSILON or (cliente and cliente.negativado):
                 continue
-            desde = _compra_mais_antiga_em_aberto(movs)
+            desde = _inicio_do_atraso(movs)
             dias = max((agora - desde).days, 0) if desde else 0
             ultima = max(m.data for m in movs)
             if (agora - ultima).days > DIAS_PRA_SUGERIR_BAIXA:

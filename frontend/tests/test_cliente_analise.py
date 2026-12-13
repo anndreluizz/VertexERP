@@ -28,7 +28,7 @@ def test_pagamento_parcial_quita_a_compra_mais_antiga_primeiro():
         _mov("COMPRA", 100, 20),
         _mov("PAGAMENTO", 100, 10),  # quita a de 120 dias
     )
-    assert agr["dias_em_atraso"] == 20
+    assert agr["dias_em_atraso"] == 10  # recomeca no dia do pagamento
     assert agr["prazo_medio_pagamento"] == 110
     assert not ca.eh_inadimplente(agr)
     assert ca.paga_com_atraso(agr)
@@ -37,7 +37,7 @@ def test_pagamento_parcial_quita_a_compra_mais_antiga_primeiro():
 def test_quem_pagou_dentro_do_prazo_nao_e_inadimplente():
     # caso JOSE AZEVEDO: saldo anterior de 93 dias, pagou parte hoje
     agr = _agr(_mov("COMPRA", 450.96, 93), _mov("PAGAMENTO", 150, 0))
-    assert agr["dias_em_atraso"] == 93
+    assert agr["dias_em_atraso"] == 0  # pagou hoje: recomecou a contagem
     assert not ca.eh_inadimplente(agr)
     assert ca.status_financeiro(agr) == "Paga com Atraso"
     # ultimo pagamento tambem velho: volta a ser inadimplente
@@ -109,7 +109,7 @@ def test_negativado_tem_status_proprio_e_nao_ganha_selo():
 def test_devendo_ha_mais_de_2_meses_sem_pagar_nao_e_em_dia():
     agr = _agr(_mov("COMPRA", 100, 70))
     assert ca.status_financeiro(agr) == "Paga com Atraso"
-    assert ca.calcular_aviso(agr) == "🟡 Pagamento atrasado · compra em aberto há 70 dias"
+    assert ca.calcular_aviso(agr) == "🟡 Pagamento atrasado · sem pagar há 70 dias"
     # ate' 2 meses ainda nao e' atraso (regra do dono, 05/11/2026)
     assert ca.status_financeiro(_agr(_mov("COMPRA", 100, 50))) == "Em Dia"
     quita_em_45 = _agr(_mov("COMPRA", 50, 60), _mov("PAGAMENTO", 50, 15))

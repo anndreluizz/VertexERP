@@ -1,4 +1,5 @@
 import json
+from datetime import datetime
 
 from PySide6.QtCore import Qt
 from PySide6.QtGui import (
@@ -363,6 +364,9 @@ class FichaClienteDialog(WhatsAppMixin, ObservacoesMixin, HistoricoMixin, Extrat
         self.lbl_resumo_maior_compra = self._linha_resumo(self.painel_lateral, "Maior compra")
         self.lbl_resumo_ticket_medio = self._linha_resumo(self.painel_lateral, "Ticket médio")
         self.lbl_resumo_ultimo_pagamento = self._linha_resumo(self.painel_lateral, "Último pagamento")
+        self.lbl_resumo_primeira_compra = self._linha_resumo(self.painel_lateral, "Primeira compra")
+        self.lbl_resumo_compra_aberta = self._linha_resumo(self.painel_lateral, "Compra mais antiga em aberto")
+        self.lbl_resumo_prazo_medio = self._linha_resumo(self.painel_lateral, "Prazo médio p/ quitar")
 
         separador = QFrame()
         separador.setFixedHeight(1)
@@ -977,7 +981,21 @@ class FichaClienteDialog(WhatsAppMixin, ObservacoesMixin, HistoricoMixin, Extrat
         self.lbl_resumo_situacao.setText(cliente_analise.status_financeiro(agr))
         self.lbl_resumo_maior_compra.setText(formatar_moeda(maior_compra))
         self.lbl_resumo_ticket_medio.setText(formatar_moeda(ticket_medio))
-        self.lbl_resumo_ultimo_pagamento.setText(_data_curta(agr["ultimo_pagamento"]))
+        self.lbl_resumo_ultimo_pagamento.setText(
+            f"{_data_curta(agr['ultimo_pagamento'])} · "
+            f"{_ha_dias(agr['dias_desde_ultimo_pagamento']).lower()}"
+            if agr["ultimo_pagamento"] else "Nunca pagou"
+        )
+        self.lbl_resumo_primeira_compra.setText(_data_curta(agr["primeira_compra"]))
+        aberta = agr["compra_em_aberto"]
+        self.lbl_resumo_compra_aberta.setText(
+            f"{_data_curta(aberta)} · há {(datetime.now() - aberta).days} dias"
+            if aberta else "Nada em aberto"
+        )
+        prazo = agr["prazo_medio_pagamento"]
+        self.lbl_resumo_prazo_medio.setText(
+            f"{prazo} dias" if prazo is not None else "—"
+        )
 
     def registrar_pagamento(self):
 

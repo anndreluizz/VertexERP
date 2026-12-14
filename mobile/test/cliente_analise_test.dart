@@ -60,6 +60,8 @@ void main() {
     expect(a.prazoMedioPagamento, 5);
     expect(a.diasEmAtraso, isNull);
     expect(a.status, StatusCliente.bomPagador);
+    // selo mostra so' os dias desde o ultimo pagamento
+    expect(a.textoSelo, '15 dias');
   });
 
   test('sem historico de pagamento nao e bom pagador', () {

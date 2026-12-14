@@ -266,7 +266,12 @@ def selo_pagador(agr, prazo_dias=PRAZO_INADIMPLENCIA_PADRAO):
     if not agr:
         return None
     if eh_bom_pagador(agr, prazo_dias):
-        return "★ Bom pagador", "sucesso"
+        # so' os dias desde o ultimo pagamento (pedido do dono, 14/12):
+        # sem o texto "Bom pagador"
+        dias = agr.get("dias_desde_ultimo_pagamento")
+        if dias is None:
+            return None
+        return (f"{dias} dia" if dias == 1 else f"{dias} dias"), "sucesso"
     if paga_com_atraso(agr, prazo_dias):
         # so' os dias (pedido do dono, 12/12): o maior entre o tempo que a
         # compra em aberto esta' atrasada e o prazo medio que ele leva pra pagar

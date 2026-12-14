@@ -86,9 +86,15 @@ class AnaliseCliente {
 
   /// texto do selo: o rotulo do status, ou "Atrasado · N dias" quando a
   /// divida esta velha agora (e nao so' o historico de pagar devagar)
-  String get textoSelo => atrasadoSemSerInadimplente
-      ? 'Atrasado · $diasEmAtraso dias'
-      : status.rotulo;
+  String get textoSelo {
+    if (atrasadoSemSerInadimplente) return 'Atrasado · $diasEmAtraso dias';
+    final pagou = diasDesdeUltimoPagamento;
+    // bom pagador: so' os dias desde o ultimo pagamento (pedido do dono, 14/12)
+    if (status == StatusCliente.bomPagador && pagou != null) {
+      return pagou == 1 ? '1 dia' : '$pagou dias';
+    }
+    return status.rotulo;
+  }
 
   /// Mesma prioridade do status_financeiro do Desktop, com "Quitado"
   /// separado de "Em dia" (no celular a diferenca importa na lista).

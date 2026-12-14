@@ -462,11 +462,11 @@ class PainelCliente(Card):
         quadros = QHBoxLayout()
         quadros.setSpacing(10)
         limite = float(cliente.get("limite_credito") or 0)
-        prazo = agr.get("prazo_medio_pagamento")
+        dias_pag = agr.get("dias_desde_ultimo_pagamento")
         for rotulo, valor, cor in (
             ("Deve", formatar_moeda(saldo), tokens.ERRO if variante == "erro" else tokens.TEXTO),
             ("Limite", formatar_moeda(limite) if limite > 0 else "—", tokens.TEXTO),
-            ("Paga em média", f"{prazo:.0f} dias" if prazo is not None else "—", tokens.TEXTO),
+            ("Último pagamento", ("Pagou hoje" if dias_pag == 0 else "Pagou há 1 dia" if dias_pag == 1 else f"Pagou há {dias_pag} dias") if dias_pag is not None else "Nunca pagou", tokens.TEXTO),
         ):
             q = QFrame()
             q.setSizePolicy(QSizePolicy.Ignored, QSizePolicy.Preferred)

@@ -781,7 +781,7 @@ class _Indicadores extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final atraso = analise.diasEmAtraso;
-    final prazo = analise.prazoMedioPagamento;
+    final ultPag = analise.diasDesdeUltimoPagamento;
     final corAtraso = analise.inadimplente
         ? VertexColors.erro
         : (atraso ?? 0) > prazoBomPagadorDias
@@ -801,7 +801,7 @@ class _Indicadores extends StatelessWidget {
         ),
         const SizedBox(width: 8),
         Expanded(
-          child: _Indicador(rotulo: 'Costuma pagar em', valor: dias(prazo)),
+          child: _Indicador(rotulo: 'Último pagamento', valor: ultPag == null ? 'Nunca pagou' : ultPag == 0 ? 'Pagou hoje' : 'Pagou há ${dias(ultPag)}'),
         ),
         const SizedBox(width: 8),
         Expanded(

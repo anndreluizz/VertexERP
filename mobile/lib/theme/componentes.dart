@@ -112,7 +112,6 @@ class SeloStatusCliente extends StatelessWidget {
       texto ?? status.rotulo,
       fundo: fundo,
       cor: cor,
-      icone: status == StatusCliente.bomPagador ? Icons.star_rounded : null,
     );
   }
 }

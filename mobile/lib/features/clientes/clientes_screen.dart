@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../core/cliente_analise.dart';
 import '../../core/providers.dart';
 
 import '../../core/privacidade.dart';
@@ -291,6 +292,17 @@ class _LinhaCliente extends StatelessWidget {
                       fontWeight: FontWeight.w600,
                     ),
                   ),
+                  const SizedBox(height: 2),
+                  Text(
+                    analise.textoPagouHa,
+                    style: TextStyle(
+                      fontSize: 12,
+                      fontWeight: FontWeight.w600,
+                      color: analise.diasDesdeUltimoPagamento == null
+                          ? VertexColors.textoSecundario
+                          : cor,
+                    ),
+                  ),
                   const SizedBox(height: 6),
                   Row(
                     children: [
@@ -331,7 +343,9 @@ class _LinhaCliente extends StatelessWidget {
                   ),
                 ),
                 const SizedBox(height: 4),
-                SeloStatusCliente(analise.status, texto: analise.textoSelo),
+                // bom pagador nao ganha selo: os dias de "Pagou ha' N dias" ja' dizem
+                if (analise.status != StatusCliente.bomPagador)
+                  SeloStatusCliente(analise.status, texto: analise.textoSelo),
               ],
             ),
           ],

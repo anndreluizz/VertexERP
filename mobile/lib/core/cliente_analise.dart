@@ -88,12 +88,15 @@ class AnaliseCliente {
   /// divida esta velha agora (e nao so' o historico de pagar devagar)
   String get textoSelo {
     if (atrasadoSemSerInadimplente) return 'Atrasado · $diasEmAtraso dias';
-    final pagou = diasDesdeUltimoPagamento;
-    // bom pagador: so' os dias desde o ultimo pagamento (pedido do dono, 14/12)
-    if (status == StatusCliente.bomPagador && pagou != null) {
-      return pagou == 1 ? '1 dia' : '$pagou dias';
-    }
     return status.rotulo;
+  }
+
+  /// "Pagou há N dias" de todo cliente na lista (pedido do dono, 14/12)
+  String get textoPagouHa {
+    final d = diasDesdeUltimoPagamento;
+    if (d == null) return 'Nunca pagou';
+    if (d == 0) return 'Pagou hoje';
+    return d == 1 ? 'Pagou há 1 dia' : 'Pagou há $d dias';
   }
 
   /// Mesma prioridade do status_financeiro do Desktop, com "Quitado"

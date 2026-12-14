@@ -77,14 +77,16 @@ def test_selo_ao_lado_do_nome():
     movs = []
     for i in range(3):
         movs += [_mov("COMPRA", 50, 60 - i * 10), _mov("PAGAMENTO", 50, 58 - i * 10)]
-    # bom pagador mostra so' os dias desde o ultimo pagamento (sem o texto)
-    assert ca.selo_pagador(_agr(*movs)) == ("38 dias", "sucesso")
+    # mostra ha' quantos dias o cliente pagou (verde = bom pagador)
+    assert ca.selo_pagador(_agr(*movs)) == ("Pagou há 38 dias", "sucesso")
     lento = _agr(_mov("COMPRA", 50, 90), _mov("PAGAMENTO", 50, 20))
-    assert ca.selo_pagador(lento) == ("70 dias", "alerta")   # so' os dias, sem "Paga com atraso"
+    assert ca.selo_pagador(lento) == ("Pagou há 20 dias", "alerta")   # amarelo = paga com atraso
     em_aberto = _agr(_mov("COMPRA", 50, 75))
-    assert ca.selo_pagador(em_aberto) == ("75 dias", "alerta")
-    assert ca.selo_pagador(_agr(_mov("COMPRA", 50, 3))) is None
-    assert ca.selo_pagador({}) is None
+    assert ca.selo_pagador(em_aberto) == ("Nunca pagou", "neutro")
+    assert ca.selo_pagador(_agr(_mov("COMPRA", 50, 3))) == ("Nunca pagou", "neutro")
+    assert ca.selo_pagador(_agr(_mov("COMPRA", 50, 3), _mov("PAGAMENTO", 50, 0))) == ("Pagou hoje", "sucesso")
+    assert ca.selo_pagador(_agr(_mov("COMPRA", 50, 5), _mov("PAGAMENTO", 50, 1))) == ("Pagou há 1 dia", "sucesso")
+    assert ca.selo_pagador({}) == ("Nunca pagou", "neutro")   # todo cliente da lista mostra o selo
 
 
 def test_haver_e_perda_abatem_a_divida():
@@ -103,7 +105,7 @@ def test_negativado_tem_status_proprio_e_nao_ganha_selo():
     agr = ca.calcular_agregados({"negativado": True}, movs)
     assert agr["prazo_medio_pagamento"] is None
     assert ca.status_financeiro(agr) == "Negativado"
-    assert ca.selo_pagador(agr) is None
+    assert ca.selo_pagador(agr) == ("Nunca pagou", "neutro")   # negativado nunca pagou de verdade
     assert ca.calcular_pontuacao(agr) == "🔴 Cliente Negativado"
 
 

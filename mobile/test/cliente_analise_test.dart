@@ -60,14 +60,15 @@ void main() {
     expect(a.prazoMedioPagamento, 5);
     expect(a.diasEmAtraso, isNull);
     expect(a.status, StatusCliente.bomPagador);
-    // selo mostra so' os dias desde o ultimo pagamento
-    expect(a.textoSelo, '15 dias');
+    // lista mostra ha' quantos dias pagou
+    expect(a.textoPagouHa, 'Pagou há 15 dias');
   });
 
   test('sem historico de pagamento nao e bom pagador', () {
     final a = _agr([_mov('COMPRA', 50, 3)]);
     expect(a.prazoMedioPagamento, isNull);
     expect(a.status, StatusCliente.emDia);
+    expect(a.textoPagouHa, 'Nunca pagou');
   });
 
   test('saldo anterior importado conta como compra', () {

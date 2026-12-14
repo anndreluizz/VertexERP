@@ -259,25 +259,35 @@ def eh_novo(agr):
     return dias is not None and dias <= LIMITE_NOVO_DIAS
 
 
+def texto_pagou_ha(dias):
+    """"Pagou há N dias" (pedido do dono, 14/12): quantos dias faz que o
+    cliente pagou pela ultima vez."""
+    if dias == 0:
+        return "Pagou hoje"
+    if dias == 1:
+        return "Pagou há 1 dia"
+    return f"Pagou há {dias} dias"
+
+
 def selo_pagador(agr, prazo_dias=PRAZO_INADIMPLENCIA_PADRAO):
-    """(texto, variante do Badge) do selinho ao lado do nome nas listas,
-    ou None quando não há nada a destacar. "★" e não emoji: emoji nem
-    sempre renderiza no Windows da loja."""
-    if not agr:
-        return None
-    if eh_bom_pagador(agr, prazo_dias):
-        # so' os dias desde o ultimo pagamento (pedido do dono, 14/12):
-        # sem o texto "Bom pagador"
-        dias = agr.get("dias_desde_ultimo_pagamento")
-        if dias is None:
-            return None
-        return (f"{dias} dia" if dias == 1 else f"{dias} dias"), "sucesso"
-    if paga_com_atraso(agr, prazo_dias):
-        # so' os dias (pedido do dono, 12/12): o maior entre o tempo que a
-        # compra em aberto esta' atrasada e o prazo medio que ele leva pra pagar
-        dias = max(agr.get("dias_em_atraso") or 0, agr.get("prazo_medio_pagamento") or 0)
-        return f"{round(dias)} dias", "alerta"
-    return None
+    """(texto, variante do Badge) do selinho ao lado do nome nas listas:
+    ha' quantos dias o cliente pagou, de TODOS os clientes (pedido do dono,
+    14/12). Quem nunca pagou: "Nunca pagou". Cor = situacao (verde bom
+    pagador, amarelo paga com atraso, vermelho inadimplente)."""
+    dias = (agr or {}).get("dias_desde_ultimo_pagamento")
+    if dias is None:
+        return "Nunca pagou", "neutro"
+    if agr.get("negativado"):
+        variante = "neutro"
+    elif eh_inadimplente(agr, prazo_dias):
+        variante = "erro"
+    elif eh_bom_pagador(agr, prazo_dias):
+        variante = "sucesso"
+    elif paga_com_atraso(agr, prazo_dias):
+        variante = "alerta"
+    else:
+        variante = "neutro"
+    return texto_pagou_ha(dias), variante
 
 
 def status_financeiro(agr, prazo_dias=PRAZO_INADIMPLENCIA_PADRAO):

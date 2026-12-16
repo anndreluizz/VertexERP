@@ -27,7 +27,7 @@ O Vertex ERP roda todos os dias numa loja de varejo: o computador do balcão é 
 
 **Clientes e fiado**
 - Ficha do cliente com extrato, limite de crédito e saldo devedor
-- Classificação automática (bom pagador, paga com atraso, inadimplente)
+- Selo em cada cliente com os dias desde o último pagamento ("Pagou há N dias") e classificação automática (paga com atraso, inadimplente)
 - Recibos de pagamento e lembretes de cobrança
 
 **Financeiro**
@@ -43,6 +43,7 @@ O Vertex ERP roda todos os dias numa loja de varejo: o computador do balcão é 
 **Gestão**
 - Painel com faturamento, lucro, formas de pagamento e alertas
 - Relatórios por período, vendedora, categoria e comparativo entre lojas, com impressão e PDF
+- Melhores dias de venda e vendas por dia da semana e horário, para planejar datas de movimento (festas, Natal)
 - Usuários, perfis de permissão e log de auditoria
 - Backup automático diário com verificação de integridade
 
@@ -88,7 +89,7 @@ Vendas do dia, caixas abertos, fiado, contas a pagar com código do boleto e Pix
 
 ## Qualidade
 
-- **Cerca de 850 testes automatizados:** ~500 no backend (pytest com PostgreSQL real), ~300 no desktop (pytest com Qt offscreen) e ~50 de unidade e visuais (golden) no app.
+- **Mais de 1.100 testes automatizados:** ~600 no backend (pytest com PostgreSQL real), ~465 no desktop (pytest com Qt offscreen) e ~50 de unidade e visuais (golden) no app.
 - **CI no GitHub Actions** a cada push: migrações do banco vazio até a última versão, as três suítes de teste e a análise estática do Flutter.
 - Toda mudança no banco da loja é precedida de backup, e as migrações preservam os dados existentes.
 

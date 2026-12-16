@@ -47,6 +47,37 @@ class ApiClient {
       };
     }
 
+    // Rede ruim (4G + Tailscale): consulta (GET) que falha por queda ou
+    // demora tenta de novo ate 2 vezes antes de mostrar erro. So GET --
+    // repetir venda/pagamento poderia duplicar. Certificado recusado nao
+    // e' rede e nao repete.
+    _dio.interceptors.add(
+      InterceptorsWrapper(
+        onError: (erro, handler) async {
+          final req = erro.requestOptions;
+          final tentativas = (req.extra['tentativasRede'] as int?) ?? 0;
+          final redeRuim = erro.type == DioExceptionType.connectionTimeout ||
+              erro.type == DioExceptionType.receiveTimeout ||
+              erro.type == DioExceptionType.sendTimeout ||
+              erro.type == DioExceptionType.connectionError;
+
+          if (req.method != 'GET' || !redeRuim || tentativas >= 2) {
+            handler.next(erro);
+            return;
+          }
+
+          await Future<void>.delayed(Duration(seconds: tentativas + 1));
+          req.extra['tentativasRede'] = tentativas + 1;
+
+          try {
+            handler.resolve(await _dio.fetch(req));
+          } on DioException catch (e) {
+            handler.next(e);
+          }
+        },
+      ),
+    );
+
     _dio.interceptors.add(
       InterceptorsWrapper(
         onError: (erro, handler) async {

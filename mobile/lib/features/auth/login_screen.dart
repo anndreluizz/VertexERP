@@ -22,7 +22,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
   final _senhaControlador = TextEditingController();
 
   bool _senhaVisivel = false;
-  bool _lembrar = true;
+  bool _lembrar = false;
   bool _entrando = false;
   String? _erro;
 
@@ -239,7 +239,6 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                     TextField(
                       controller: _senhaControlador,
                       obscureText: !_senhaVisivel,
-                      autofillHints: const [AutofillHints.password],
                       onSubmitted: (_) => _entrar(),
                       decoration: InputDecoration(
                         hintText: '••••••••',
@@ -265,7 +264,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                           child: Checkbox(
                             value: _lembrar,
                             onChanged: (valor) =>
-                                setState(() => _lembrar = valor ?? true),
+                                setState(() => _lembrar = valor ?? false),
                           ),
                         ),
                         const SizedBox(width: 6),

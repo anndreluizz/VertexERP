@@ -368,3 +368,28 @@ def test_produto_sem_custo_marca_lucro_como_incompleto(client, auth_headers, db)
     assert {l["loja_nome"]: l["custo_incompleto"] for l in lojas} == {
         "Loja Custo": True
     }
+
+
+def test_melhores_dias_ordena_por_total_e_respeita_limite(client, auth_headers, db):
+    produto = _criar_produto(db, "MD-001", "Produto Melhor Dia")
+
+    base = datetime(2026, 12, 12, 10, 0)  # sabado
+    for dia, valores in ((12, (30, 20)), (13, (10,)), (14, (60,))):
+        for valor in valores:
+            venda = _criar_venda_item(db, produto, valor_unitario=valor, quantidade=1)
+            venda.data = base.replace(day=dia)
+    db.commit()
+
+    params = {"data_inicio": "2026-12-01", "data_fim": "2026-12-31"}
+    itens = client.get(
+        "/relatorios/melhores-dias", params=params, headers=auth_headers
+    ).json()
+
+    assert [i["data"] for i in itens] == ["2026-12-14", "2026-12-12", "2026-12-13"]
+    assert itens[0]["dia_semana"] == "Segunda" and float(itens[0]["total"]) == 60.0
+    assert itens[1]["quantidade"] == 2 and float(itens[1]["total"]) == 50.0
+
+    top1 = client.get(
+        "/relatorios/melhores-dias", params={**params, "limite": 1}, headers=auth_headers
+    ).json()
+    assert len(top1) == 1

@@ -71,6 +71,27 @@ def estoque_categoria(loja_id=None):
     return response.json()
 
 
+def melhores_dias(data_inicio, data_fim, loja_id=None, limite=10):
+
+    params = {"data_fim": data_fim, "limite": limite}
+
+    if data_inicio is not None:
+        params["data_inicio"] = data_inicio
+
+    if loja_id is not None:
+        params["loja_id"] = loja_id
+
+    response = get(f"/relatorios/melhores-dias?{urlencode(params)}")
+
+    if response.status_code != 200:
+        raise Exception(
+            f"Falha ao carregar os melhores dias de venda "
+            f"(HTTP {response.status_code}): {response.text}"
+        )
+
+    return response.json()
+
+
 def vendas_dia_semana(data_inicio, data_fim, loja_id=None):
 
     params = {"data_fim": data_fim}

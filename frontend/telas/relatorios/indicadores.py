@@ -10,6 +10,7 @@ from PySide6.QtWidgets import (
 from services.relatorio_service import (
     margem_categoria,
     estoque_categoria,
+    melhores_dias,
     vendas_dia_semana,
     vendas_dia_semana_hora,
     gasto_compras_mensal,
@@ -42,13 +43,14 @@ def _buscar_dados_indicadores(data_inicio, data_fim, loja_id):
     entre as duas telas)."""
 
     (
-        margens, estoques, dias_semana, heatmap_dia_hora, gasto_compras,
+        margens, estoques, dias_semana, melhores, heatmap_dia_hora, gasto_compras,
         fornecedores, prazos, categorias_paradas, clientes, movimentos,
         usuarios, lojas,
     ) = em_paralelo(
         (margem_categoria, data_inicio, data_fim, loja_id),
         (estoque_categoria, loja_id),
         (vendas_dia_semana, data_inicio, data_fim, loja_id),
+        (melhores_dias, data_inicio, data_fim, loja_id),
         (vendas_dia_semana_hora, data_inicio, data_fim, loja_id),
         (gasto_compras_mensal, data_inicio, data_fim),
         (ranking_fornecedores, data_inicio, data_fim),
@@ -106,6 +108,7 @@ def _buscar_dados_indicadores(data_inicio, data_fim, loja_id):
         "margem_categoria": margens,
         "estoque_categoria": estoques,
         "vendas_dia_semana": dias_semana,
+        "melhores_dias": melhores,
         "heatmap_dia_hora": heatmap_dia_hora,
         "gasto_compras_mensal": gasto_compras,
         "ranking_fornecedores": fornecedores,
@@ -200,6 +203,9 @@ class IndicadoresMixin:
         # vendas por dia da semana
         self.painel_dia_semana = PainelSecao("📅", "Vendas por Dia da Semana")
         layout.addWidget(self.painel_dia_semana)
+
+        self.painel_melhores_dias = PainelSecao("🏆", "Melhores Dias de Venda")
+        layout.addWidget(self.painel_melhores_dias)
 
         # mapa de calor dia da semana x hora
         painel_heatmap = PainelSecao("🔥", "Quando a Loja Mais Vende")
@@ -385,6 +391,23 @@ class IndicadoresMixin:
                 formatar_moeda(total),
                 total / maior_dia * 100,
                 tokens.PRIMARIA,
+            ))
+
+        # melhores dias de venda (picos de evento/feriado aparecem aqui)
+        self.painel_melhores_dias.limpar_corpo()
+        melhores = dados["melhores_dias"]
+        if not melhores:
+            self.painel_melhores_dias.adicionar_vazio("Nenhuma venda no período.")
+        maior = max((float(i["total"]) for i in melhores), default=0) or 1
+        for item in melhores:
+            total = float(item["total"])
+            dia, mes = item["data"][8:10], item["data"][5:7]
+            self.painel_melhores_dias.corpo.addWidget(LinhaBarra(
+                f"{dia}/{mes} - {item['dia_semana']}",
+                f"{item['quantidade']} venda(s)",
+                formatar_moeda(total),
+                total / maior * 100,
+                tokens.SECUNDARIA,
             ))
 
         # mapa de calor dia da semana x hora

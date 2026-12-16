@@ -19,6 +19,7 @@ from app.schemas.relatorio import (
     RankingFornecedorItem,
     RelatorioVendasResponse,
     SugestaoReposicaoItem,
+    MelhorDiaVendaItem,
     VendaDiaSemanaItem,
     VendaDiaSemanaHoraItem,
 )
@@ -130,6 +131,19 @@ def vendas_dia_semana(
 ):
     loja_id = loja_para_leitura(usuario, loja_id)
     return RelatorioService.vendas_por_dia_semana(db, data_inicio, data_fim, loja_id)
+
+
+@router.get("/melhores-dias", response_model=list[MelhorDiaVendaItem])
+def melhores_dias(
+    data_inicio: date | None = None,
+    data_fim: date = Query(...),
+    limite: int = Query(10, ge=1, le=50),
+    loja_id: int | None = None,
+    db: Session = Depends(get_db),
+    usuario=Depends(get_current_user),
+):
+    loja_id = loja_para_leitura(usuario, loja_id)
+    return RelatorioService.melhores_dias_venda(db, data_inicio, data_fim, loja_id, limite)
 
 
 @router.get("/vendas-dia-semana-hora", response_model=list[VendaDiaSemanaHoraItem])

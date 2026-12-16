@@ -425,6 +425,51 @@ class RelatorioService:
         ]
 
     # ==================================================
+    # MELHORES DIAS DE VENDA
+    # ==================================================
+
+    @staticmethod
+    def melhores_dias_venda(
+        db: Session,
+        data_inicio: date | None,
+        data_fim: date,
+        loja_id: int | None = None,
+        limite: int = 10,
+    ):
+        inicio = (
+            datetime.combine(data_inicio, time.min)
+            if data_inicio is not None else None
+        )
+        fim = datetime.combine(data_fim, time.min) + timedelta(days=1)
+
+        ids = RelatorioService._ids_vendas(db, inicio, fim, loja_id=loja_id)
+
+        if not ids:
+            return []
+
+        dia = func.date(Venda.data)
+        total = func.sum(Venda.valor_total)
+
+        linhas = (
+            db.query(dia, func.count(Venda.id), total)
+            .filter(Venda.id.in_(ids))
+            .group_by(dia)
+            .order_by(total.desc())
+            .limit(limite)
+            .all()
+        )
+
+        return [
+            {
+                "data": d,
+                "dia_semana": RelatorioService._DIAS_SEMANA[d.weekday()],
+                "quantidade": qtd,
+                "total": tot,
+            }
+            for d, qtd, tot in linhas
+        ]
+
+    # ==================================================
     # VENDAS POR DIA DA SEMANA X HORA (heatmap)
     # ==================================================
 

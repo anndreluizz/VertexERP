@@ -1,4 +1,4 @@
-from datetime import datetime
+from datetime import date, datetime
 from decimal import Decimal
 
 from app.schemas.base import Quantidade, Schema
@@ -68,6 +68,13 @@ class EstoqueCategoriaItem(Schema):
 
 
 class VendaDiaSemanaItem(Schema):
+    dia_semana: str
+    quantidade: int
+    total: Decimal
+
+
+class MelhorDiaVendaItem(Schema):
+    data: date
     dia_semana: str
     quantidade: int
     total: Decimal

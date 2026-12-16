@@ -27,6 +27,7 @@ def _rodar(clientes=None, movimentos=None, usuarios=None, lojas=None, **extras):
         "margem_categoria": [],
         "estoque_categoria": [],
         "vendas_dia_semana": [],
+        "melhores_dias": [],
         "vendas_dia_semana_hora": [],
         "gasto_compras_mensal": [],
         "ranking_fornecedores": [],

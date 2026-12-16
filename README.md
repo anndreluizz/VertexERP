@@ -55,6 +55,14 @@ O Vertex ERP roda todos os dias numa loja de varejo: o computador do balcão é 
 | **Contas a pagar** | **Tema escuro** |
 | ![Contas a pagar](docs/imagens/desktop-contas-pagar.png) | ![Tema escuro](docs/imagens/desktop-inicio-escuro.png) |
 
+### Nova interface (Vertex 2.0)
+
+| Início | Frente de caixa |
+|---|---|
+| ![Início 2.0](docs/imagens/v2-inicio.png) | ![PDV 2.0](docs/imagens/v2-pdv.png) |
+| **Caixa** | **Configurações** |
+| ![Caixa 2.0](docs/imagens/v2-caixa.png) | ![Configurações 2.0](docs/imagens/v2-configuracoes.png) |
+
 ### App Android
 
 | Início | Clientes | Financeiro |

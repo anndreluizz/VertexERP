@@ -134,16 +134,6 @@ class SessaoController extends StateNotifier<SessaoState> {
     }
   }
 
-  /// Chamado quando o app volta de muito tempo em segundo plano — exige
-  /// biometria de novo antes de continuar mostrando dado da empresa.
-  /// Sem efeito se a sessao ja nao estiver "logado" (ex.: ja esta na
-  /// tela de login, nao tem porque travar o que nao esta aberto).
-  void travarPorInatividade() {
-    if (state.status == StatusSessao.logado) {
-      state = state.copyWith(status: StatusSessao.bloqueado);
-    }
-  }
-
   Future<bool> _carregarUsuarioLogado() async {
     try {
       await _buscarUsuarioLogado();

@@ -19,6 +19,7 @@ from design import tokens
 from design.widgets import (
     BotaoPrimario, BotaoSecundario, estilo_lista,
 )
+from widgets.toast import informar
 
 
 def _formatar_data_backup(texto_iso):
@@ -46,7 +47,7 @@ class BackupMixin:
         pagina = QWidget()
         layout = QVBoxLayout(pagina)
         layout.setContentsMargins(0, 0, 0, 0)
-        layout.setSpacing(14)
+        layout.setSpacing(16)
 
         lbl_secao = self._titulo_bloco("BACKUP DO BANCO DE DADOS")
         layout.addWidget(lbl_secao)
@@ -72,7 +73,7 @@ class BackupMixin:
             background:{tokens.ALERTA_CLARO}; color:{tokens.ALERTA_TEXTO};
             border:1px solid {tokens.ALERTA};
             border-radius:{tokens.RADIUS_MD}px; padding:10px 12px;
-            font-size:{tokens.TAMANHO_SM}px; font-weight:600;
+            font-size:{tokens.TAMANHO_SM}px; font-weight:700;
         """)
         self.lbl_alerta_backup.setVisible(False)
         layout.addWidget(self.lbl_alerta_backup)
@@ -87,7 +88,7 @@ class BackupMixin:
         layout.addWidget(self.lbl_copia_externa)
 
         botoes = QHBoxLayout()
-        botoes.setSpacing(10)
+        botoes.setSpacing(8)
 
         self.bt_backup_manual = BotaoPrimario("Fazer Backup Agora")
         self.bt_backup_manual.setMinimumHeight(44)
@@ -211,7 +212,7 @@ class BackupMixin:
             QMessageBox.critical(self, "Erro", f"Não foi possível gerar o backup.\n{erro}")
             return
 
-        QMessageBox.information(self, "Sucesso", "Backup gerado com sucesso.")
+        informar(self, "Sucesso", "Backup gerado com sucesso.")
         self._atualizar_backups()
 
     def _abrir_pasta_backups(self):
@@ -222,7 +223,7 @@ class BackupMixin:
         # pro OneDrive), um "~/Documents" chutado aqui podia abrir uma
         # pasta errada/vazia
         if not self._pasta_backups_atual:
-            QMessageBox.information(
+            informar(
                 self, "Aguarde",
                 "Aguarde o histórico de backups carregar antes de abrir a pasta.",
             )

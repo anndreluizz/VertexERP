@@ -31,8 +31,8 @@ class HistoricoPrecosDialog(QDialog):
         self.setStyleSheet(f"background:{tokens.CARD};")
 
         layout = QVBoxLayout(self)
-        layout.setContentsMargins(24, 20, 24, 20)
-        layout.setSpacing(14)
+        layout.setContentsMargins(24, 24, 24, 24)
+        layout.setSpacing(16)
 
         titulo = QLabel(f"Histórico de Preços -- {nome_produto}")
         titulo.setWordWrap(True)

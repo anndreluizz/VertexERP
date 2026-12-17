@@ -24,7 +24,7 @@ class CaixaBloqueadoDialog(QDialog):
         self.setStyleSheet(f"background:{tokens.CARD};")
 
         layout = QVBoxLayout(self)
-        layout.setContentsMargins(32, 30, 32, 30)
+        layout.setContentsMargins(32, 32, 32, 32)
         layout.setSpacing(8)
         layout.setAlignment(Qt.AlignHCenter)
 
@@ -45,7 +45,7 @@ class CaixaBloqueadoDialog(QDialog):
         titulo.setWordWrap(True)
         titulo.setStyleSheet(f"""
             background:transparent; font-size:{tokens.TAMANHO_LG}px;
-            font-weight:800; color:{tokens.TEXTO};
+            font-weight:700; color:{tokens.TEXTO};
         """)
 
         subtitulo = QLabel(

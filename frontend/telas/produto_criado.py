@@ -35,8 +35,8 @@ class ProdutoCriadoDialog(QDialog):
         self.setStyleSheet(f"background:{tokens.CARD};")
 
         layout = QVBoxLayout(self)
-        layout.setContentsMargins(32, 20, 32, 26)
-        layout.setSpacing(10)
+        layout.setContentsMargins(32, 24, 32, 24)
+        layout.setSpacing(8)
 
         # ---- fechar ----
 
@@ -89,7 +89,7 @@ class ProdutoCriadoDialog(QDialog):
         titulo.setWordWrap(True)
         titulo.setStyleSheet(f"""
             background:transparent; font-size:{tokens.TAMANHO_XL}px;
-            font-weight:800; color:{tokens.TEXTO};
+            font-weight:700; color:{tokens.TEXTO};
         """)
 
         subtitulo = QLabel("O item já está disponível no estoque.")
@@ -114,11 +114,11 @@ class ProdutoCriadoDialog(QDialog):
         """)
 
         layout_cartao = QVBoxLayout(cartao)
-        layout_cartao.setContentsMargins(18, 16, 18, 16)
-        layout_cartao.setSpacing(14)
+        layout_cartao.setContentsMargins(16, 16, 16, 16)
+        layout_cartao.setSpacing(16)
 
         linha_topo = QHBoxLayout()
-        linha_topo.setSpacing(14)
+        linha_topo.setSpacing(16)
 
         self.lbl_imagem = QLabel()
         self.lbl_imagem.setFixedSize(_TAMANHO_FOTO, _TAMANHO_FOTO)
@@ -144,14 +144,14 @@ class ProdutoCriadoDialog(QDialog):
         linha_topo.addWidget(self.lbl_imagem)
 
         col_dados = QVBoxLayout()
-        col_dados.setSpacing(6)
+        col_dados.setSpacing(8)
         col_dados.setAlignment(Qt.AlignVCenter)
 
         lbl_nome = QLabel(produto.get("nome", ""))
         lbl_nome.setWordWrap(True)
         lbl_nome.setStyleSheet(f"""
             background:transparent; border:none; color:{tokens.TEXTO};
-            font-size:{tokens.TAMANHO_LG}px; font-weight:800;
+            font-size:{tokens.TAMANHO_LG}px; font-weight:700;
         """)
         col_dados.addWidget(lbl_nome)
 
@@ -188,7 +188,7 @@ class ProdutoCriadoDialog(QDialog):
         layout_cartao.addWidget(separador)
 
         linha_stats = QHBoxLayout()
-        linha_stats.setSpacing(18)
+        linha_stats.setSpacing(16)
 
         unidade_rotulo = _ROTULOS_UNIDADE.get(produto.get("unidade"), "un.")
 
@@ -221,7 +221,7 @@ class ProdutoCriadoDialog(QDialog):
             background:{tokens.SUCESSO_CLARO}; border-radius:{tokens.RADIUS_SM}px;
         """)
         banner_layout = QHBoxLayout(banner_frame)
-        banner_layout.setContentsMargins(14, 10, 14, 10)
+        banner_layout.setContentsMargins(16, 8, 16, 8)
         banner_layout.setSpacing(8)
 
         icone_banner = QLabel()
@@ -234,7 +234,7 @@ class ProdutoCriadoDialog(QDialog):
         lbl_banner.setWordWrap(True)
         lbl_banner.setStyleSheet(f"""
             background:transparent; border:none; color:{tokens.SECUNDARIA_HOVER};
-            font-size:{tokens.TAMANHO_SM}px; font-weight:600;
+            font-size:{tokens.TAMANHO_SM}px; font-weight:700;
         """)
         banner_layout.addWidget(lbl_banner, 1)
 
@@ -244,7 +244,7 @@ class ProdutoCriadoDialog(QDialog):
         # ---- ações ----
 
         linha_botoes = QHBoxLayout()
-        linha_botoes.setSpacing(10)
+        linha_botoes.setSpacing(8)
 
         bt_concluir = QPushButton("Concluir")
         bt_concluir.setCursor(Qt.PointingHandCursor)
@@ -302,7 +302,7 @@ class ProdutoCriadoDialog(QDialog):
     def _estilo_valor_estatistica(self):
         return f"""
             background:transparent; border:none; color:{tokens.TEXTO};
-            font-size:{tokens.TAMANHO_MD}px; font-weight:800;
+            font-size:{tokens.TAMANHO_MD}px; font-weight:700;
         """
 
     def _mini_estatistica(self, icone_nome, cor, rotulo, widget_valor):

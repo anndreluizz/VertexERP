@@ -17,6 +17,7 @@ from utils.validacao import email_valido
 from widgets.fields.cpf_field import CpfCnpjField
 from widgets.fields.phone_field import PhoneField
 from widgets.fields.email_field import EmailField
+from utils.erros import mensagem_de_erro
 
 
 class CadastroFornecedorDialog(ProtegeAlteracoes, DialogoPadrao):
@@ -193,10 +194,10 @@ class CadastroFornecedorDialog(ProtegeAlteracoes, DialogoPadrao):
                 erro = response.json()["detail"]
             except Exception:
                 erro = response.text
-            QMessageBox.critical(self, "Erro", str(erro))
+            QMessageBox.critical(self, "Erro", mensagem_de_erro(erro))
 
     def _ao_salvar_erro(self, erro):
-        QMessageBox.critical(self, "Erro", str(erro))
+        QMessageBox.critical(self, "Erro", mensagem_de_erro(erro))
 
     def _ao_salvar_finalizado(self):
         self._definir_salvando(False)

@@ -54,6 +54,8 @@ from telas.pdv.layout import LayoutMixin
 from telas.pdv.orcamento import OrcamentoMixin
 from telas.pdv.sugestoes import SugestoesMixin
 from telas.pdv.vendas_suspensas import VendasSuspensasMixin
+from widgets.toast import informar
+from utils.erros import mensagem_de_erro
 
 
 class PDV(LayoutMixin, CarrinhoMixin, VendasSuspensasMixin, OrcamentoMixin, SugestoesMixin, QWidget):
@@ -105,8 +107,8 @@ class PDV(LayoutMixin, CarrinhoMixin, VendasSuspensasMixin, OrcamentoMixin, Suge
         # ======================
 
         corpo = QHBoxLayout()
-        corpo.setContentsMargins(24, 4, 24, 20)
-        corpo.setSpacing(20)
+        corpo.setContentsMargins(24, 4, 24, 24)
+        corpo.setSpacing(24)
 
         scroll = QScrollArea()
         scroll.setWidgetResizable(True)
@@ -123,7 +125,7 @@ class PDV(LayoutMixin, CarrinhoMixin, VendasSuspensasMixin, OrcamentoMixin, Suge
 
         layout_esquerda = QVBoxLayout(coluna_esquerda)
         layout_esquerda.setContentsMargins(0, 0, 4, 0)
-        layout_esquerda.setSpacing(12)
+        layout_esquerda.setSpacing(16)
 
         # layout de caixa de loja: ultimo item em destaque, campo de
         # codigo, e a lista em formato de cupom; cliente/totais ficam
@@ -148,7 +150,7 @@ class PDV(LayoutMixin, CarrinhoMixin, VendasSuspensasMixin, OrcamentoMixin, Suge
 
         layout_resumo = QVBoxLayout(painel_resumo)
         layout_resumo.setContentsMargins(0, 0, 0, 0)
-        layout_resumo.setSpacing(12)
+        layout_resumo.setSpacing(16)
 
         # stretch=1 pro cartão de resumo acompanhar a altura do
         # carrinho ao lado, em vez de ficar pequeno com um vão cinza
@@ -163,7 +165,7 @@ class PDV(LayoutMixin, CarrinhoMixin, VendasSuspensasMixin, OrcamentoMixin, Suge
         topo_resumo.setStyleSheet("background:transparent;")
         layout_topo = QVBoxLayout(topo_resumo)
         layout_topo.setContentsMargins(0, 0, 0, 0)
-        layout_topo.setSpacing(12)
+        layout_topo.setSpacing(16)
         layout_topo.addWidget(self._construir_cartao_cliente())
         layout_topo.addWidget(self._construir_cartao_resumo())
         layout_topo.addWidget(self._construir_formas_pagamento())
@@ -284,7 +286,7 @@ class PDV(LayoutMixin, CarrinhoMixin, VendasSuspensasMixin, OrcamentoMixin, Suge
             self.badge_caixa.setStyleSheet(f"""
                 background: {tokens.ERRO_CLARO}; color: {tokens.ERRO_HOVER};
                 border-radius: {tokens.RADIUS_PILL}px; font-size: {tokens.TAMANHO_XS}px;
-                font-weight: 600; padding: 3px 10px;
+                font-weight: 700; padding: 3px 10px;
             """)
             return
 
@@ -293,7 +295,7 @@ class PDV(LayoutMixin, CarrinhoMixin, VendasSuspensasMixin, OrcamentoMixin, Suge
             self.badge_caixa.setStyleSheet(f"""
                 background: {tokens.ERRO_CLARO}; color: {tokens.ERRO_HOVER};
                 border-radius: {tokens.RADIUS_PILL}px; font-size: {tokens.TAMANHO_XS}px;
-                font-weight: 600; padding: 3px 10px;
+                font-weight: 700; padding: 3px 10px;
             """)
             return
 
@@ -304,7 +306,7 @@ class PDV(LayoutMixin, CarrinhoMixin, VendasSuspensasMixin, OrcamentoMixin, Suge
         self.badge_caixa.setStyleSheet(f"""
             background: {tokens.SUCESSO_CLARO}; color: {tokens.SECUNDARIA_HOVER};
             border-radius: {tokens.RADIUS_PILL}px; font-size: {tokens.TAMANHO_XS}px;
-            font-weight: 600; padding: 3px 10px;
+            font-weight: 700; padding: 3px 10px;
         """)
 
     # ==================================================
@@ -360,7 +362,7 @@ class PDV(LayoutMixin, CarrinhoMixin, VendasSuspensasMixin, OrcamentoMixin, Suge
         cor = tokens.ERRO if erro else tokens.SECUNDARIA
         self.lbl_status_busca.setStyleSheet(f"""
             background:transparent; color:{cor};
-            font-size:{tokens.TAMANHO_SM}px; font-weight:600;
+            font-size:{tokens.TAMANHO_SM}px; font-weight:700;
         """)
         self.lbl_status_busca.setText(texto)
         self.lbl_status_busca.setVisible(True)
@@ -471,7 +473,7 @@ class PDV(LayoutMixin, CarrinhoMixin, VendasSuspensasMixin, OrcamentoMixin, Suge
                 erro = response.json()["detail"]
             except Exception:
                 erro = response.text
-            QMessageBox.critical(self, "Erro", str(erro))
+            QMessageBox.critical(self, "Erro", mensagem_de_erro(erro))
             return
 
         produto_criado = response.json()
@@ -553,7 +555,7 @@ class PDV(LayoutMixin, CarrinhoMixin, VendasSuspensasMixin, OrcamentoMixin, Suge
         self.lbl_cliente_info.setText("Para fiado, escolha um cliente")
         self.lbl_cliente_info.setStyleSheet(f"""
             background:transparent; color:{tokens.TEXTO_TERCIARIO};
-            font-size:{tokens.TAMANHO_XS}px; font-weight:600;
+            font-size:{tokens.TAMANHO_XS}px; font-weight:700;
         """)
         self.bt_selecionar_cliente.setText("Escolher  F2")
         self.bt_limpar_cliente.setVisible(False)
@@ -643,7 +645,7 @@ class PDV(LayoutMixin, CarrinhoMixin, VendasSuspensasMixin, OrcamentoMixin, Suge
             return
 
         if self.credito_troca > 0:
-            QMessageBox.information(
+            informar(
                 self,
                 "Troca",
                 "A devolução já foi registrada. Como a cliente não levou "
@@ -830,7 +832,7 @@ class PDV(LayoutMixin, CarrinhoMixin, VendasSuspensasMixin, OrcamentoMixin, Suge
 
             sobra_troca = round(self.credito_troca - total, 2)
             if sobra_troca > 0:
-                QMessageBox.information(
+                informar(
                     self,
                     "Troca",
                     f"A peça nova saiu mais barata. Devolva R$ "

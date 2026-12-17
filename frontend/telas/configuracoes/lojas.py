@@ -20,6 +20,8 @@ from design import tokens
 from design.widgets import (
     BotaoPrimario, BotaoSecundario, BotaoSucesso, CampoTexto,
 )
+from widgets.toast import informar
+from utils.erros import mensagem_de_erro
 
 
 class LojasMixin:
@@ -30,7 +32,7 @@ class LojasMixin:
         pagina = QWidget()
         layout = QVBoxLayout(pagina)
         layout.setContentsMargins(0, 0, 0, 0)
-        layout.setSpacing(14)
+        layout.setSpacing(16)
 
         # ---- loja deste terminal ----
 
@@ -51,7 +53,7 @@ class LojasMixin:
         layout.addWidget(dica_terminal)
 
         linha_terminal = QHBoxLayout()
-        linha_terminal.setSpacing(10)
+        linha_terminal.setSpacing(8)
 
         self.combo_loja_terminal = Seletor(campo=True)
         self.combo_loja_terminal.setMinimumHeight(44)
@@ -83,11 +85,11 @@ class LojasMixin:
         layout.addWidget(lbl_cadastradas)
 
         self.lista_lojas = QVBoxLayout()
-        self.lista_lojas.setSpacing(6)
+        self.lista_lojas.setSpacing(8)
         layout.addLayout(self.lista_lojas)
 
         linha_nova_loja = QHBoxLayout()
-        linha_nova_loja.setSpacing(10)
+        linha_nova_loja.setSpacing(8)
 
         self.campo_nova_loja = CampoTexto("Ex: Filial Centro")
         self.campo_nova_loja.returnPressed.connect(self._criar_loja)
@@ -223,7 +225,7 @@ class LojasMixin:
 
         preferencias_service.salvar_loja_id(loja_id)
 
-        QMessageBox.information(
+        informar(
             self,
             "Salvo",
             "Este terminal já está configurado. Vendas, caixa e "
@@ -253,11 +255,11 @@ class LojasMixin:
                 erro = response.json().get("detail") or str(response.json())
             except Exception:
                 erro = response.text
-            QMessageBox.critical(self, "Erro", str(erro))
+            QMessageBox.critical(self, "Erro", mensagem_de_erro(erro))
             return
 
         self.campo_nova_loja.clear()
         self._carregar_lojas()
 
     def _ao_criar_loja_erro(self, erro):
-        QMessageBox.critical(self, "Erro", str(erro))
+        QMessageBox.critical(self, "Erro", mensagem_de_erro(erro))

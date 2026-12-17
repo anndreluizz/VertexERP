@@ -9,6 +9,7 @@ from services.pdv_service import buscar_produto
 from services.worker import rodar_em_thread
 from design import tokens
 from telas.cadastro_produto.entrada_estoque import EntradaEstoqueDialog
+from widgets.toast import informar
 
 
 def _buscar_produto_externo_com_flag(codigo, silencioso, conferir_local):
@@ -84,7 +85,7 @@ class BuscaExternaMixin:
 
         if not codigo:
             if not silencioso:
-                QMessageBox.information(
+                informar(
                     self,
                     "Buscar produto",
                     "Informe um código de barras para buscar."
@@ -116,7 +117,7 @@ class BuscaExternaMixin:
         if resultado is None:
 
             if not silencioso:
-                QMessageBox.information(
+                informar(
                     self,
                     "Buscar produto",
                     "Produto não encontrado na base pública "
@@ -161,7 +162,7 @@ class BuscaExternaMixin:
         )
 
         if not api.usuario_tem_permissao("estoque.ajustar"):
-            QMessageBox.information(self, "Produto já cadastrado", texto)
+            informar(self, "Produto já cadastrado", texto)
         else:
             dialogo = EntradaEstoqueDialog(
                 produto, self.codigo_barras.text().strip(), self

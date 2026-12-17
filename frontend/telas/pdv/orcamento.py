@@ -27,6 +27,7 @@ from design.widgets import (
     BotaoSecundario,
 )
 from utils.formatacao import formatar_moeda, formatar_quantidade, subtotal_item
+from widgets.toast import informar
 
 
 class OrcamentoMixin:
@@ -55,7 +56,7 @@ class OrcamentoMixin:
 
         layout = QVBoxLayout(janela)
         layout.setContentsMargins(24, 24, 24, 24)
-        layout.setSpacing(12)
+        layout.setSpacing(16)
 
         lbl = QLabel(
             "O orçamento não gera nenhuma venda — é só um documento "
@@ -169,6 +170,6 @@ class OrcamentoMixin:
 
         documento.print_(printer)
 
-        QMessageBox.information(
+        informar(
             self, "Sucesso", "Orçamento salvo em PDF com sucesso."
         )

@@ -141,8 +141,8 @@ class BarraAbas(QFrame):
             f"border-bottom: 1px solid {tokens.BORDA}; }}"
         )
         self._layout = QHBoxLayout(self)
-        self._layout.setContentsMargins(20, 0, 16, 0)
-        self._layout.setSpacing(10)
+        self._layout.setContentsMargins(24, 0, 16, 0)
+        self._layout.setSpacing(8)
 
         # abas coladas na base da faixa (a aba ativa "abre" pra pagina embaixo);
         # com muitas abas a faixa rola na horizontal (roda do mouse) em vez de
@@ -238,7 +238,7 @@ class _Bloco(QFrame):
         _sombra(self)
 
         v = QVBoxLayout(self)
-        v.setContentsMargins(18, 16, 18, 16)
+        v.setContentsMargins(16, 16, 16, 16)
         v.setSpacing(2)
 
         ic = QLabel()
@@ -306,8 +306,8 @@ class TelaModulos(QScrollArea):
         corpo.setObjectName("corpoModulos")
         corpo.setStyleSheet(f"QWidget#corpoModulos {{ background: {tokens.FUNDO}; }}")
         v = QVBoxLayout(corpo)
-        v.setContentsMargins(36, 28, 36, 28)
-        v.setSpacing(6)
+        v.setContentsMargins(40, 32, 40, 32)
+        v.setSpacing(8)
 
         primeiro = nome_usuario.split()[0] if nome_usuario else ""
         saudacao = QLabel(f"Olá, {primeiro}" if primeiro else "Olá")
@@ -332,7 +332,7 @@ class TelaModulos(QScrollArea):
                 f"background: transparent; color: {tokens.TEXTO_TERCIARIO}; "
                 f"font-size: {tokens.TAMANHO_XS}px; font-weight: 700; letter-spacing: 1px;"
             )
-            titulo.setContentsMargins(2, 18, 0, 4)
+            titulo.setContentsMargins(2, 16, 0, 4)
             v.addWidget(titulo)
 
             grade = QGridLayout()

@@ -25,6 +25,8 @@ from design.widgets import (
 )
 from utils.formatacao import formatar_moeda, subtotal_item
 from telas.pdv.comum import _parse_data
+from widgets.toast import informar
+from utils.erros import mensagem_de_erro
 
 
 class VendasSuspensasDialog(QDialog):
@@ -50,13 +52,13 @@ class VendasSuspensasDialog(QDialog):
         self.setStyleSheet(f"background:{tokens.FUNDO};")
 
         layout = QVBoxLayout(self)
-        layout.setContentsMargins(20, 20, 20, 20)
-        layout.setSpacing(14)
+        layout.setContentsMargins(24, 24, 24, 24)
+        layout.setSpacing(16)
 
         titulo = QLabel("Vendas Suspensas")
         titulo.setStyleSheet(f"""
             background:transparent; color:{tokens.TEXTO};
-            font-size:{tokens.TAMANHO_XL}px; font-weight:800;
+            font-size:{tokens.TAMANHO_XL}px; font-weight:700;
         """)
         layout.addWidget(titulo)
 
@@ -104,7 +106,7 @@ class VendasSuspensasDialog(QDialog):
         layout.addWidget(self.lista, stretch=1)
 
         rodape = QHBoxLayout()
-        rodape.setSpacing(10)
+        rodape.setSpacing(8)
 
         bt_excluir = BotaoPerigo("Excluir")
         bt_excluir.clicked.connect(self._excluir)
@@ -195,14 +197,14 @@ class VendasSuspensasMixin:
         self.limpar_venda()
         self._atualizar_contagem_suspensas()
 
-        QMessageBox.information(
+        informar(
             self,
             "Venda suspensa",
             'Use "Vendas Suspensas" pra retomar de onde parou.',
         )
 
     def _ao_suspender_erro(self, erro):
-        QMessageBox.critical(self, "Erro", str(erro))
+        QMessageBox.critical(self, "Erro", mensagem_de_erro(erro))
 
     def _ao_suspender_finalizada(self):
         self._suspendendo_venda = False

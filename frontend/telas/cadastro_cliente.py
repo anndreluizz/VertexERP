@@ -32,6 +32,7 @@ from utils.validacao import email_valido
 from widgets.fields.cpf_field import CpfCnpjField
 from widgets.fields.phone_field import PhoneField
 from widgets.fields.email_field import EmailField
+from utils.erros import mensagem_de_erro
 
 
 def _parse_valor_opcional(texto):
@@ -98,7 +99,7 @@ class CadastroClienteDialog(ProtegeAlteracoes, DialogoPadrao):
         topo.setSpacing(24)
 
         col_foto = QVBoxLayout()
-        col_foto.setSpacing(6)
+        col_foto.setSpacing(8)
         col_foto.setAlignment(Qt.AlignTop)
 
         self.lbl_avatar = QLabel()
@@ -111,9 +112,9 @@ class CadastroClienteDialog(ProtegeAlteracoes, DialogoPadrao):
         bt_foto.setIcon(icone("edit-2", cor=tokens.PRIMARIA, tamanho=13))
         bt_foto.setStyleSheet(f"""
             QPushButton {{
-                background:transparent; border:none; border-radius:6px;
+                background:transparent; border:none; border-radius:8px;
                 color:{tokens.PRIMARIA}; font-size:{tokens.TAMANHO_SM}px;
-                font-weight:600; padding:4px 8px;
+                font-weight:700; padding:4px 8px;
             }}
             QPushButton:hover {{ background:{tokens.PRIMARIA_CLARA}; }}
         """)
@@ -152,7 +153,7 @@ class CadastroClienteDialog(ProtegeAlteracoes, DialogoPadrao):
         linha_nascimento.setStyleSheet("background:transparent;")
         layout_nascimento = QHBoxLayout(linha_nascimento)
         layout_nascimento.setContentsMargins(0, 0, 0, 0)
-        layout_nascimento.setSpacing(10)
+        layout_nascimento.setSpacing(8)
         layout_nascimento.addWidget(self.data_nascimento, stretch=1)
         layout_nascimento.addWidget(self.chk_sem_nascimento)
 
@@ -162,7 +163,7 @@ class CadastroClienteDialog(ProtegeAlteracoes, DialogoPadrao):
         self.email = EmailField("email@exemplo.com")
 
         col_pessoal = QVBoxLayout()
-        col_pessoal.setSpacing(14)
+        col_pessoal.setSpacing(16)
         col_pessoal.addWidget(titulo_secao("Dados pessoais e contato"))
         col_pessoal.addLayout(grade_formulario(
             (campo_rotulado("Nome *", self.nome), 0, 0, 1, 2),
@@ -271,7 +272,7 @@ class CadastroClienteDialog(ProtegeAlteracoes, DialogoPadrao):
         self.lbl_avatar.setText(iniciais)
         self.lbl_avatar.setStyleSheet(f"""
             background:{tokens.PRIMARIA_CLARA}; color:{tokens.PRIMARIA};
-            border-radius:{_TAMANHO_FOTO // 2}px; font-size:30px; font-weight:800;
+            border-radius:{_TAMANHO_FOTO // 2}px; font-size:30px; font-weight:700;
         """)
 
     def _exibir_foto(self, pixmap):
@@ -434,10 +435,10 @@ class CadastroClienteDialog(ProtegeAlteracoes, DialogoPadrao):
             except Exception:
                 erro = response.text
 
-            QMessageBox.critical(self, "Erro", str(erro))
+            QMessageBox.critical(self, "Erro", mensagem_de_erro(erro))
 
     def _ao_salvar_erro(self, erro):
-        QMessageBox.critical(self, "Erro", str(erro))
+        QMessageBox.critical(self, "Erro", mensagem_de_erro(erro))
 
     def _ao_salvar_finalizado(self):
         self._definir_salvando(False)

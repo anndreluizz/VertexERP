@@ -42,7 +42,7 @@ class GraficoArea(QWidget):
                 background: {tokens.TEXTO};
                 color: {tokens.TEXTO_CLARO};
                 border: none;
-                border-radius: 6px;
+                border-radius: 8px;
                 padding: 6px 10px;
                 font-size: {tokens.TAMANHO_XS}px;
             }}
@@ -336,7 +336,7 @@ class GraficoHeatmap(QWidget):
                 background: {tokens.TEXTO};
                 color: {tokens.TEXTO_CLARO};
                 border: none;
-                border-radius: 6px;
+                border-radius: 8px;
                 padding: 6px 10px;
                 font-size: {tokens.TAMANHO_XS}px;
             }}
@@ -521,7 +521,7 @@ class LinhaProgresso(QFrame):
 
         layout = QVBoxLayout(self)
         layout.setContentsMargins(0, 0, 0, 0)
-        layout.setSpacing(6)
+        layout.setSpacing(8)
 
         topo = QHBoxLayout()
         topo.setSpacing(8)
@@ -532,7 +532,7 @@ class LinhaProgresso(QFrame):
         lbl_titulo = QLabel(titulo)
         lbl_titulo.setStyleSheet(f"""
             background:transparent; color:{tokens.TEXTO};
-            font-size:{tokens.TAMANHO_BASE}px; font-weight:600;
+            font-size:{tokens.TAMANHO_BASE}px; font-weight:700;
         """)
         col_texto.addWidget(lbl_titulo)
 

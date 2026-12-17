@@ -78,13 +78,13 @@ class DevolucaoDialog(QDialog):
         self.setStyleSheet(f"background:{tokens.CARD};")
 
         layout = QVBoxLayout(self)
-        layout.setContentsMargins(24, 20, 24, 20)
-        layout.setSpacing(12)
+        layout.setContentsMargins(24, 24, 24, 24)
+        layout.setSpacing(16)
 
         titulo = QLabel(f"Devolução / troca — venda #{venda['id']}")
         titulo.setStyleSheet(f"""
             background:transparent; font-size:{tokens.TAMANHO_LG}px;
-            font-weight:800; color:{tokens.TEXTO};
+            font-weight:700; color:{tokens.TEXTO};
         """)
         layout.addWidget(titulo)
 
@@ -156,7 +156,7 @@ class DevolucaoDialog(QDialog):
         self.lbl_total = QLabel()
         self.lbl_total.setStyleSheet(f"""
             background:transparent; font-size:{tokens.TAMANHO_LG}px;
-            font-weight:800; color:{tokens.TEXTO};
+            font-weight:700; color:{tokens.TEXTO};
         """)
         layout.addWidget(self.lbl_total)
 

@@ -135,7 +135,7 @@ class InteligenciaNegocios(QWidget):
             }}
         """
         filtros = QHBoxLayout()
-        filtros.setSpacing(10)
+        filtros.setSpacing(8)
 
         self.combo_periodo = Seletor()
         self.combo_periodo.addItems(PERIODOS[:-1] + meses_anteriores() + PERIODOS[-1:])
@@ -187,7 +187,7 @@ class InteligenciaNegocios(QWidget):
 
         # ---------------- KPIs ----------------
         grade = QGridLayout()
-        grade.setSpacing(14)
+        grade.setSpacing(16)
         self.card_faturamento = CardKPI("Faturamento líquido", "dollar-sign",
                                         tokens.PRIMARIA, destaque=True)
         self.card_vendas = CardKPI("Vendas", "shopping-cart", tokens.PRIMARIA)
@@ -222,7 +222,7 @@ class InteligenciaNegocios(QWidget):
         layout.addWidget(self.secao_lojas)
 
         linha1 = QHBoxLayout()
-        linha1.setSpacing(14)
+        linha1.setSpacing(16)
         self.secao_formas = SecaoCard("Formas de pagamento", "credit-card")
         self.tabela_formas = tabela_lista(["Forma", "Vendas", "Total"])
         self.secao_formas.corpo.addWidget(self.tabela_formas)
@@ -234,7 +234,7 @@ class InteligenciaNegocios(QWidget):
         layout.addLayout(linha1)
 
         linha2 = QHBoxLayout()
-        linha2.setSpacing(14)
+        linha2.setSpacing(16)
         self.secao_faixas = SecaoCard("Fiado por tempo de atraso", "calendar")
         self.tabela_faixas = tabela_lista(["Atraso", "Clientes", "Total"])
         self.secao_faixas.corpo.addWidget(self.tabela_faixas)
@@ -246,7 +246,7 @@ class InteligenciaNegocios(QWidget):
         layout.addLayout(linha2)
 
         linha3 = QHBoxLayout()
-        linha3.setSpacing(14)
+        linha3.setSpacing(16)
         self.secao_cobrar = SecaoCard("Quem cobrar essa semana", "message-circle")
         self.secao_cobrar.corpo.addWidget(_texto(
             "Atrasados há 60 dias ou mais, sem pagar nada nesse tempo.",
@@ -266,7 +266,7 @@ class InteligenciaNegocios(QWidget):
         layout.addLayout(linha3)
 
         linha4 = QHBoxLayout()
-        linha4.setSpacing(14)
+        linha4.setSpacing(16)
         self.secao_dias = SecaoCard("Melhores dias", "calendar")
         self.tabela_dias = tabela_lista(["Dia", "Vendas", "Total"])
         self.secao_dias.corpo.addWidget(self.tabela_dias)
@@ -476,8 +476,8 @@ class InteligenciaNegocios(QWidget):
             }}
         """)
         layout = QVBoxLayout(caixa)
-        layout.setContentsMargins(14, 12, 14, 12)
-        layout.setSpacing(6)
+        layout.setContentsMargins(16, 16, 16, 16)
+        layout.setSpacing(8)
 
         topo = QHBoxLayout()
         rotulo, variante = PRIORIDADES.get(rec["prioridade"], (rec["prioridade"], "neutro"))

@@ -39,6 +39,7 @@ from telas.devolucao_dialog import DevolucaoDialog
 from utils.formatacao import NOMES_FORMA, eh_fracionado, formatar_moeda, formatar_quantidade
 from utils.periodo import intervalo_mes, meses_recentes
 from widgets.tables.standard_table import StandardTable
+from widgets.toast import informar
 
 _NOMES_FORMA = NOMES_FORMA
 
@@ -73,7 +74,7 @@ def _celula_selo(texto, variante):
     w = QWidget()
     w.setAttribute(Qt.WA_TransparentForMouseEvents)
     h = QHBoxLayout(w)
-    h.setContentsMargins(6, 0, 6, 0)
+    h.setContentsMargins(8, 0, 8, 0)
     h.addWidget(Badge(texto, variante), 0, Qt.AlignVCenter)
     h.addStretch()
     return w
@@ -83,11 +84,11 @@ def _celula_pessoa(nome):
     w = QWidget()
     w.setAttribute(Qt.WA_TransparentForMouseEvents)
     h = QHBoxLayout(w)
-    h.setContentsMargins(6, 0, 6, 0)
+    h.setContentsMargins(8, 0, 8, 0)
     h.setSpacing(8)
     h.addWidget(Avatar(nome if nome != "—" else "?", 28))
     lbl = QLabel(nome)
-    lbl.setStyleSheet(f"background:transparent; border:none; font-weight:600; color:{tokens.TEXTO};")
+    lbl.setStyleSheet(f"background:transparent; border:none; font-weight:700; color:{tokens.TEXTO};")
     h.addWidget(lbl, 1)
     return w
 
@@ -139,7 +140,7 @@ class Vendas(QWidget):
         self.setStyleSheet(f"background:{tokens.FUNDO};")
 
         layout = QVBoxLayout(self)
-        layout.setContentsMargins(28, 20, 28, 20)
+        layout.setContentsMargins(32, 24, 32, 24)
         layout.setSpacing(16)
 
         layout.addLayout(self._construir_cabecalho())
@@ -150,7 +151,7 @@ class Vendas(QWidget):
         layout.addLayout(self._construir_filtros())
 
         kpis = QGridLayout()
-        kpis.setSpacing(14)
+        kpis.setSpacing(16)
         self.card_total = CardKPI("Vendido no período", "dollar-sign", tokens.PRIMARIA, destaque=True)
         self.card_quantidade = CardKPI("Vendas", "shopping-cart", tokens.SECUNDARIA)
         self.card_devolvido = CardKPI("Devoluções", "refresh-cw", tokens.ALERTA)
@@ -217,7 +218,7 @@ class Vendas(QWidget):
     def _construir_cabecalho(self):
 
         cabecalho = QHBoxLayout()
-        cabecalho.setSpacing(12)
+        cabecalho.setSpacing(16)
 
         bt_voltar = QPushButton()
         bt_voltar.setFixedSize(36, 36)
@@ -248,7 +249,7 @@ class Vendas(QWidget):
         titulo = QLabel("Vendas")
         titulo.setStyleSheet(f"""
             background:transparent; font-size:{tokens.TAMANHO_LG}px;
-            font-weight:800; color:{tokens.TEXTO};
+            font-weight:700; color:{tokens.TEXTO};
         """)
         subtitulo = QLabel(
             "Histórico de vendas, total por vendedora, devoluções e trocas."
@@ -277,7 +278,7 @@ class Vendas(QWidget):
     def _construir_filtros(self):
 
         filtros = QHBoxLayout()
-        filtros.setSpacing(10)
+        filtros.setSpacing(8)
 
         self.chips_periodo = {}
         for rotulo, dias in (("Hoje", 0), ("7 dias", 6), ("30 dias", 29)):
@@ -286,7 +287,7 @@ class Vendas(QWidget):
             bt.setFixedHeight(34)
             bt.setCursor(Qt.PointingHandCursor)
             bt.setStyleSheet(f"""
-                QPushButton {{ padding:0 16px; border-radius:17px; font-weight:600;
+                QPushButton {{ padding:0 16px; border-radius:17px; font-weight:700;
                     font-size:{tokens.TAMANHO_SM}px; color:{tokens.TEXTO_SECUNDARIO};
                     background:{tokens.CARD}; border:1px solid {tokens.BORDA}; }}
                 QPushButton:hover {{ background:{tokens.FUNDO}; }}
@@ -346,7 +347,7 @@ class Vendas(QWidget):
         lbl = QLabel(texto)
         lbl.setStyleSheet(f"""
             background:transparent; font-size:{tokens.TAMANHO_MD}px;
-            font-weight:800; color:{tokens.TEXTO};
+            font-weight:700; color:{tokens.TEXTO};
         """)
         return lbl
 
@@ -354,8 +355,8 @@ class Vendas(QWidget):
 
         card = Card()
         layout = QVBoxLayout(card)
-        layout.setContentsMargins(16, 14, 16, 14)
-        layout.setSpacing(10)
+        layout.setContentsMargins(16, 16, 16, 16)
+        layout.setSpacing(8)
 
         layout.addWidget(self._titulo_card("Por vendedora"))
 
@@ -376,8 +377,8 @@ class Vendas(QWidget):
 
         card = Card()
         layout = QVBoxLayout(card)
-        layout.setContentsMargins(16, 14, 16, 14)
-        layout.setSpacing(10)
+        layout.setContentsMargins(16, 16, 16, 16)
+        layout.setSpacing(8)
 
         topo_detalhe = QHBoxLayout()
         self.lbl_detalhe = self._titulo_card("Selecione uma venda")
@@ -713,7 +714,7 @@ class Vendas(QWidget):
     def imprimir(self):
         vendas = self._vendas_filtradas()
         if not vendas:
-            QMessageBox.information(self, "Imprimir", "Nenhuma venda nesse período.")
+            informar(self, "Imprimir", "Nenhuma venda nesse período.")
             return
 
         # só as vendas -- devolução/troca fica fora da impressão (pedido do usuário)
@@ -856,7 +857,7 @@ class Vendas(QWidget):
             )
             self.troca_iniciada.emit(dialogo.valor_devolvido, cliente)
         else:
-            QMessageBox.information(
+            informar(
                 self,
                 "Devolução registrada",
                 f"Devolução de {formatar_moeda(dialogo.valor_devolvido)} registrada. "
@@ -890,5 +891,5 @@ class Vendas(QWidget):
             QMessageBox.warning(self, "Cancelar venda", erro)
             return
 
-        QMessageBox.information(self, "Cancelar venda", "Venda cancelada.")
+        informar(self, "Cancelar venda", "Venda cancelada.")
         self.carregar()

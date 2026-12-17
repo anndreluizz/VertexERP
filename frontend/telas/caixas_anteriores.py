@@ -18,6 +18,7 @@ from services.worker import em_paralelo, rodar_em_thread
 from telas.fechar_caixa import imprimir_fechamento
 from utils.formatacao import formatar_moeda, linhas_resumo_caixa, nome_forma
 from widgets.tables.standard_table import StandardTable
+from utils.erros import mensagem_de_erro
 
 _ROTULOS = {
     "RECEBIMENTO_FIADO": "Recebimento de fiado",
@@ -65,7 +66,7 @@ def _cartao_numero(titulo):
     cartao = QFrame()
     cartao.setObjectName("cartaoNumero")
     lay = QVBoxLayout(cartao)
-    lay.setContentsMargins(14, 10, 14, 10)
+    lay.setContentsMargins(16, 8, 16, 8)
     lay.setSpacing(2)
     cartao.lbl_titulo, cartao.lbl_valor, cartao.lbl_extra = QLabel(titulo.upper()), QLabel("—"), QLabel("")
     for lbl in (cartao.lbl_titulo, cartao.lbl_valor, cartao.lbl_extra):
@@ -80,10 +81,10 @@ def _pintar_cartao(cartao, cor, fundo, borda):
         f" border-radius:{tokens.RADIUS_MD}px; }}")
     base = "background:transparent; border:none;"
     cartao.lbl_titulo.setStyleSheet(
-        f"{base} font-size:{tokens.TAMANHO_XS}px; font-weight:800;"
+        f"{base} font-size:{tokens.TAMANHO_XS}px; font-weight:700;"
         f" color:{tokens.TEXTO_SECUNDARIO}; letter-spacing:0.5px;")
     cartao.lbl_valor.setStyleSheet(
-        f"{base} font-size:{tokens.TAMANHO_XL}px; font-weight:800; color:{cor};")
+        f"{base} font-size:{tokens.TAMANHO_XL}px; font-weight:700; color:{cor};")
     cartao.lbl_extra.setStyleSheet(
         f"{base} font-size:{tokens.TAMANHO_SM}px; font-weight:700; color:{cor};")
 
@@ -115,8 +116,8 @@ class CaixasAnterioresDialog(QDialog):
         self.movimentos = []
 
         raiz = QHBoxLayout(self)
-        raiz.setContentsMargins(20, 20, 20, 20)
-        raiz.setSpacing(18)
+        raiz.setContentsMargins(24, 24, 24, 24)
+        raiz.setSpacing(16)
 
         # ---- esquerda: lista de caixas
         esquerda = QVBoxLayout()
@@ -129,7 +130,7 @@ class CaixasAnterioresDialog(QDialog):
 
         # ---- direita: detalhe do caixa escolhido
         direita = QVBoxLayout()
-        direita.setSpacing(10)
+        direita.setSpacing(8)
 
         topo = QHBoxLayout()
         self.lbl_caixa = _titulo("Escolha um caixa na lista")
@@ -145,7 +146,7 @@ class CaixasAnterioresDialog(QDialog):
         direita.addLayout(topo)
 
         numeros = QHBoxLayout()
-        numeros.setSpacing(12)
+        numeros.setSpacing(16)
         self.cartao_previsto = _cartao_numero("Previsto na gaveta")
         self.cartao_contado = _cartao_numero("Contado")
         self.cartao_diferenca = _cartao_numero("Diferença")
@@ -213,7 +214,7 @@ class CaixasAnterioresDialog(QDialog):
         )
 
     def _ao_erro(self, erro):
-        QMessageBox.critical(self, "Caixas anteriores", str(erro))
+        QMessageBox.critical(self, "Caixas anteriores", mensagem_de_erro(erro))
 
     def _ao_carregar_detalhe(self, resultado):
         caixa_id, resumo, movimentos = resultado

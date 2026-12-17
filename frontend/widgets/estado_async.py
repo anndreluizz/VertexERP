@@ -40,7 +40,7 @@ class PainelErro(QWidget):
 
         layout = QVBoxLayout(self)
         layout.setContentsMargins(24, 32, 24, 32)
-        layout.setSpacing(10)
+        layout.setSpacing(8)
         layout.setAlignment(Qt.AlignCenter)
 
         self._icone = QLabel()
@@ -96,8 +96,8 @@ def cartoes_esqueleto(grid_layout, n=6, colunas=3, altura=150):
         """)
 
         miolo = QVBoxLayout(placeholder)
-        miolo.setContentsMargins(20, 20, 20, 20)
-        miolo.setSpacing(10)
+        miolo.setContentsMargins(24, 24, 24, 24)
+        miolo.setSpacing(8)
 
         for largura in (0.6, 0.4, 0.8):
             barra = QWidget()

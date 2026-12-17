@@ -129,8 +129,8 @@ class CadastroProdutoWindow(FormularioMixin, CategoriasMarcasMixin, KitVariacoes
         corpo_widget.setStyleSheet("background:transparent;")
 
         corpo = QHBoxLayout(corpo_widget)
-        corpo.setContentsMargins(28, 20, 28, 20)
-        corpo.setSpacing(20)
+        corpo.setContentsMargins(32, 24, 32, 24)
+        corpo.setSpacing(24)
 
         esquerda = QVBoxLayout()
         esquerda.setSpacing(16)
@@ -485,7 +485,7 @@ class CadastroProdutoWindow(FormularioMixin, CategoriasMarcasMixin, KitVariacoes
             QPushButton {{
                 background:{tokens.CARD}; border:1.5px dashed {tokens.BORDA_FORTE};
                 border-radius:{tokens.RADIUS_SM}px; color:{tokens.PRIMARIA};
-                font-weight:600; font-size:{tokens.TAMANHO_SM}px; padding:0 12px;
+                font-weight:700; font-size:{tokens.TAMANHO_SM}px; padding:0 12px;
             }}
             QPushButton:hover {{ background:{tokens.PRIMARIA_CLARA}; border-color:{tokens.PRIMARIA}; }}
         """)
@@ -500,7 +500,7 @@ class CadastroProdutoWindow(FormularioMixin, CategoriasMarcasMixin, KitVariacoes
             lbl_galeria.setWordWrap(True)
             lbl_galeria.setStyleSheet(f"""
                 background:transparent; color:{tokens.TEXTO_SECUNDARIO};
-                font-size:{tokens.TAMANHO_XS}px; font-weight:600; margin-top:4px;
+                font-size:{tokens.TAMANHO_XS}px; font-weight:700; margin-top:4px;
             """)
             corpo_foto.addWidget(lbl_galeria)
 
@@ -539,7 +539,7 @@ class CadastroProdutoWindow(FormularioMixin, CategoriasMarcasMixin, KitVariacoes
         self.lbl_resumo_preco = QLabel("R$ 0,00")
         self.lbl_resumo_preco.setStyleSheet(f"""
             background:transparent; color:{tokens.TEXTO};
-            font-size:{tokens.TAMANHO_XXL}px; font-weight:800;
+            font-size:{tokens.TAMANHO_XXL}px; font-weight:700;
         """)
         self.badge_resumo_promo = Badge("Em promoção", "alerta")
         self.badge_resumo_promo.hide()
@@ -584,8 +584,8 @@ class CadastroProdutoWindow(FormularioMixin, CategoriasMarcasMixin, KitVariacoes
             #RodapeProduto {{ background:{tokens.CARD}; border-top:1px solid {tokens.BORDA}; }}
         """)
         rodape = QHBoxLayout(rodape_frame)
-        rodape.setContentsMargins(28, 14, 28, 14)
-        rodape.setSpacing(10)
+        rodape.setContentsMargins(32, 16, 32, 16)
+        rodape.setSpacing(8)
 
         dicas = QLabel("Enter avança  ·  Ctrl+S salva  ·  Esc fecha")
         dicas.setStyleSheet(f"""
@@ -707,7 +707,7 @@ class CadastroProdutoWindow(FormularioMixin, CategoriasMarcasMixin, KitVariacoes
             lbl.setText(texto)
             lbl.setStyleSheet(f"""
                 background:transparent; color:{cor};
-                font-size:{tokens.TAMANHO_SM}px; font-weight:800;
+                font-size:{tokens.TAMANHO_SM}px; font-weight:700;
             """)
 
     def _atualizar_secoes_e_pendencias(self, venda, promo):
@@ -763,7 +763,7 @@ class CadastroProdutoWindow(FormularioMixin, CategoriasMarcasMixin, KitVariacoes
             else "Falta: " + " e ".join(faltam) + "."
         )
         self.lbl_faltam.setStyleSheet(f"""
-            background:{cor_fundo}; color:{cor_texto}; font-weight:600;
+            background:{cor_fundo}; color:{cor_texto}; font-weight:700;
             font-size:{tokens.TAMANHO_SM}px; border-radius:{tokens.RADIUS_SM}px;
             padding:10px 12px;
         """)

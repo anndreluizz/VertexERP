@@ -89,7 +89,7 @@ class CarrinhoMixin:
         bt.setAccessibleName(dica)
         bt.setIcon(icone(icone_nome, cor=cor or tokens.TEXTO_SECUNDARIO, tamanho=14))
         bt.setStyleSheet(f"""
-            QPushButton {{ background:transparent; border:none; border-radius:6px; }}
+            QPushButton {{ background:transparent; border:none; border-radius:8px; }}
             QPushButton:hover {{ background:{cor_hover or tokens.BORDA}; }}
         """)
         bt.clicked.connect(ao_clicar)
@@ -126,7 +126,7 @@ class CarrinhoMixin:
             lbl.setStyleSheet(f"""
                 background:{tokens.PRIMARIA_CLARA}; color:{tokens.PRIMARIA};
                 font-size:{tokens.TAMANHO_MD}px; font-weight:700;
-                border-radius:6px; padding:4px 8px;
+                border-radius:8px; padding:4px 8px;
             """)
             return self._celula_centralizada(
                 lbl,
@@ -163,7 +163,7 @@ class CarrinhoMixin:
             self.lbl_ultimo_nome.setText("Aguardando produto...")
             self.lbl_ultimo_nome.setStyleSheet(f"""
                 background:transparent; color:{tokens.TEXTO_TERCIARIO};
-                font-size:24px; font-weight:800;
+                font-size:24px; font-weight:700;
             """)
             self.lbl_ultimo_conta.setText("")
             self.lbl_ultimo_total.setText("")
@@ -174,7 +174,7 @@ class CarrinhoMixin:
         self.lbl_ultimo_nome.setText(item["nome"])
         self.lbl_ultimo_nome.setStyleSheet(f"""
             background:transparent; color:{tokens.TEXTO};
-            font-size:24px; font-weight:800;
+            font-size:24px; font-weight:700;
         """)
         self.lbl_ultimo_conta.setText(
             f"{formatar_quantidade(item['quantidade'], item.get('unidade'))} × {formatar_moeda(item['preco'])}"
@@ -250,7 +250,7 @@ class CarrinhoMixin:
         self.lbl_ultimo_foto.setText((nome[:1] or "?").upper())
         self.lbl_ultimo_foto.setStyleSheet(f"""
             background:{cor}; color:white; border-radius:{tokens.RADIUS_SM}px;
-            font-size:36px; font-weight:900;
+            font-size:36px; font-weight:700;
         """)
 
     def _linha_selecionada(self):

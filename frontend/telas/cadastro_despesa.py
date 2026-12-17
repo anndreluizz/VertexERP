@@ -48,6 +48,7 @@ from design.widgets import (
 )
 from utils.formatacao import formatar_moeda
 from utils.pix import ler_pix
+from utils.erros import mensagem_de_erro
 
 
 _ESTILO_DATA = f"""
@@ -148,7 +149,7 @@ class CadastroDespesaDialog(DialogoPadrao):
         self.bt_remover_anexo.setStyleSheet(f"""
             QPushButton {{
                 background:transparent; border:none;
-                color:{tokens.ERRO}; font-size:{tokens.TAMANHO_SM}px; font-weight:600;
+                color:{tokens.ERRO}; font-size:{tokens.TAMANHO_SM}px; font-weight:700;
             }}
         """)
         self.bt_remover_anexo.clicked.connect(self.remover_documento)
@@ -257,7 +258,7 @@ class CadastroDespesaDialog(DialogoPadrao):
             QPushButton {{
                 background:transparent; border:none; text-align:left;
                 color:{tokens.PRIMARIA}; font-size:{tokens.TAMANHO_SM}px;
-                font-weight:600; padding: 2px 0;
+                font-weight:700; padding: 2px 0;
             }}
         """)
         self.bt_ajustar_datas.clicked.connect(self._alternar_datas_parcelas)
@@ -276,7 +277,7 @@ class CadastroDespesaDialog(DialogoPadrao):
         lay_rep.setContentsMargins(0, 0, 0, 0)
         lay_rep.setSpacing(8)
         linha_rep = QHBoxLayout()
-        linha_rep.setSpacing(12)
+        linha_rep.setSpacing(16)
         linha_rep.addWidget(self.repeticao, 2)
         linha_rep.addWidget(self.parcelas, 1)
         linha_rep.addWidget(self.intervalo, 2)
@@ -343,7 +344,7 @@ class CadastroDespesaDialog(DialogoPadrao):
             QPushButton {{
                 background:transparent; border:none; text-align:left;
                 color:{tokens.PRIMARIA}; font-size:{tokens.TAMANHO_SM}px;
-                font-weight:600; padding: 4px 0;
+                font-weight:700; padding: 4px 0;
             }}
         """)
         self.bt_alternar_ajuste.clicked.connect(self._alternar_bloco_ajuste)
@@ -356,11 +357,11 @@ class CadastroDespesaDialog(DialogoPadrao):
         """)
 
         ajuste_layout = QVBoxLayout(self.bloco_ajuste)
-        ajuste_layout.setContentsMargins(14, 12, 14, 12)
+        ajuste_layout.setContentsMargins(16, 16, 16, 16)
         ajuste_layout.setSpacing(8)
 
         linha_ajuste = QHBoxLayout()
-        linha_ajuste.setSpacing(10)
+        linha_ajuste.setSpacing(8)
 
         self.desconto = self._campo_ajuste(linha_ajuste, "Desconto")
         self.juros = self._campo_ajuste(linha_ajuste, "Juros")
@@ -373,14 +374,14 @@ class CadastroDespesaDialog(DialogoPadrao):
         lbl_final_titulo = QLabel("Valor final (será salvo)")
         lbl_final_titulo.setStyleSheet(f"""
             background:transparent; color:{tokens.TEXTO_SECUNDARIO};
-            font-size:{tokens.TAMANHO_SM}px; font-weight:600;
+            font-size:{tokens.TAMANHO_SM}px; font-weight:700;
         """)
 
         self.lbl_valor_final = QLabel("R$ 0,00")
         self.lbl_valor_final.setAlignment(Qt.AlignRight)
         self.lbl_valor_final.setStyleSheet(f"""
             background:transparent; color:{tokens.SECUNDARIA_HOVER};
-            font-size:{tokens.TAMANHO_MD}px; font-weight:800;
+            font-size:{tokens.TAMANHO_MD}px; font-weight:700;
         """)
 
         linha_final.addWidget(lbl_final_titulo)
@@ -655,7 +656,7 @@ class CadastroDespesaDialog(DialogoPadrao):
         label.setStyleSheet(f"""
             background:{fundo}; color:{cor};
             border-radius:{tokens.RADIUS_SM}px; padding:8px 12px;
-            font-size:{tokens.TAMANHO_SM}px; font-weight:600;
+            font-size:{tokens.TAMANHO_SM}px; font-weight:700;
         """)
         label.setText(texto)
         label.setVisible(True)
@@ -796,13 +797,13 @@ class CadastroDespesaDialog(DialogoPadrao):
         bloco.setStyleSheet("background:transparent;")
         layout = QVBoxLayout(bloco)
         layout.setContentsMargins(0, 0, 0, 0)
-        layout.setSpacing(6)
+        layout.setSpacing(8)
 
         cabecalho = QHBoxLayout()
         lbl = QLabel(rotulo)
         lbl.setStyleSheet(f"""
             background:transparent; font-size:{tokens.TAMANHO_SM}px;
-            font-weight:600; color:{tokens.TEXTO_SECUNDARIO};
+            font-weight:700; color:{tokens.TEXTO_SECUNDARIO};
         """)
         bt = QPushButton("Gerenciar")
         bt.setAutoDefault(False)
@@ -833,7 +834,7 @@ class CadastroDespesaDialog(DialogoPadrao):
         lbl = QLabel(rotulo)
         lbl.setStyleSheet(f"""
             background:transparent; font-size:{tokens.TAMANHO_SM}px;
-            font-weight:600; color:{tokens.TEXTO_SECUNDARIO};
+            font-weight:700; color:{tokens.TEXTO_SECUNDARIO};
         """)
 
         campo = CampoTexto("0,00")
@@ -1248,10 +1249,10 @@ class CadastroDespesaDialog(DialogoPadrao):
             except Exception:
                 erro = response.text
 
-            QMessageBox.critical(self, "Erro", str(erro))
+            QMessageBox.critical(self, "Erro", mensagem_de_erro(erro))
 
     def _ao_salvar_erro(self, erro):
-        QMessageBox.critical(self, "Erro", str(erro))
+        QMessageBox.critical(self, "Erro", mensagem_de_erro(erro))
 
     def _ao_salvar_finalizado(self):
         self.bt_salvar.setEnabled(True)

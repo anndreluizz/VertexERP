@@ -19,6 +19,7 @@ from services.kit_item_service import (
 )
 from services.worker import rodar_em_thread
 from widgets.dialogs.pesquisa_window import PesquisaWindow
+from utils.erros import mensagem_de_erro
 
 
 class KitVariacoesMixin:
@@ -139,7 +140,7 @@ class KitVariacoesMixin:
                 erro = response.json().get("detail") or str(response.json())
             except Exception:
                 erro = response.text
-            QMessageBox.critical(self, "Erro", str(erro))
+            QMessageBox.critical(self, "Erro", mensagem_de_erro(erro))
 
     # ==========================================
     # VARIACOES (COR/TAMANHO)
@@ -208,4 +209,4 @@ class KitVariacoesMixin:
                 erro = response.json().get("detail") or str(response.json())
             except Exception:
                 erro = response.text
-            QMessageBox.critical(self, "Erro", str(erro))
+            QMessageBox.critical(self, "Erro", mensagem_de_erro(erro))

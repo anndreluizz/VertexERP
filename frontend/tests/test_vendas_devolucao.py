@@ -241,7 +241,7 @@ def test_cancelar_carrinho_vazio_tira_o_credito_da_troca(_qapp):
     pdv.iniciar_troca(30.0)
 
     with mock.patch("widgets.dialogs.message_dialog._executar", return_value=QMessageBox.Yes), \
-         mock.patch.object(QMessageBox, "information") as aviso:
+         mock.patch("telas.pdv.pdv.informar") as aviso:
         pdv.cancelar_venda()
 
     assert pdv.credito_troca == 0.0

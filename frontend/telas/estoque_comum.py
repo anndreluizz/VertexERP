@@ -32,7 +32,7 @@ def _titulo_cartao(texto, subtexto=None):
     lbl = QLabel(texto)
     lbl.setStyleSheet(f"""
         background:transparent; color:{tokens.TEXTO};
-        font-size:{tokens.TAMANHO_MD}px; font-weight:800;
+        font-size:{tokens.TAMANHO_MD}px; font-weight:700;
     """)
     caixa.addWidget(lbl)
     if subtexto:
@@ -58,12 +58,12 @@ def montar_pagina_movimento(
     pagina.setStyleSheet(f"background:{tokens.FUNDO};")
 
     layout = QVBoxLayout(pagina)
-    layout.setContentsMargins(28, 20, 28, 20)
+    layout.setContentsMargins(32, 24, 32, 24)
     layout.setSpacing(16)
 
     # ---------- cabeçalho ----------
     cabecalho = QHBoxLayout()
-    cabecalho.setSpacing(12)
+    cabecalho.setSpacing(16)
 
     bt_voltar = pagina.bt_voltar = QPushButton()
     bt_voltar.setFixedSize(36, 36)
@@ -91,7 +91,7 @@ def montar_pagina_movimento(
     lbl_titulo = QLabel(titulo)
     lbl_titulo.setStyleSheet(f"""
         background:transparent; font-size:{tokens.TAMANHO_LG}px;
-        font-weight:800; color:{tokens.TEXTO};
+        font-weight:700; color:{tokens.TEXTO};
     """)
     lbl_sub = QLabel(subtitulo)
     lbl_sub.setStyleSheet(f"""
@@ -109,7 +109,7 @@ def montar_pagina_movimento(
     # ---------- formulário ----------
     cartao = Card()
     corpo = QVBoxLayout(cartao)
-    corpo.setContentsMargins(22, 18, 22, 20)
+    corpo.setContentsMargins(24, 16, 24, 24)
     corpo.setSpacing(16)
     corpo.addLayout(_titulo_cartao(titulo_formulario))
 
@@ -121,7 +121,7 @@ def montar_pagina_movimento(
     linha_produto.setStyleSheet("background:transparent;")
     lp = QHBoxLayout(linha_produto)
     lp.setContentsMargins(0, 0, 0, 0)
-    lp.setSpacing(10)
+    lp.setSpacing(8)
     lp.addWidget(pagina.produto, 1)
     lp.addWidget(pagina.bt_produto)
     corpo.addWidget(campo_rotulado("Produto", linha_produto))
@@ -153,8 +153,8 @@ def montar_pagina_movimento(
     # sem sombra: o cartão envolve uma lista que pode crescer
     historico = Card(sombra=False)
     h = QVBoxLayout(historico)
-    h.setContentsMargins(22, 18, 22, 18)
-    h.setSpacing(12)
+    h.setContentsMargins(24, 16, 24, 16)
+    h.setSpacing(16)
     h.addLayout(_titulo_cartao(titulo_historico))
     pagina.tabela = StandardTable(colunas)
     h.addWidget(pagina.tabela, 1)

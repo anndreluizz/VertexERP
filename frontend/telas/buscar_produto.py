@@ -85,8 +85,8 @@ class ItemResultado(QWidget):
         self.produto = produto
 
         layout = QHBoxLayout(self)
-        layout.setContentsMargins(12, 10, 12, 10)
-        layout.setSpacing(14)
+        layout.setContentsMargins(16, 8, 16, 8)
+        layout.setSpacing(16)
 
         self.lbl_foto = QLabel()
         self.lbl_foto.setFixedSize(_TAMANHO_FOTO, _TAMANHO_FOTO)
@@ -117,7 +117,7 @@ class ItemResultado(QWidget):
         nome = QLabel(produto["nome"].upper())
         nome.setWordWrap(True)
         nome.setStyleSheet(f"""
-            background:transparent; border:none; font-weight:800;
+            background:transparent; border:none; font-weight:700;
             font-size:{tokens.TAMANHO_MD}px; color:{tokens.TEXTO};
         """)
         linha_nome.addWidget(nome, 1)
@@ -128,7 +128,7 @@ class ItemResultado(QWidget):
         col_texto.addLayout(linha_nome)
 
         linha_sub = QHBoxLayout()
-        linha_sub.setSpacing(6)
+        linha_sub.setSpacing(8)
 
         unidade = produto.get("unidade") or "UN"
         lbl_unidade = QLabel(f"{unidade} ·")
@@ -162,7 +162,7 @@ class ItemResultado(QWidget):
         preco.setAlignment(Qt.AlignRight)
         preco.setStyleSheet(f"""
             background:transparent; border:none; font-size:{tokens.TAMANHO_LG}px;
-            font-weight:800; color:{tokens.TEXTO};
+            font-weight:700; color:{tokens.TEXTO};
         """)
         col_direita.addWidget(preco)
 
@@ -257,13 +257,13 @@ class BuscarProdutoDialog(QDialog):
         self.resize(820, 640)
 
         layout = QVBoxLayout(self)
-        layout.setContentsMargins(24, 20, 24, 20)
-        layout.setSpacing(14)
+        layout.setContentsMargins(24, 24, 24, 24)
+        layout.setSpacing(16)
 
         # ---- cabeçalho ----
 
         cabecalho = QHBoxLayout()
-        cabecalho.setSpacing(12)
+        cabecalho.setSpacing(16)
 
         icone_titulo = QLabel()
         icone_titulo.setFixedSize(44, 44)
@@ -277,7 +277,7 @@ class BuscarProdutoDialog(QDialog):
         titulo = QLabel("Pesquisar Produto")
         titulo.setStyleSheet(f"""
             background:transparent; font-size:{tokens.TAMANHO_XL}px;
-            font-weight:800; color:{tokens.TEXTO};
+            font-weight:700; color:{tokens.TEXTO};
         """)
         cabecalho.addWidget(titulo)
         cabecalho.addStretch()
@@ -339,7 +339,7 @@ class BuscarProdutoDialog(QDialog):
         layout.addLayout(linha_busca)
 
         self.lista = QListWidget()
-        self.lista.setSpacing(6)
+        self.lista.setSpacing(8)
         self.lista.setStyleSheet(f"""
             QListWidget {{
                 border: none; background: transparent;

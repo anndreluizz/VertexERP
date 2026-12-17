@@ -62,7 +62,7 @@ def _botao_icone(nome, dica, ao_clicar):
     bt.setToolTip(dica)
     bt.setAccessibleName(dica)
     bt.setStyleSheet(f"""
-        QPushButton {{ border:none; border-radius:6px; background:transparent; }}
+        QPushButton {{ border:none; border-radius:8px; background:transparent; }}
         QPushButton:hover {{ background:{tokens.BORDA}; }}
     """)
     bt.clicked.connect(ao_clicar)
@@ -97,8 +97,8 @@ class FichaBoleto(QDialog):
         raiz.addWidget(self._construir_cabecalho(status, texto_selo, variante, cor, fundo, nome_icone))
 
         corpo = QHBoxLayout()
-        corpo.setContentsMargins(28, 20, 28, 20)
-        corpo.setSpacing(18)
+        corpo.setContentsMargins(32, 24, 32, 24)
+        corpo.setSpacing(16)
         raiz.addLayout(corpo, 1)
 
         esquerda = QVBoxLayout()
@@ -132,8 +132,8 @@ class FichaBoleto(QDialog):
             f"border-bottom:1px solid {tokens.BORDA}; }}"
         )
         lay = QHBoxLayout(quadro)
-        lay.setContentsMargins(28, 20, 24, 18)
-        lay.setSpacing(14)
+        lay.setContentsMargins(32, 24, 24, 16)
+        lay.setSpacing(16)
 
         icone_status = QLabel()
         icone_status.setFixedSize(48, 48)
@@ -207,8 +207,8 @@ class FichaBoleto(QDialog):
         conta = self.conta
         cartao = Card()
         lay = QVBoxLayout(cartao)
-        lay.setContentsMargins(20, 20, 20, 20)
-        lay.setSpacing(10)
+        lay.setContentsMargins(24, 24, 24, 24)
+        lay.setSpacing(8)
 
         # faixa de situação
         if status == "PAGO":
@@ -225,7 +225,7 @@ class FichaBoleto(QDialog):
             f"#FaixaSituacao {{ background:{fundo}; border:none; border-radius:{tokens.RADIUS_SM}px; }}"
         )
         lf = QHBoxLayout(faixa)
-        lf.setContentsMargins(12, 8, 12, 8)
+        lf.setContentsMargins(16, 8, 16, 8)
         lf.setSpacing(8)
         marca = QLabel()
         marca.setStyleSheet("background:transparent; border:none;")
@@ -240,7 +240,7 @@ class FichaBoleto(QDialog):
         privacidade.definir_texto(valor, formatar_moeda(conta.get("valor", 0)))
         valor.setStyleSheet(
             f"background:transparent; border:none; color:{tokens.TEXTO};"
-            "font-size:34px; font-weight:800;"
+            "font-size:34px; font-weight:700;"
         )
         lay.addWidget(valor)
 
@@ -253,7 +253,7 @@ class FichaBoleto(QDialog):
             lay.addWidget(aviso)
 
         botoes = QHBoxLayout()
-        botoes.setSpacing(10)
+        botoes.setSpacing(8)
         if status in ("PENDENTE", "VENCIDA"):
             self.bt_pagar = BotaoPrimario("Pagar agora", icone_nome="check")
             self.bt_pagar.setMinimumHeight(44)
@@ -278,7 +278,7 @@ class FichaBoleto(QDialog):
         conta = self.conta
         cartao = Card()
         lay = QVBoxLayout(cartao)
-        lay.setContentsMargins(20, 20, 20, 20)
+        lay.setContentsMargins(24, 24, 24, 24)
         lay.setSpacing(2)
         lay.addWidget(_rotulo("Andamento", tokens.TAMANHO_MD, peso=700))
         lay.addSpacing(8)
@@ -305,7 +305,7 @@ class FichaBoleto(QDialog):
     def _passo(self, nome, cor, fundo, titulo, sub, feito, ultimo):
 
         linha = QHBoxLayout()
-        linha.setSpacing(12)
+        linha.setSpacing(16)
 
         col = QVBoxLayout()
         col.setSpacing(0)
@@ -338,8 +338,8 @@ class FichaBoleto(QDialog):
     def _linha_info(self, rotulo, valor, copiar=None):
 
         linha = QHBoxLayout()
-        linha.setContentsMargins(0, 9, 0, 9)
-        linha.setSpacing(10)
+        linha.setContentsMargins(0, 8, 0, 8)
+        linha.setSpacing(8)
         linha.addWidget(_rotulo(rotulo, tokens.TAMANHO_SM, tokens.TEXTO_SECUNDARIO))
         linha.addStretch()
         vazio = not valor
@@ -356,7 +356,7 @@ class FichaBoleto(QDialog):
         conta = self.conta
         cartao = Card()
         lay = QVBoxLayout(cartao)
-        lay.setContentsMargins(20, 20, 20, 20)
+        lay.setContentsMargins(24, 24, 24, 24)
         lay.setSpacing(0)
         lay.addWidget(_rotulo("Detalhes", tokens.TAMANHO_MD, peso=700))
         lay.addSpacing(4)
@@ -392,12 +392,12 @@ class FichaBoleto(QDialog):
 
         cartao = Card()
         lay = QVBoxLayout(cartao)
-        lay.setContentsMargins(20, 20, 20, 20)
-        lay.setSpacing(10)
+        lay.setContentsMargins(24, 24, 24, 24)
+        lay.setSpacing(8)
         lay.addWidget(_rotulo("Documento", tokens.TAMANHO_MD, peso=700))
 
         linha = QHBoxLayout()
-        linha.setSpacing(12)
+        linha.setSpacing(16)
         quadro = QLabel()
         quadro.setFixedSize(40, 40)
         quadro.setAlignment(Qt.AlignCenter)
@@ -420,8 +420,8 @@ class FichaBoleto(QDialog):
 
         cartao = Card()
         lay = QVBoxLayout(cartao)
-        lay.setContentsMargins(20, 20, 20, 20)
-        lay.setSpacing(6)
+        lay.setContentsMargins(24, 24, 24, 24)
+        lay.setSpacing(8)
         lay.addWidget(_rotulo("OBSERVAÇÕES", tokens.TAMANHO_XS, tokens.TEXTO_TERCIARIO, 800))
         texto = _rotulo(self.conta["observacao"], tokens.TAMANHO_SM, tokens.TEXTO_SECUNDARIO)
         texto.setWordWrap(True)

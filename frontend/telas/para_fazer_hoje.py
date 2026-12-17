@@ -110,11 +110,11 @@ class _CartaoTarefa(QFrame):
         fundo, cor, nome_icone = _CORES[tarefa["variante"]]
 
         layout = QVBoxLayout(self)
-        layout.setContentsMargins(18, 16, 18, 16)
-        layout.setSpacing(12)
+        layout.setContentsMargins(16, 16, 16, 16)
+        layout.setSpacing(16)
 
         topo = QHBoxLayout()
-        topo.setSpacing(12)
+        topo.setSpacing(16)
         lbl_icone = QLabel()
         lbl_icone.setFixedSize(42, 42)
         lbl_icone.setAlignment(Qt.AlignCenter)
@@ -162,9 +162,9 @@ class ParaFazerHoje(QWidget):
         self.setStyleSheet("background: transparent;")
         externo = QVBoxLayout(self)
         externo.setContentsMargins(0, 0, 0, 0)
-        externo.setSpacing(10)
+        externo.setSpacing(8)
         titulo = QLabel("Para fazer hoje")
-        titulo.setStyleSheet(f"color: {tokens.TEXTO}; font-size: {tokens.TAMANHO_LG + 2}px; font-weight: 800;")
+        titulo.setStyleSheet(f"color: {tokens.TEXTO}; font-size: {tokens.TAMANHO_LG + 2}px; font-weight: 700;")
         externo.addWidget(titulo)
         self.linha = QHBoxLayout()
         self.linha.setSpacing(16)

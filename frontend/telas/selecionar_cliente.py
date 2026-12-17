@@ -117,8 +117,8 @@ class ItemResultadoCliente(QWidget):
         self.setStyleSheet("background:transparent;")
 
         layout = QHBoxLayout(self)
-        layout.setContentsMargins(12, 10, 14, 10)
-        layout.setSpacing(12)
+        layout.setContentsMargins(16, 8, 16, 8)
+        layout.setSpacing(16)
 
         layout.addWidget(Avatar(cliente.get("nome") or "?", 40))
 
@@ -170,7 +170,7 @@ class ItemResultadoCliente(QWidget):
             texto_saldo = "Sem dívida"
         lbl_saldo = QLabel(texto_saldo)
         lbl_saldo.setStyleSheet(f"""
-            background:transparent; font-size:{tokens.TAMANHO_MD}px; font-weight:800; color:{cor_saldo};
+            background:transparent; font-size:{tokens.TAMANHO_MD}px; font-weight:700; color:{cor_saldo};
         """)
         linha_saldo.addWidget(lbl_saldo)
         col_fiado.addLayout(linha_saldo)
@@ -215,7 +215,7 @@ class SelecionarClienteDialog(DialogoPadrao):
 
         # ---- busca + novo ----
         linha = QHBoxLayout()
-        linha.setSpacing(10)
+        linha.setSpacing(8)
 
         self.busca = CampoTexto("Digite o nome, WhatsApp ou CPF do cliente...")
         self.busca.setMinimumHeight(48)
@@ -238,7 +238,7 @@ class SelecionarClienteDialog(DialogoPadrao):
 
         self.lbl_contador = QLabel("CARREGANDO CLIENTES...")
         self.lbl_contador.setStyleSheet(f"""
-            background:transparent; font-size:{tokens.TAMANHO_XS}px; font-weight:800;
+            background:transparent; font-size:{tokens.TAMANHO_XS}px; font-weight:700;
             color:{tokens.TEXTO_SECUNDARIO}; letter-spacing:0.5px;
         """)
         self.corpo.addWidget(self.lbl_contador)

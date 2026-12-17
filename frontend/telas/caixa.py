@@ -43,6 +43,8 @@ from services import api
 from telas.relatorios import NOMES_FORMA_PAGAMENTO
 from telas.inicio import _cartao, _rotulo
 from utils.formatacao import formatar_moeda, ler_moeda
+from widgets.toast import informar
+from utils.erros import mensagem_de_erro
 
 
 _INFO_TIPO_MOVIMENTO = {
@@ -296,7 +298,7 @@ class _KpiCaixa(QFrame):
         """)
 
         layout = QVBoxLayout(self)
-        layout.setContentsMargins(18, 14, 18, 14)
+        layout.setContentsMargins(16, 16, 16, 16)
         layout.setSpacing(2)
 
         topo = QHBoxLayout()
@@ -411,7 +413,7 @@ class Caixa(QWidget):
         pagina = QWidget()
 
         raiz = QVBoxLayout(pagina)
-        raiz.setContentsMargins(24, 28, 24, 24)
+        raiz.setContentsMargins(24, 32, 24, 24)
 
         centro = QHBoxLayout()
         centro.addStretch()
@@ -432,7 +434,7 @@ class Caixa(QWidget):
         """)
 
         hero_layout = QHBoxLayout(hero)
-        hero_layout.setContentsMargins(44, 36, 44, 36)
+        hero_layout.setContentsMargins(48, 40, 48, 40)
         hero_layout.setSpacing(32)
 
         bolha = QLabel()
@@ -443,7 +445,7 @@ class Caixa(QWidget):
         hero_layout.addWidget(bolha, 0, Qt.AlignVCenter)
 
         textos = QVBoxLayout()
-        textos.setSpacing(6)
+        textos.setSpacing(8)
         textos.addStretch()
 
         self.lbl_data_hoje = _rotulo("", tokens.TAMANHO_XS, "rgba(255,255,255,0.7)", 700)
@@ -461,7 +463,7 @@ class Caixa(QWidget):
         textos.addSpacing(14)
 
         botoes = QHBoxLayout()
-        botoes.setSpacing(12)
+        botoes.setSpacing(16)
 
         self.bt_abrir = BotaoSucesso("Abrir Caixa", icone_nome="wallet")
         self.bt_abrir.setFixedSize(190, 52)
@@ -476,7 +478,7 @@ class Caixa(QWidget):
             QPushButton {{
                 background:rgba(255,255,255,0.12); color:#FFFFFF;
                 border:1px solid rgba(255,255,255,0.35); border-radius:{tokens.RADIUS_SM + 2}px;
-                padding:0 20px; font-weight:600; font-size:{tokens.TAMANHO_BASE}px;
+                padding:0 20px; font-weight:700; font-size:{tokens.TAMANHO_BASE}px;
             }}
             QPushButton:hover {{ background:rgba(255,255,255,0.22); }}
         """)
@@ -495,11 +497,11 @@ class Caixa(QWidget):
         self.secao_ultimo = QWidget()
         lay_ultimo = QVBoxLayout(self.secao_ultimo)
         lay_ultimo.setContentsMargins(0, 0, 0, 0)
-        lay_ultimo.setSpacing(10)
+        lay_ultimo.setSpacing(8)
         lay_ultimo.addWidget(_rotulo("ÚLTIMO FECHAMENTO", tokens.TAMANHO_XS, tokens.TEXTO_TERCIARIO, 700))
 
         tiles = QHBoxLayout()
-        tiles.setSpacing(14)
+        tiles.setSpacing(16)
         self._tiles_ultimo = []
         for rotulo, icone_nome in (
             ("Fechado", "lock"), ("Troco que ficou", "dollar-sign"), ("Conferência", "check"),
@@ -531,8 +533,8 @@ class Caixa(QWidget):
         """)
 
         layout = QHBoxLayout(tile)
-        layout.setContentsMargins(18, 14, 18, 14)
-        layout.setSpacing(14)
+        layout.setContentsMargins(16, 16, 16, 16)
+        layout.setSpacing(16)
 
         chip = QLabel()
         chip.setFixedSize(44, 44)
@@ -649,7 +651,7 @@ class Caixa(QWidget):
 
         layout = QVBoxLayout(conteudo)
         layout.setContentsMargins(24, 24, 24, 24)
-        layout.setSpacing(18)
+        layout.setSpacing(16)
 
         # ---- titulo + acoes
         topo = QHBoxLayout()
@@ -658,7 +660,7 @@ class Caixa(QWidget):
         col_titulo.setSpacing(4)
 
         linha_titulo = QHBoxLayout()
-        linha_titulo.setSpacing(12)
+        linha_titulo.setSpacing(16)
         self.lbl_status = _rotulo("Caixa aberto", 28, tokens.TEXTO, 700, titulo=True)
         self.selo_tempo = Badge("Aberto", "sucesso")
         linha_titulo.addWidget(self.lbl_status)
@@ -691,7 +693,7 @@ class Caixa(QWidget):
         self.secao_kpis = QWidget()
         kpis = QHBoxLayout(self.secao_kpis)
         kpis.setContentsMargins(0, 0, 0, 0)
-        kpis.setSpacing(14)
+        kpis.setSpacing(16)
         self.kpi_abertura = _KpiCaixa("Abertura", "wallet", "pri")
         self.kpi_entrou = _KpiCaixa("Entrou", "arrow-down", "ok")
         self.kpi_saiu = _KpiCaixa("Saiu", "arrow-up", "erro")
@@ -709,8 +711,8 @@ class Caixa(QWidget):
         self.cartao_formas = _cartao("cartaoFormas")
         self.cartao_formas.setMinimumWidth(340)
         lay_formas = QVBoxLayout(self.cartao_formas)
-        lay_formas.setContentsMargins(20, 20, 20, 20)
-        lay_formas.setSpacing(12)
+        lay_formas.setContentsMargins(24, 24, 24, 24)
+        lay_formas.setSpacing(16)
         cab_formas = QHBoxLayout()
         cab_formas.addWidget(_rotulo("Entrou por forma", tokens.TAMANHO_LG, tokens.TEXTO, 700))
         cab_formas.addStretch()
@@ -718,7 +720,7 @@ class Caixa(QWidget):
         cab_formas.addWidget(self.lbl_total_entrou)
         lay_formas.addLayout(cab_formas)
         self.lista_formas = QVBoxLayout()
-        self.lista_formas.setSpacing(12)
+        self.lista_formas.setSpacing(16)
         lay_formas.addLayout(self.lista_formas)
         nota = _rotulo("Fiado não entra na gaveta: aparece separado no fechamento.",
                        tokens.TAMANHO_SM, tokens.TEXTO_SECUNDARIO)
@@ -730,10 +732,10 @@ class Caixa(QWidget):
 
         cartao_movs = _cartao("cartaoMovimentos")
         lay_movs = QVBoxLayout(cartao_movs)
-        lay_movs.setContentsMargins(20, 16, 20, 16)
-        lay_movs.setSpacing(6)
+        lay_movs.setContentsMargins(24, 16, 24, 16)
+        lay_movs.setSpacing(8)
         cab_movs = QHBoxLayout()
-        cab_movs.setSpacing(10)
+        cab_movs.setSpacing(8)
         cab_movs.addWidget(_rotulo("Movimentos do turno", tokens.TAMANHO_LG, tokens.TEXTO, 700))
         cab_movs.addStretch()
         self.bt_caixas_anteriores = BotaoSecundario("Caixas anteriores", icone_nome="calendar")
@@ -883,7 +885,7 @@ class Caixa(QWidget):
                 seg = QFrame()
                 seg.setFixedHeight(12)
                 seg.setStyleSheet(
-                    f"background:{cor_forma_pagamento(forma)}; border:none; border-radius:6px;"
+                    f"background:{cor_forma_pagamento(forma)}; border:none; border-radius:8px;"
                 )
                 segmentos.addWidget(seg, max(1, int(round(valor * 100))))
             self.lista_formas.addLayout(segmentos)
@@ -911,14 +913,14 @@ class Caixa(QWidget):
     def _linha_forma(self, rotulo, pct, valor, cor_bolinha, cor_valor, anel=False):
 
         linha = QHBoxLayout()
-        linha.setSpacing(10)
+        linha.setSpacing(8)
 
         bolinha = QFrame()
         bolinha.setFixedSize(10, 10)
         bolinha.setStyleSheet(
-            f"border:2px dashed {cor_bolinha}; border-radius:5px; background:transparent;"
+            f"border:2px dashed {cor_bolinha}; border-radius:8px; background:transparent;"
             if anel else
-            f"background:{cor_bolinha}; border:none; border-radius:5px;"
+            f"background:{cor_bolinha}; border:none; border-radius:8px;"
         )
         linha.addWidget(bolinha)
         linha.addWidget(_rotulo(rotulo, tokens.TAMANHO_BASE, tokens.TEXTO, 600))
@@ -1010,8 +1012,8 @@ class Caixa(QWidget):
             QFrame#linhaMov:hover {{ background:{tokens.FUNDO}; }}
         """)
         h = QHBoxLayout(linha)
-        h.setContentsMargins(4, 10, 4, 10)
-        h.setSpacing(12)
+        h.setContentsMargins(4, 8, 4, 8)
+        h.setSpacing(16)
 
         hora = _rotulo(_hora_movimento(mov.get("data", "")), tokens.TAMANHO_SM, tokens.TEXTO_TERCIARIO)
         hora.setFixedWidth(40)
@@ -1088,7 +1090,7 @@ class Caixa(QWidget):
             QMessageBox.warning(self, "Erro", erro)
 
     def _ao_mutacao_erro(self, erro):
-        QMessageBox.critical(self, "Erro", str(erro))
+        QMessageBox.critical(self, "Erro", mensagem_de_erro(erro))
 
     def _ao_mutacao_finalizada(self):
         # se o sucesso da mutacao ja disparou carregar() de novo (abrir/
@@ -1106,7 +1108,7 @@ class Caixa(QWidget):
         if janela.exec() != QDialog.Accepted:
             return
 
-        QMessageBox.information(
+        informar(
             self,
             "Sucesso",
             "Caixa fechado com sucesso!",

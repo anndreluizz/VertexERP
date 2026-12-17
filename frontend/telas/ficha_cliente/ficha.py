@@ -52,6 +52,8 @@ from telas.ficha_cliente.lancar_fiado import LancarFiadoDialog
 from telas.ficha_cliente.observacoes import ObservacoesMixin
 from telas.ficha_cliente.registrar_pagamento import RegistrarPagamentoDialog
 from telas.ficha_cliente.whatsapp import WhatsAppMixin
+from widgets.toast import informar
+from utils.erros import mensagem_de_erro
 
 
 class _BarraLimite(QFrame):
@@ -106,11 +108,11 @@ class FichaClienteDialog(WhatsAppMixin, ObservacoesMixin, HistoricoMixin, Extrat
         raiz.addWidget(self._construir_cabecalho())
 
         corpo = QHBoxLayout()
-        corpo.setContentsMargins(28, 4, 28, 12)
+        corpo.setContentsMargins(32, 4, 32, 16)
         corpo.setSpacing(16)
 
         coluna_esquerda = QVBoxLayout()
-        coluna_esquerda.setSpacing(14)
+        coluna_esquerda.setSpacing(16)
 
         coluna_esquerda.addWidget(self._construir_linha_cards())
         coluna_esquerda.addLayout(self._construir_botoes_acao())
@@ -161,8 +163,8 @@ class FichaClienteDialog(WhatsAppMixin, ObservacoesMixin, HistoricoMixin, Extrat
         cabecalho.setStyleSheet("background:transparent;")
 
         layout = QHBoxLayout(cabecalho)
-        layout.setContentsMargins(28, 20, 28, 16)
-        layout.setSpacing(14)
+        layout.setContentsMargins(32, 24, 32, 16)
+        layout.setSpacing(16)
 
         self.avatar = Avatar(self.cliente.get("nome", ""), tamanho=48)
         layout.addWidget(self.avatar)
@@ -171,12 +173,12 @@ class FichaClienteDialog(WhatsAppMixin, ObservacoesMixin, HistoricoMixin, Extrat
         col_texto.setSpacing(2)
 
         linha_nome = QHBoxLayout()
-        linha_nome.setSpacing(10)
+        linha_nome.setSpacing(8)
 
         self.lbl_titulo = QLabel(self.cliente["nome"])
         self.lbl_titulo.setStyleSheet(f"""
             background:transparent; color:{tokens.TEXTO};
-            font-size:{tokens.TAMANHO_XL}px; font-weight:800;
+            font-size:{tokens.TAMANHO_XL}px; font-weight:700;
         """)
 
         self.badge_ativo = Badge("Ativo", "sucesso")
@@ -252,10 +254,10 @@ class FichaClienteDialog(WhatsAppMixin, ObservacoesMixin, HistoricoMixin, Extrat
 
         layout_externo = QVBoxLayout(container)
         layout_externo.setContentsMargins(0, 0, 0, 0)
-        layout_externo.setSpacing(10)
+        layout_externo.setSpacing(8)
 
         grade = QGridLayout()
-        grade.setSpacing(12)
+        grade.setSpacing(16)
 
         self.kpi_saldo = CardKPI("Saldo devedor", "wallet", tokens.PRIMARIA, destaque=True)
         self.kpi_comprado = CardKPI("Total comprado", "shopping-cart", tokens.PRIMARIA)
@@ -287,7 +289,7 @@ class FichaClienteDialog(WhatsAppMixin, ObservacoesMixin, HistoricoMixin, Extrat
         pagamento) e as de documento à direita (extrato, CSV)."""
 
         layout = QHBoxLayout()
-        layout.setSpacing(10)
+        layout.setSpacing(8)
 
         self.bt_lancar_fiado = BotaoPerigo("Lançar Fiado", icone_nome="plus")
         self.bt_lancar_fiado.setAutoDefault(False)
@@ -339,7 +341,7 @@ class FichaClienteDialog(WhatsAppMixin, ObservacoesMixin, HistoricoMixin, Extrat
 
         layout_wrapper = QVBoxLayout(wrapper)
         layout_wrapper.setContentsMargins(0, 0, 0, 0)
-        layout_wrapper.setSpacing(6)
+        layout_wrapper.setSpacing(8)
 
         self.painel_lateral = SecaoCard("Detalhes", "user")
 
@@ -351,7 +353,7 @@ class FichaClienteDialog(WhatsAppMixin, ObservacoesMixin, HistoricoMixin, Extrat
         self.bt_recolher_painel.setAccessibleName("Recolher o painel de detalhes")
         self.bt_recolher_painel.clicked.connect(self._alternar_painel_lateral)
         self.bt_recolher_painel.setStyleSheet(f"""
-            QPushButton {{ background:transparent; border:none; border-radius:6px; }}
+            QPushButton {{ background:transparent; border:none; border-radius:8px; }}
             QPushButton:hover {{ background:{tokens.FUNDO}; }}
         """)
 
@@ -377,7 +379,7 @@ class FichaClienteDialog(WhatsAppMixin, ObservacoesMixin, HistoricoMixin, Extrat
         lbl_obs_titulo = QLabel("OBSERVAÇÕES")
         lbl_obs_titulo.setStyleSheet(f"""
             background:transparent; color:{tokens.TEXTO_SECUNDARIO};
-            font-size:{tokens.TAMANHO_XS}px; font-weight:800;
+            font-size:{tokens.TAMANHO_XS}px; font-weight:700;
         """)
         self.painel_lateral.corpo.addWidget(lbl_obs_titulo)
         self.painel_lateral.corpo.addWidget(self._construir_pagina_observacoes())
@@ -436,8 +438,8 @@ class FichaClienteDialog(WhatsAppMixin, ObservacoesMixin, HistoricoMixin, Extrat
             f" border-radius:{tokens.RADIUS_MD}px; }}"
         )
         layout = QVBoxLayout(self.aviso_cobranca)
-        layout.setContentsMargins(16, 12, 16, 12)
-        layout.setSpacing(6)
+        layout.setContentsMargins(16, 16, 16, 16)
+        layout.setSpacing(8)
 
         self.lbl_cobranca_titulo = QLabel()
         self.lbl_cobranca_titulo.setStyleSheet(f"""
@@ -473,8 +475,8 @@ class FichaClienteDialog(WhatsAppMixin, ObservacoesMixin, HistoricoMixin, Extrat
         botao.clicked.connect(callback)
         botao.setStyleSheet(f"""
             QPushButton {{
-                background:transparent; border:none; border-radius:6px;
-                color:{cor}; font-size:{tokens.TAMANHO_SM}px; font-weight:600;
+                background:transparent; border:none; border-radius:8px;
+                color:{cor}; font-size:{tokens.TAMANHO_SM}px; font-weight:700;
                 text-align:left; padding:0 8px;
             }}
             QPushButton:hover {{ background:{tokens.FUNDO}; }}
@@ -503,7 +505,7 @@ class FichaClienteDialog(WhatsAppMixin, ObservacoesMixin, HistoricoMixin, Extrat
         cliente selecionado em Clientes."""
 
         linha = QHBoxLayout()
-        linha.setSpacing(12)
+        linha.setSpacing(16)
 
         lbl_titulo = QLabel(titulo)
         lbl_titulo.setStyleSheet(f"""
@@ -538,8 +540,8 @@ class FichaClienteDialog(WhatsAppMixin, ObservacoesMixin, HistoricoMixin, Extrat
         """)
 
         layout = QHBoxLayout(rodape)
-        layout.setContentsMargins(24, 14, 24, 14)
-        layout.setSpacing(10)
+        layout.setContentsMargins(24, 16, 24, 16)
+        layout.setSpacing(8)
 
         bt_fechar = BotaoSecundario("Fechar")
         bt_fechar.setMinimumHeight(42)
@@ -566,7 +568,7 @@ class FichaClienteDialog(WhatsAppMixin, ObservacoesMixin, HistoricoMixin, Extrat
         self.badge_ativo.setStyleSheet(f"""
             background: {fundo}; color: {cor_texto};
             border-radius: {tokens.RADIUS_PILL}px; font-size: {tokens.TAMANHO_XS}px;
-            font-weight: 600; padding: 3px 10px;
+            font-weight: 700; padding: 3px 10px;
         """)
 
         partes = [f"Cód. {cliente['id']}" if cliente.get("id") else ""]
@@ -695,7 +697,7 @@ class FichaClienteDialog(WhatsAppMixin, ObservacoesMixin, HistoricoMixin, Extrat
             dados = response.json()
 
             if dados.get("aprovacao_pendente"):
-                QMessageBox.information(
+                informar(
                     self,
                     "Aguardando aprovação",
                     dados.get("mensagem")
@@ -713,7 +715,7 @@ class FichaClienteDialog(WhatsAppMixin, ObservacoesMixin, HistoricoMixin, Extrat
             except Exception:
                 erro = response.text
 
-            QMessageBox.critical(self, "Erro", str(erro))
+            QMessageBox.critical(self, "Erro", mensagem_de_erro(erro))
 
     def exportar_dados_lgpd_atual(self):
 
@@ -726,7 +728,7 @@ class FichaClienteDialog(WhatsAppMixin, ObservacoesMixin, HistoricoMixin, Extrat
                 erro = response.json()["detail"]
             except Exception:
                 erro = response.text
-            QMessageBox.critical(self, "Erro", str(erro))
+            QMessageBox.critical(self, "Erro", mensagem_de_erro(erro))
             return
 
         nome_arquivo = f"dados_lgpd_{self.cliente['nome'].replace(' ', '_')}.json"
@@ -747,7 +749,7 @@ class FichaClienteDialog(WhatsAppMixin, ObservacoesMixin, HistoricoMixin, Extrat
         with open(caminho, "w", encoding="utf-8") as arquivo:
             json.dump(response.json(), arquivo, ensure_ascii=False, indent=2)
 
-        QMessageBox.information(
+        informar(
             self,
             "Sucesso",
             "Dados do cliente exportados com sucesso.",
@@ -775,7 +777,7 @@ class FichaClienteDialog(WhatsAppMixin, ObservacoesMixin, HistoricoMixin, Extrat
         response = remover_dados_lgpd(self.cliente["id"])
 
         if response.status_code == 200:
-            QMessageBox.information(
+            informar(
                 self,
                 "Sucesso",
                 response.json().get("mensagem") or "Dados removidos com sucesso.",
@@ -786,7 +788,7 @@ class FichaClienteDialog(WhatsAppMixin, ObservacoesMixin, HistoricoMixin, Extrat
                 erro = response.json()["detail"]
             except Exception:
                 erro = response.text
-            QMessageBox.critical(self, "Erro", str(erro))
+            QMessageBox.critical(self, "Erro", mensagem_de_erro(erro))
 
     def carregar(self):
 
@@ -935,7 +937,7 @@ class FichaClienteDialog(WhatsAppMixin, ObservacoesMixin, HistoricoMixin, Extrat
         self.badge_pontuacao.setStyleSheet(f"""
             background: {fundo_pont}; color: {cor_texto_pont};
             border-radius: {tokens.RADIUS_PILL}px; font-size: {tokens.TAMANHO_XS}px;
-            font-weight: 600; padding: 3px 10px;
+            font-weight: 700; padding: 3px 10px;
         """)
         self.badge_pontuacao.setVisible(True)
 
@@ -1015,7 +1017,7 @@ class FichaClienteDialog(WhatsAppMixin, ObservacoesMixin, HistoricoMixin, Extrat
     def _ao_saldo_para_pagamento_sucesso(self, saldo):
 
         if saldo <= 0:
-            QMessageBox.information(
+            informar(
                 self,
                 "Fiado",
                 "Este cliente não tem saldo devedor.",

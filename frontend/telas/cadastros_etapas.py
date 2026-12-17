@@ -17,6 +17,7 @@ from utils.validacao import email_valido
 from widgets.fields.cpf_field import CpfCnpjField
 from widgets.fields.email_field import EmailField
 from widgets.fields.phone_field import PhoneField
+from utils.erros import mensagem_de_erro
 
 
 def _digitos(texto):
@@ -350,7 +351,7 @@ def nova_categoria_assistente(parent=None):
             erro = resposta.json()["detail"]
         except Exception:
             erro = resposta.text
-        QMessageBox.critical(assistente, "Erro", str(erro))
+        QMessageBox.critical(assistente, "Erro", mensagem_de_erro(erro))
         assistente.liberar()
 
     def concluir(a):
@@ -464,7 +465,7 @@ def _agrupar(opcoes, rotulo_extra, extra):
     lbl = QLabel(rotulo_extra)
     lbl.setStyleSheet(
         f"background:transparent; color:{tokens.TEXTO_SECUNDARIO};"
-        f"font-size:{tokens.TAMANHO_SM}px; font-weight:600;"
+        f"font-size:{tokens.TAMANHO_SM}px; font-weight:700;"
     )
     ll.addWidget(lbl)
     ll.addWidget(extra)

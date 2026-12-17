@@ -34,7 +34,7 @@ class _Menu(QFrame):
         self.setMinimumWidth(max(seletor.width(), 220))
         raiz = QVBoxLayout(self)
         raiz.setContentsMargins(8, 8, 8, 8)
-        raiz.setSpacing(6)
+        raiz.setSpacing(8)
 
         self._busca = None
         if seletor.count() >= _COM_BUSCA:
@@ -136,7 +136,7 @@ class Seletor(QComboBox):
         ativo = self._ativo()
         self._interno = True
         super().setStyleSheet(
-            f"QComboBox {{ padding:0 34px 0 14px; border-radius:18px; font-weight:600;"
+            f"QComboBox {{ padding:0 34px 0 14px; border-radius:18px; font-weight:700;"
             f" font-size:{tokens.TAMANHO_SM}px; background:{tokens.PRIMARIA_CLARA if ativo else tokens.CARD};"
             f" color:{tokens.PRIMARIA if ativo else tokens.TEXTO_SECUNDARIO};"
             f" border:1px solid {tokens.PRIMARIA if ativo else tokens.BORDA_FORTE}; }}"

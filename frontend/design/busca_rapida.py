@@ -73,7 +73,7 @@ class BuscaRapida(QDialog):
         """)
         externo.addWidget(corpo)
         layout = QVBoxLayout(corpo)
-        layout.setContentsMargins(14, 12, 14, 10)
+        layout.setContentsMargins(16, 16, 16, 8)
         layout.setSpacing(8)
 
         self.campo = QLineEdit()

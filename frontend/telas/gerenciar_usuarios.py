@@ -40,6 +40,8 @@ from design.widgets import (
     titulo_secao,
 )
 from widgets.fields.email_field import EmailField
+from widgets.toast import informar
+from utils.erros import mensagem_de_erro
 
 # o backend aceita qualquer senha não vazia; aqui pede o mínimo pra não
 # nascer acesso com senha "1" ou "123"
@@ -117,7 +119,7 @@ class _PainelSenha:
         bloco_senha.setStyleSheet("background:transparent;")
         layout = QVBoxLayout(bloco_senha)
         layout.setContentsMargins(0, 0, 0, 0)
-        layout.setSpacing(6)
+        layout.setSpacing(8)
         layout.addWidget(campo_rotulado(rotulo_senha, self.senha))
         layout.addLayout(linha_barras)
         layout.addWidget(self.lbl_forca)
@@ -126,7 +128,7 @@ class _PainelSenha:
         bloco_confirmar.setStyleSheet("background:transparent;")
         layout = QVBoxLayout(bloco_confirmar)
         layout.setContentsMargins(0, 0, 0, 0)
-        layout.setSpacing(6)
+        layout.setSpacing(8)
         layout.addWidget(campo_rotulado(rotulo_confirmar, self.confirmar))
         layout.addWidget(self.lbl_confere)
         layout.addStretch()
@@ -141,7 +143,7 @@ class _PainelSenha:
     def _pintar(lbl, cor):
         lbl.setStyleSheet(
             f"background:transparent; font-size:{tokens.TAMANHO_XS}px; "
-            f"color:{cor}; font-weight:600;"
+            f"color:{cor}; font-weight:700;"
         )
 
     def _atualizar(self):
@@ -221,8 +223,8 @@ def _celula_usuario(nome, email, ativo):
     w = QWidget()
     w.setAttribute(Qt.WA_TransparentForMouseEvents)
     h = QHBoxLayout(w)
-    h.setContentsMargins(10, 0, 8, 0)
-    h.setSpacing(10)
+    h.setContentsMargins(8, 0, 8, 0)
+    h.setSpacing(8)
     h.addWidget(Avatar(nome.replace("  (você)", "") or "?", 34))
     col = QVBoxLayout()
     col.setSpacing(0)
@@ -352,7 +354,7 @@ class NovoUsuarioDialog(DialogoPadrao):
             QMessageBox.critical(self, "Erro", str(_erro_resposta(response)))
 
     def _ao_criar_erro(self, erro):
-        QMessageBox.critical(self, "Erro", str(erro))
+        QMessageBox.critical(self, "Erro", mensagem_de_erro(erro))
 
     def _ao_criar_finalizado(self):
         self.bt_criar.setEnabled(True)
@@ -442,7 +444,7 @@ class GerenciarUsuariosDialog(DialogoPadrao):
 
         # ---- barra: busca + novo ----
         barra = QHBoxLayout()
-        barra.setSpacing(10)
+        barra.setSpacing(8)
 
         self.busca = CampoTexto("Buscar por nome ou e-mail...")
         self.busca.addAction(
@@ -466,7 +468,7 @@ class GerenciarUsuariosDialog(DialogoPadrao):
             chip.setFixedHeight(34)
             chip.setCursor(Qt.PointingHandCursor)
             chip.setStyleSheet(f"""
-                QPushButton {{ padding:0 16px; border-radius:17px; font-weight:600;
+                QPushButton {{ padding:0 16px; border-radius:17px; font-weight:700;
                     font-size:{tokens.TAMANHO_SM}px; color:{tokens.TEXTO_SECUNDARIO};
                     background:{tokens.CARD}; border:1px solid {tokens.BORDA}; }}
                 QPushButton:hover {{ background:{tokens.FUNDO}; }}
@@ -500,8 +502,8 @@ class GerenciarUsuariosDialog(DialogoPadrao):
         """)
         self.painel.setMinimumWidth(330)
         self.painel_layout = QVBoxLayout(self.painel)
-        self.painel_layout.setContentsMargins(20, 20, 20, 20)
-        self.painel_layout.setSpacing(12)
+        self.painel_layout.setContentsMargins(24, 24, 24, 24)
+        self.painel_layout.setSpacing(16)
         self._montar_painel()
 
         colunas = QHBoxLayout()
@@ -542,7 +544,7 @@ class GerenciarUsuariosDialog(DialogoPadrao):
     def _rotulo_painel(self, texto):
         lbl = QLabel(texto.upper())
         lbl.setStyleSheet(f"""
-            background:transparent; font-size:{tokens.TAMANHO_XS}px; font-weight:800;
+            background:transparent; font-size:{tokens.TAMANHO_XS}px; font-weight:700;
             color:{tokens.TEXTO_SECUNDARIO}; letter-spacing:0.5px;
         """)
         return lbl
@@ -570,11 +572,11 @@ class GerenciarUsuariosDialog(DialogoPadrao):
         self.painel_conteudo.setStyleSheet("background:transparent;")
         conteudo = QVBoxLayout(self.painel_conteudo)
         conteudo.setContentsMargins(0, 0, 0, 0)
-        conteudo.setSpacing(12)
+        conteudo.setSpacing(16)
 
         # identificação
         linha_id = QHBoxLayout()
-        linha_id.setSpacing(12)
+        linha_id.setSpacing(16)
         self.avatar_slot = QHBoxLayout()
         linha_id.addLayout(self.avatar_slot)
         col_nome = QVBoxLayout()
@@ -583,7 +585,7 @@ class GerenciarUsuariosDialog(DialogoPadrao):
         self.lbl_nome.setWordWrap(True)
         self.lbl_nome.setStyleSheet(f"""
             background:transparent; font-size:{tokens.TAMANHO_LG}px;
-            font-weight:800; color:{tokens.TEXTO};
+            font-weight:700; color:{tokens.TEXTO};
         """)
         self.lbl_email = QLabel()
         self.lbl_email.setStyleSheet(f"""
@@ -595,7 +597,7 @@ class GerenciarUsuariosDialog(DialogoPadrao):
         conteudo.addLayout(linha_id)
 
         self.linha_badges = QHBoxLayout()
-        self.linha_badges.setSpacing(6)
+        self.linha_badges.setSpacing(8)
         conteudo.addLayout(self.linha_badges)
 
         # perfil (troca na hora, sem caixinha extra)
@@ -916,7 +918,7 @@ class GerenciarUsuariosDialog(DialogoPadrao):
             self._mostrar_selecionado()
 
     def _ao_mutacao_erro(self, erro):
-        QMessageBox.critical(self, "Erro", str(erro))
+        QMessageBox.critical(self, "Erro", mensagem_de_erro(erro))
         self._mostrar_selecionado()
 
     def _ao_mutacao_finalizada(self):
@@ -1047,7 +1049,7 @@ class GerenciarUsuariosDialog(DialogoPadrao):
     def _ao_redefinir_senha_sucesso(self, response):
 
         if response.status_code == 200:
-            QMessageBox.information(
+            informar(
                 self, "Sucesso",
                 f"Senha de {self._redefinir_senha_usuario_nome} redefinida."
             )

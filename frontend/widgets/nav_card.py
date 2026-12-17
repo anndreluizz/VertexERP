@@ -69,7 +69,7 @@ class NavCard(QFrame):
         self._anim_sombra.valueChanged.connect(self._ao_animar_sombra)
 
         layout = QVBoxLayout(self)
-        layout.setContentsMargins(24, 20, 24, 20)
+        layout.setContentsMargins(24, 24, 24, 24)
         layout.setSpacing(0)
 
         topo = QHBoxLayout()

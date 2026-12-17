@@ -217,13 +217,13 @@ class CardMetrica(QFrame):
         )
 
         layout = QVBoxLayout(self)
-        layout.setContentsMargins(18, 14, 18, 14)
+        layout.setContentsMargins(16, 16, 16, 16)
         layout.setSpacing(2)
 
         lbl_titulo = QLabel(titulo)
         lbl_titulo.setStyleSheet(
             f"background:transparent; border:none; font-size:{tokens.TAMANHO_SM}px; "
-            f"font-weight:600; color:{tokens.TEXTO_SECUNDARIO};"
+            f"font-weight:700; color:{tokens.TEXTO_SECUNDARIO};"
         )
 
         self.lbl_valor = QLabel("R$ 0,00")
@@ -235,7 +235,7 @@ class CardMetrica(QFrame):
         self.lbl_variacao = QLabel("")
         self.lbl_variacao.setStyleSheet(
             f"background:transparent; border:none; font-size:{tokens.TAMANHO_XS}px; "
-            "font-weight:600;"
+            "font-weight:700;"
         )
 
         layout.addWidget(lbl_titulo)
@@ -409,7 +409,7 @@ class VisaoGeral(QWidget):
                     border-radius:17px;
                     padding:0 16px;
                     font-size:{tokens.TAMANHO_SM}px;
-                    font-weight:600;
+                    font-weight:700;
                 }}
                 QPushButton:hover {{ background:{tokens.FUNDO}; }}
                 QPushButton:checked {{
@@ -447,7 +447,7 @@ class VisaoGeral(QWidget):
         # ======================
 
         metricas_layout = QHBoxLayout()
-        metricas_layout.setSpacing(14)
+        metricas_layout.setSpacing(16)
 
         self.card_faturamento = CardMetrica("Faturamento")
         self.card_lucro = CardMetrica("Lucro líquido (estimado)")

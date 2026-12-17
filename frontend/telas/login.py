@@ -31,6 +31,7 @@ from services.worker import rodar_em_thread, em_paralelo
 from utils.acessibilidade import movimento_reduzido
 from telas.verificar_2fa import Verificar2FADialog
 from telas.principal import PrincipalWindow
+from widgets.toast import informar
 
 
 def _saudacao():
@@ -157,7 +158,7 @@ class LoginWindow(QWidget):
         lay = self._lay
 
         topo = QHBoxLayout()
-        topo.setContentsMargins(0, 26, 0, 0)
+        topo.setContentsMargins(0, 24, 0, 0)
         topo.addStretch()
         topo.addWidget(self._construir_bt_tema())
         lay.addLayout(topo)
@@ -166,7 +167,7 @@ class LoginWindow(QWidget):
         saudacao = QLabel(_saudacao().upper())
         saudacao.setStyleSheet(
             f"background:transparent;color:{tokens.PRIMARIA};font-size:{tokens.TAMANHO_XS}px;"
-            f"font-weight:800;letter-spacing:1.5px;"
+            f"font-weight:700;letter-spacing:1.5px;"
         )
         lay.addWidget(saudacao)
         lay.addSpacing(8)
@@ -174,7 +175,7 @@ class LoginWindow(QWidget):
         self._titulo = QLabel("Entrar no Vertex")
         self._titulo.setStyleSheet(
             f"background:transparent;color:{tokens.TEXTO};font-size:36px;"
-            f"font-weight:800;font-family:'{familia_titulo()}';"
+            f"font-weight:700;font-family:'{familia_titulo()}';"
         )
         lay.addWidget(self._titulo)
         lay.addSpacing(6)
@@ -204,7 +205,7 @@ class LoginWindow(QWidget):
         # uma linha so' pra avisos (erro de login, Caps Lock): nao pula o layout
         self._aviso = QLabel("")
         self._aviso.setFixedHeight(26)
-        self._aviso.setContentsMargins(0, 6, 0, 0)
+        self._aviso.setContentsMargins(0, 8, 0, 0)
         self._aviso.setStyleSheet(self._estilo_aviso(tokens.ERRO))
         lay.addWidget(self._aviso)
 
@@ -229,7 +230,7 @@ class LoginWindow(QWidget):
         lay.addSpacing(24)
 
         primeira = QHBoxLayout()
-        primeira.setSpacing(6)
+        primeira.setSpacing(8)
         primeira.addStretch()
         lbl = QLabel("Primeira vez aqui?")
         lbl.setStyleSheet(
@@ -244,8 +245,8 @@ class LoginWindow(QWidget):
         lay.addStretch(4)
 
         rodape = QHBoxLayout()
-        rodape.setContentsMargins(0, 0, 0, 22)
-        rodape.setSpacing(6)
+        rodape.setContentsMargins(0, 0, 0, 24)
+        rodape.setSpacing(8)
         endereco = api.URL.split("://", 1)[-1]
         servidor = QLabel(f"Servidor: {endereco}")
         servidor.setStyleSheet(
@@ -268,7 +269,7 @@ class LoginWindow(QWidget):
 
     def _estilo_aviso(self, cor):
         return (
-            f"background:transparent;color:{cor};font-size:{tokens.TAMANHO_SM}px;font-weight:600;"
+            f"background:transparent;color:{cor};font-size:{tokens.TAMANHO_SM}px;font-weight:700;"
         )
 
     def _construir_bt_tema(self):
@@ -380,7 +381,7 @@ class LoginWindow(QWidget):
 
     def esqueceu_senha(self):
 
-        QMessageBox.information(
+        informar(
             self,
             "Esqueceu a senha?",
             "Entre em contato com o suporte pra redefinir sua senha.",

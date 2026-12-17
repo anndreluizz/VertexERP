@@ -12,10 +12,13 @@ from services.produto_service import listar_produtos
 from services.loja_service import listar_lojas
 from services.estoque_service import listar_transferencias, transferir_estoque
 from services.worker import rodar_em_thread, em_paralelo
+from utils.formatacao import formatar_quando
 from widgets.dialogs.pesquisa_window import PesquisaWindow
 from design.seletor import Seletor
 from telas.estoque_comum import estilo_combo, montar_pagina_movimento
 from design import tokens
+from widgets.toast import informar
+from utils.erros import mensagem_de_erro
 
 
 def _buscar_dados_transferencia():
@@ -154,7 +157,7 @@ class TransferenciaEstoque(QWidget):
         self.tabela.setRowCount(len(transferencias))
 
         for linha, t in enumerate(transferencias):
-            data = datetime.fromisoformat(t["data"]).strftime("%d/%m/%Y %H:%M")
+            data = formatar_quando(datetime.fromisoformat(t["data"]))
 
             self.tabela.setItem(linha, 0, QTableWidgetItem(data))
             self.tabela.setItem(
@@ -226,7 +229,7 @@ class TransferenciaEstoque(QWidget):
 
     def _ao_registrar_sucesso(self, response):
         if response.status_code == 201:
-            QMessageBox.information(
+            informar(
                 self, "Sucesso", "Transferência registrada com sucesso."
             )
             self._limpar()
@@ -235,7 +238,7 @@ class TransferenciaEstoque(QWidget):
             self._exibir_erro(response)
 
     def _ao_registrar_erro(self, erro):
-        QMessageBox.critical(self, "Erro", str(erro))
+        QMessageBox.critical(self, "Erro", mensagem_de_erro(erro))
 
     def _ao_registrar_finalizado(self):
         if not self._carregando:

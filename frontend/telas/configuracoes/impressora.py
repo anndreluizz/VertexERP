@@ -19,6 +19,7 @@ from design import tokens
 from design.widgets import (
     BotaoSecundario, BotaoSucesso,
 )
+from widgets.toast import informar
 
 
 class ImpressoraMixin:
@@ -29,7 +30,7 @@ class ImpressoraMixin:
         pagina = QWidget()
         layout = QVBoxLayout(pagina)
         layout.setContentsMargins(0, 0, 0, 0)
-        layout.setSpacing(14)
+        layout.setSpacing(16)
 
         lbl_secao = self._titulo_bloco("IMPRESSORA TÉRMICA (CUPOM)")
         layout.addWidget(lbl_secao)
@@ -123,7 +124,7 @@ class ImpressoraMixin:
         caixa_usb = QWidget()
         h_usb = QHBoxLayout(caixa_usb)
         h_usb.setContentsMargins(0, 0, 0, 0)
-        h_usb.setSpacing(6)
+        h_usb.setSpacing(8)
         self.impressora_usb.setFixedWidth(252)
         h_usb.addWidget(self.impressora_usb)
         h_usb.addWidget(bt_atualizar_usb)
@@ -158,7 +159,7 @@ class ImpressoraMixin:
         self._linha(layout, "Vias", "Na venda e no recibo de pagamento", self.impressora_vias)
 
         linha_botoes = QHBoxLayout()
-        linha_botoes.setSpacing(10)
+        linha_botoes.setSpacing(8)
 
         bt_testar_impressora = BotaoSecundario("Imprimir teste", icone_nome="printer")
         bt_testar_impressora.setMinimumHeight(42)
@@ -186,7 +187,7 @@ class ImpressoraMixin:
         pagina = QWidget()
         layout = QVBoxLayout(pagina)
         layout.setContentsMargins(0, 0, 0, 0)
-        layout.setSpacing(14)
+        layout.setSpacing(16)
 
         lbl_secao = self._titulo_bloco("LEITOR DE CÓDIGO DE BARRAS")
         layout.addWidget(lbl_secao)
@@ -377,7 +378,7 @@ class ImpressoraMixin:
 
         preferencias_service.salvar_impressora_termica(config)
 
-        QMessageBox.information(
+        informar(
             self, "Salvo", "Configuração da impressora térmica salva."
         )
 
@@ -388,7 +389,7 @@ class ImpressoraMixin:
         ok, erro = impressora_termica_service.imprimir_teste(config)
 
         if ok:
-            QMessageBox.information(
+            informar(
                 self, "Sucesso",
                 "Comando de teste enviado -- confira se saiu no papel.",
             )

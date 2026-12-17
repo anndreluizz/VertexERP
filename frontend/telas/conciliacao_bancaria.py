@@ -30,6 +30,8 @@ from design.seletor import Seletor
 from design import tokens
 from design.widgets import BotaoPrimario, BotaoSecundario
 from utils.formatacao import formatar_moeda
+from widgets.toast import informar
+from utils.erros import mensagem_de_erro
 
 _FILTROS_STATUS = [
     ("Pendentes", "PENDENTE"),
@@ -56,13 +58,13 @@ class ConciliacaoBancaria(QWidget):
         self.setStyleSheet(f"background:{tokens.FUNDO};")
 
         layout = QVBoxLayout(self)
-        layout.setContentsMargins(28, 24, 28, 24)
+        layout.setContentsMargins(32, 24, 32, 24)
         layout.setSpacing(16)
 
         titulo = QLabel("Conciliação Bancária")
         titulo.setStyleSheet(
             f"background:transparent; font-size:{tokens.TAMANHO_XL}px; "
-            f"font-weight:800; color:{tokens.TEXTO};"
+            f"font-weight:700; color:{tokens.TEXTO};"
         )
         layout.addWidget(titulo)
 
@@ -81,7 +83,7 @@ class ConciliacaoBancaria(QWidget):
         # BARRA SUPERIOR: importar + filtro
         # ==========================================
         barra = QHBoxLayout()
-        barra.setSpacing(12)
+        barra.setSpacing(16)
 
         self.bt_importar = BotaoPrimario("Importar Extrato (OFX)")
         self.bt_importar.clicked.connect(self.importar)
@@ -252,7 +254,7 @@ class ConciliacaoBancaria(QWidget):
         preview = response.json()
 
         if preview["total_novas"] == 0:
-            QMessageBox.information(
+            informar(
                 self, "Nada a importar",
                 "Todas as transações desse arquivo já foram importadas.",
             )
@@ -280,7 +282,7 @@ class ConciliacaoBancaria(QWidget):
     def _ao_importar_sucesso(self, response):
         if response.status_code == 200:
             total = response.json()["total_importadas"]
-            QMessageBox.information(
+            informar(
                 self, "Sucesso",
                 f"{total} transações importadas.",
             )
@@ -289,7 +291,7 @@ class ConciliacaoBancaria(QWidget):
             self._exibir_erro(response)
 
     def _ao_importar_erro(self, erro):
-        QMessageBox.critical(self, "Erro", str(erro))
+        QMessageBox.critical(self, "Erro", mensagem_de_erro(erro))
 
     def _ao_importar_finalizado(self):
         if not self._carregando:
@@ -362,4 +364,4 @@ class ConciliacaoBancaria(QWidget):
             erro = response.json().get("detail") or str(response.json())
         except Exception:
             erro = response.text
-        QMessageBox.critical(self, "Erro", str(erro))
+        QMessageBox.critical(self, "Erro", mensagem_de_erro(erro))

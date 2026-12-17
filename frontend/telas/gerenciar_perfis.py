@@ -25,6 +25,7 @@ from services.perfil_service import (
 from services.worker import rodar_em_thread
 
 from design import tokens
+from utils.erros import mensagem_de_erro
 from design.widgets import (
     BotaoPerigo, BotaoSecundario, BotaoSucesso, CampoTexto, DialogoPadrao,
     campo_rotulado, tabela_lista, titulo_secao,
@@ -86,7 +87,7 @@ class GerenciarPerfisDialog(DialogoPadrao):
 
         # ---- coluna da esquerda: perfis ----
         col_lista = QVBoxLayout()
-        col_lista.setSpacing(10)
+        col_lista.setSpacing(8)
 
         self.bt_novo = BotaoSecundario("Novo perfil", icone_nome="plus")
         self.bt_novo.setAutoDefault(False)
@@ -103,7 +104,7 @@ class GerenciarPerfisDialog(DialogoPadrao):
 
         # ---- coluna da direita: perfil em edição ----
         col_form = QVBoxLayout()
-        col_form.setSpacing(12)
+        col_form.setSpacing(16)
 
         self.lbl_modo = titulo_secao("Novo perfil")
         col_form.addWidget(self.lbl_modo)
@@ -113,11 +114,11 @@ class GerenciarPerfisDialog(DialogoPadrao):
         col_form.addWidget(campo_rotulado("Nome do perfil", self.nome))
 
         linha_perm = QHBoxLayout()
-        linha_perm.setSpacing(6)
+        linha_perm.setSpacing(8)
         self.lbl_contador = QLabel("Permissões")
         self.lbl_contador.setStyleSheet(f"""
             background:transparent; font-size:{tokens.TAMANHO_SM}px;
-            font-weight:600; color:{tokens.TEXTO_SECUNDARIO};
+            font-weight:700; color:{tokens.TEXTO_SECUNDARIO};
         """)
         bt_todas = QPushButton("Marcar todas")
         bt_nenhuma = QPushButton("Limpar")
@@ -363,11 +364,11 @@ class GerenciarPerfisDialog(DialogoPadrao):
         )
 
     def _ao_mutacao_erro(self, erro):
-        QMessageBox.critical(self, "Erro", str(erro))
+        QMessageBox.critical(self, "Erro", mensagem_de_erro(erro))
 
     def _exibir_erro(self, response):
         try:
             erro = response.json().get("detail") or str(response.json())
         except Exception:
             erro = response.text
-        QMessageBox.critical(self, "Erro", str(erro))
+        QMessageBox.critical(self, "Erro", mensagem_de_erro(erro))

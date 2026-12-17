@@ -53,7 +53,7 @@ class ItemMenuConfig(QPushButton):
                 QPushButton {{
                     background:transparent; text-align:left; padding-left:12px;
                     border:none; border-radius:{tokens.RADIUS_SM}px;
-                    color:{tokens.TEXTO}; font-size:{tokens.TAMANHO_MD}px; font-weight:600;
+                    color:{tokens.TEXTO}; font-size:{tokens.TAMANHO_MD}px; font-weight:700;
                 }}
                 QPushButton:hover {{ background:{tokens.CARD}; }}
                 QPushButton:checked {{ background:{tokens.PRIMARIA}; color:{tokens.TEXTO_CLARO}; }}

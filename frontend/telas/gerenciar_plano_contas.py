@@ -23,6 +23,7 @@ from services import api
 
 from design import tokens
 from design.icons import icone
+from utils.erros import mensagem_de_erro
 from design.widgets import (
     BotaoPerigo, BotaoPrimario, BotaoSecundario, BotaoSucesso, CampoTexto,
     DialogoPadrao, campo_rotulado, estilo_lista, pedir_texto,
@@ -54,7 +55,7 @@ class NovaContaRaizDialog(DialogoPadrao):
         bloco_tipo.setStyleSheet("background:transparent;")
         linha_tipo = QHBoxLayout(bloco_tipo)
         linha_tipo.setContentsMargins(0, 0, 0, 0)
-        linha_tipo.setSpacing(10)
+        linha_tipo.setSpacing(8)
         self.botoes_tipo = {}
         for valor, rotulo, icone_nome in (
             ("DESPESA", "Despesa", "arrow-down"), ("RECEITA", "Receita", "arrow-up"),
@@ -131,7 +132,7 @@ class GerenciarPlanoContasDialog(DialogoPadrao):
 
         # ---- barra de criação (em cima da árvore) ----
         barra = QHBoxLayout()
-        barra.setSpacing(10)
+        barra.setSpacing(8)
 
         self.bt_nova_raiz = BotaoSucesso("Nova conta raiz", icone_nome="plus")
         self.bt_nova_raiz.setAutoDefault(False)
@@ -420,7 +421,7 @@ class GerenciarPlanoContasDialog(DialogoPadrao):
                 erro = response.json().get("detail") or str(response.json())
             except Exception:
                 erro = response.text
-            QMessageBox.critical(self, "Erro", str(erro))
+            QMessageBox.critical(self, "Erro", mensagem_de_erro(erro))
 
     def _ao_mutacao_erro(self, erro):
-        QMessageBox.critical(self, "Erro", str(erro))
+        QMessageBox.critical(self, "Erro", mensagem_de_erro(erro))

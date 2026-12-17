@@ -30,7 +30,7 @@ class Banner(QFrame):
         """)
 
         layout = QHBoxLayout(self)
-        layout.setContentsMargins(20, 10, 20, 10)
+        layout.setContentsMargins(24, 8, 24, 8)
 
         col_texto = QVBoxLayout()
         col_texto.setSpacing(0)

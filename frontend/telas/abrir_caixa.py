@@ -107,7 +107,7 @@ class AbrirCaixaWindow(DialogoPadrao):
         self.valor.setMinimumHeight(72)
         self.valor.setStyleSheet(f"""
             QLineEdit {{
-                font-size:36px; font-weight:800; color:{tokens.TEXTO};
+                font-size:36px; font-weight:700; color:{tokens.TEXTO};
                 border:2px solid {tokens.BORDA_CAMPO}; border-radius:{tokens.RADIUS_MD}px;
                 padding:0 20px; background:{tokens.CARD};
             }}
@@ -116,7 +116,7 @@ class AbrirCaixaWindow(DialogoPadrao):
         self.valor.textChanged.connect(self._pintar_chips)
 
         esquerda = QVBoxLayout()
-        esquerda.setSpacing(10)
+        esquerda.setSpacing(8)
         esquerda.addWidget(campo_rotulado("Valor inicial (troco)", self.valor))
         esquerda.addLayout(self._linha_valores())
 
@@ -128,7 +128,7 @@ class AbrirCaixaWindow(DialogoPadrao):
         esquerda.addStretch()
 
         corpo = QHBoxLayout()
-        corpo.setSpacing(28)
+        corpo.setSpacing(32)
         corpo.addLayout(esquerda, 1)
 
         # ======================
@@ -144,7 +144,7 @@ class AbrirCaixaWindow(DialogoPadrao):
                 f"border-radius:{tokens.RADIUS_LG}px; }}"
             )
             layout_painel = QVBoxLayout(painel)
-            layout_painel.setContentsMargins(18, 16, 18, 16)
+            layout_painel.setContentsMargins(16, 16, 16, 16)
             layout_painel.setSpacing(8)
             layout_painel.addWidget(titulo_secao("Últimas sessões"))
 
@@ -201,7 +201,7 @@ class AbrirCaixaWindow(DialogoPadrao):
                     border-radius:{tokens.RADIUS_SM + 2}px;
                     background:{tokens.SUCESSO_CLARO if sel else tokens.CARD};
                     color:{tokens.SECUNDARIA_HOVER if sel else tokens.TEXTO};
-                    font-weight:600; font-size:{tokens.TAMANHO_SM}px;
+                    font-weight:700; font-size:{tokens.TAMANHO_SM}px;
                 }}
                 QPushButton:hover {{ border-color:{tokens.SUCESSO}; }}
             """)
@@ -218,8 +218,8 @@ class AbrirCaixaWindow(DialogoPadrao):
         """)
 
         layout = QHBoxLayout(cartao)
-        layout.setContentsMargins(16, 12, 12, 12)
-        layout.setSpacing(12)
+        layout.setContentsMargins(16, 16, 16, 16)
+        layout.setSpacing(16)
 
         icone = QLabel()
         icone.setFixedSize(40, 40)
@@ -344,8 +344,8 @@ class AbrirCaixaWindow(DialogoPadrao):
         """)
 
         layout = QHBoxLayout(cartao)
-        layout.setContentsMargins(12, 10, 12, 10)
-        layout.setSpacing(10)
+        layout.setContentsMargins(16, 8, 16, 8)
+        layout.setSpacing(8)
         layout.addWidget(Avatar(nome, 34), 0, Qt.AlignTop)
 
         coluna = QVBoxLayout()

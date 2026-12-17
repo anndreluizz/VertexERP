@@ -31,8 +31,8 @@ class HistoricoEnviosDialog(QDialog):
         self.setStyleSheet(f"background:{tokens.FUNDO};")
 
         layout = QVBoxLayout(self)
-        layout.setContentsMargins(20, 20, 20, 20)
-        layout.setSpacing(12)
+        layout.setContentsMargins(24, 24, 24, 24)
+        layout.setSpacing(16)
 
         titulo = QLabel(f"Histórico de Envios — Venda #{venda_id}")
         titulo.setStyleSheet(f"""

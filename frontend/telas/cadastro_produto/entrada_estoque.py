@@ -30,7 +30,7 @@ class EntradaEstoqueDialog(DialogoPadrao):
         ) if c}
 
         linha = QHBoxLayout()
-        linha.setSpacing(14)
+        linha.setSpacing(16)
         foto = self._foto()
         if foto is not None:
             linha.addWidget(foto, 0, Qt.AlignTop)

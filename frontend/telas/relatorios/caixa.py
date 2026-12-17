@@ -90,7 +90,7 @@ class CaixaMixin:
         # (ver CaixaService.entradas no backend)
         # linha 1: entrou - saiu = sobrou; linha 2: de onde veio o que entrou
         cards_saldo = QHBoxLayout()
-        cards_saldo.setSpacing(14)
+        cards_saldo.setSpacing(16)
         self.card_entrou_total = CardKPI("Total que entrou", "dollar-sign", tokens.PRIMARIA, destaque=True)
         self.card_contas_pagas = CardKPI("Contas pagas", "file-text", tokens.ERRO)
         self.card_sangrias = CardKPI("Sangrias", "arrow-down", tokens.ERRO)
@@ -102,7 +102,7 @@ class CaixaMixin:
         layout.addLayout(cards_saldo)
 
         cards_entradas = QHBoxLayout()
-        cards_entradas.setSpacing(14)
+        cards_entradas.setSpacing(16)
         self.card_entrou_dinheiro = CardKPI("Dinheiro", "wallet", tokens.SECUNDARIA_HOVER)
         self.card_entrou_pix = CardKPI("PIX", "trending-up", tokens.PRIMARIA)
         self.card_entrou_cartao = CardKPI("Cartão", "credit-card", tokens.PRIMARIA)
@@ -134,7 +134,7 @@ class CaixaMixin:
         layout.addWidget(dica)
 
         cards_caixa = QHBoxLayout()
-        cards_caixa.setSpacing(14)
+        cards_caixa.setSpacing(16)
         self.card_caixas_total = CardKPI("Caixas no histórico", "wallet", tokens.PRIMARIA)
         self.card_caixas_diferenca = CardKPI("Fechados com diferença", "alert-triangle", tokens.ALERTA)
         self.card_diferenca_total = CardKPI("Diferença acumulada", "dollar-sign", tokens.ERRO)

@@ -35,6 +35,8 @@ from services.categoria_service import listar_categorias
 from services.compra_service import importar_nfe_confirmar
 from services.worker import rodar_em_thread
 from utils.formatacao import formatar_moeda
+from widgets.toast import informar
+from utils.erros import mensagem_de_erro
 
 # (valor, rótulo, ícone) -- mesmas cores das outras telas de pagamento
 _FORMAS_PAGAMENTO = [
@@ -150,7 +152,7 @@ class ImportarNFeDialog(DialogoPadrao):
 
         area = QVBoxLayout(self.area_soltar)
         area.setContentsMargins(40, 40, 40, 40)
-        area.setSpacing(12)
+        area.setSpacing(16)
         area.addStretch()
 
         icone_xml = QLabel()
@@ -163,7 +165,7 @@ class ImportarNFeDialog(DialogoPadrao):
         titulo.setAlignment(Qt.AlignCenter)
         titulo.setStyleSheet(f"""
             background:transparent; font-size:{tokens.TAMANHO_XL}px;
-            font-weight:800; color:{tokens.TEXTO};
+            font-weight:700; color:{tokens.TEXTO};
         """)
         area.addWidget(titulo)
 
@@ -243,8 +245,8 @@ class ImportarNFeDialog(DialogoPadrao):
             }}
         """)
         linha = QHBoxLayout(cartao)
-        linha.setContentsMargins(16, 12, 16, 12)
-        linha.setSpacing(14)
+        linha.setContentsMargins(16, 16, 16, 16)
+        linha.setSpacing(16)
 
         icone_forn = QLabel()
         icone_forn.setFixedSize(44, 44)
@@ -303,7 +305,7 @@ class ImportarNFeDialog(DialogoPadrao):
     def _criar_kpis(self):
 
         linha_kpi = QHBoxLayout()
-        linha_kpi.setSpacing(10)
+        linha_kpi.setSpacing(8)
         self.kpi = {}
         for chave, titulo in (
             ("itens", "Itens na nota"), ("novos", "Produtos novos"),
@@ -318,16 +320,16 @@ class ImportarNFeDialog(DialogoPadrao):
                 }}
             """)
             kl = QVBoxLayout(bloco)
-            kl.setContentsMargins(14, 8, 14, 8)
+            kl.setContentsMargins(16, 8, 16, 8)
             kl.setSpacing(2)
             lbl_t = QLabel(titulo.upper())
             lbl_t.setStyleSheet(f"""
-                background:transparent; font-size:{tokens.TAMANHO_XS}px; font-weight:800;
+                background:transparent; font-size:{tokens.TAMANHO_XS}px; font-weight:700;
                 color:{tokens.TEXTO_SECUNDARIO}; letter-spacing:0.5px;
             """)
             lbl_v = QLabel("0")
             lbl_v.setStyleSheet(f"""
-                background:transparent; font-size:{tokens.TAMANHO_LG}px; font-weight:800;
+                background:transparent; font-size:{tokens.TAMANHO_LG}px; font-weight:700;
                 color:{tokens.PRIMARIA if chave == 'total' else tokens.TEXTO};
             """)
             kl.addWidget(lbl_t)
@@ -408,7 +410,7 @@ class ImportarNFeDialog(DialogoPadrao):
         pagina = QWidget()
         layout = QVBoxLayout(pagina)
         layout.setContentsMargins(0, 0, 0, 0)
-        layout.setSpacing(12)
+        layout.setSpacing(16)
 
         layout.addWidget(self._criar_cartao_fornecedor())
         layout.addLayout(self._criar_kpis())
@@ -526,7 +528,7 @@ class ImportarNFeDialog(DialogoPadrao):
                 erro = response.json().get("detail") or str(response.json())
             except Exception:
                 erro = response.text
-            QMessageBox.critical(self, "Erro ao ler NF-e", str(erro))
+            QMessageBox.critical(self, "Erro ao ler NF-e", mensagem_de_erro(erro))
             self.lbl_arquivo.setText(_TEXTO_AREA_SOLTAR)
             return
 
@@ -571,7 +573,7 @@ class ImportarNFeDialog(DialogoPadrao):
         modelo.deleteLater()
 
     def _ao_preview_erro(self, erro):
-        QMessageBox.critical(self, "Erro ao ler NF-e", str(erro))
+        QMessageBox.critical(self, "Erro ao ler NF-e", mensagem_de_erro(erro))
         self.lbl_arquivo.setText(_TEXTO_AREA_SOLTAR)
 
     def _ao_preview_finalizado(self):
@@ -863,7 +865,7 @@ class ImportarNFeDialog(DialogoPadrao):
 
         if response.status_code == 200:
             compra = response.json()
-            QMessageBox.information(
+            informar(
                 self, "Importação concluída",
                 f"Compra #{compra['id']} registrada com sucesso -- "
                 f"produtos e estoque atualizados."
@@ -874,10 +876,10 @@ class ImportarNFeDialog(DialogoPadrao):
                 erro = response.json().get("detail") or str(response.json())
             except Exception:
                 erro = response.text
-            QMessageBox.critical(self, "Erro ao confirmar", str(erro))
+            QMessageBox.critical(self, "Erro ao confirmar", mensagem_de_erro(erro))
 
     def _ao_confirmar_erro(self, erro):
-        QMessageBox.critical(self, "Erro ao confirmar", str(erro))
+        QMessageBox.critical(self, "Erro ao confirmar", mensagem_de_erro(erro))
 
     def _ao_confirmar_finalizado(self):
         self.bt_confirmar.setEnabled(True)

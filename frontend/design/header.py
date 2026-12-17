@@ -160,7 +160,7 @@ class _CartaoAprovacao(QFrame):
         """)
 
         layout = QVBoxLayout(self)
-        layout.setContentsMargins(12, 10, 12, 10)
+        layout.setContentsMargins(16, 8, 16, 8)
         layout.setSpacing(8)
 
         lbl_data = QLabel(
@@ -176,12 +176,12 @@ class _CartaoAprovacao(QFrame):
         lbl_desc.setWordWrap(True)
         lbl_desc.setStyleSheet(f"""
             background:transparent; color:{tokens.TEXTO};
-            font-size:{tokens.TAMANHO_BASE}px; font-weight:600;
+            font-size:{tokens.TAMANHO_BASE}px; font-weight:700;
         """)
         layout.addWidget(lbl_desc)
 
         botoes = QHBoxLayout()
-        botoes.setSpacing(6)
+        botoes.setSpacing(8)
 
         self.bt_rejeitar = BotaoPerigo("Rejeitar")
         self.bt_rejeitar.setMinimumHeight(30)
@@ -303,8 +303,8 @@ class _CartaoNotificacao(_BlocoClicavel):
         self._aplicar_estilo()
 
         layout = QHBoxLayout(self)
-        layout.setContentsMargins(10, 10, 10, 10)
-        layout.setSpacing(12)
+        layout.setContentsMargins(8, 8, 8, 8)
+        layout.setSpacing(16)
 
         nome_icone, tom = _categoria(notificacao["titulo"])
         fundo_tom, cor_tom = _cores_do_tom(tom)
@@ -342,7 +342,7 @@ class _CartaoNotificacao(_BlocoClicavel):
 
         self.ponto = QLabel()
         self.ponto.setFixedSize(10, 10)
-        self.ponto.setStyleSheet(f"background:{tokens.PRIMARIA}; border:none; border-radius:5px;")
+        self.ponto.setStyleSheet(f"background:{tokens.PRIMARIA}; border:none; border-radius:8px;")
         layout.addWidget(self.ponto, 0, Qt.AlignTop)
 
         self._pintar_titulo()
@@ -412,8 +412,8 @@ class _AlertaNotificacao(QFrame):
         fundo_tom, cor_tom = _cores_do_tom(tom)
 
         layout = QHBoxLayout(self)
-        layout.setContentsMargins(14, 12, 12, 12)
-        layout.setSpacing(12)
+        layout.setContentsMargins(16, 16, 16, 16)
+        layout.setSpacing(16)
 
         bola = QLabel()
         bola.setFixedSize(40, 40)
@@ -483,8 +483,8 @@ class _Central(_Popover):
         self.notificacoes = notificacoes   # None = falhou ao carregar
         self.pendentes = pendentes         # None = falhou; [] sem admin
         self.aba = "todas"
-        self.layout_corpo.setContentsMargins(14, 14, 14, 10)
-        self.layout_corpo.setSpacing(10)
+        self.layout_corpo.setContentsMargins(16, 16, 16, 8)
+        self.layout_corpo.setSpacing(8)
         self._montar()
 
     def _montar(self):
@@ -519,7 +519,7 @@ class _Central(_Popover):
             bt.setCursor(Qt.PointingHandCursor)
             bt.setStyleSheet(f"""
                 QPushButton {{ background:transparent; border:none; color:{tokens.PRIMARIA};
-                               font-size:{tokens.TAMANHO_SM}px; font-weight:600; }}
+                               font-size:{tokens.TAMANHO_SM}px; font-weight:700; }}
                 QPushButton:hover {{ text-decoration:underline; }}
             """)
             bt.clicked.connect(self._header._marcar_todas_notificacoes_lidas)
@@ -623,8 +623,8 @@ class _Central(_Popover):
         w = QWidget()
         w.setStyleSheet("background:transparent;")
         v = QVBoxLayout(w)
-        v.setContentsMargins(0, 28, 0, 28)
-        v.setSpacing(6)
+        v.setContentsMargins(0, 32, 0, 32)
+        v.setSpacing(8)
         bola = QLabel()
         bola.setFixedSize(52, 52)
         bola.setAlignment(Qt.AlignCenter)
@@ -730,7 +730,7 @@ class Header(QFrame):
             background: {tokens.ERRO_CLARO};
             color: {tokens.ERRO};
             font-size: {tokens.TAMANHO_SM}px;
-            font-weight: 600;
+            font-weight: 700;
             padding: 4px 10px;
             border-radius: {tokens.RADIUS_SM}px;
         """)
@@ -752,8 +752,8 @@ class Header(QFrame):
         """)
 
         busca_layout = QHBoxLayout(busca_container)
-        busca_layout.setContentsMargins(10, 0, 10, 0)
-        busca_layout.setSpacing(6)
+        busca_layout.setContentsMargins(8, 0, 8, 0)
+        busca_layout.setSpacing(8)
 
         lbl_lupa = QLabel()
         lbl_lupa.setPixmap(
@@ -895,7 +895,7 @@ class Header(QFrame):
         """)
 
         perfil_layout = QHBoxLayout(self.bt_perfil)
-        perfil_layout.setContentsMargins(8, 0, 12, 0)
+        perfil_layout.setContentsMargins(8, 0, 16, 0)
         perfil_layout.setSpacing(8)
 
         avatar = Avatar(nome_usuario, tamanho=34)
@@ -907,7 +907,7 @@ class Header(QFrame):
         lbl_nome = QLabel(nome_usuario)
         lbl_nome.setStyleSheet(f"""
             background:transparent; color:{tokens.TEXTO};
-            font-size:{tokens.TAMANHO_SM}px; font-weight:600;
+            font-size:{tokens.TAMANHO_SM}px; font-weight:700;
         """)
 
         lbl_cargo = QLabel(cargo)

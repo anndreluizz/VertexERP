@@ -145,11 +145,11 @@ class PainelSecao(QFrame):
         """)
 
         self.layout_externo = QVBoxLayout(self)
-        self.layout_externo.setContentsMargins(20, 18, 20, 18)
-        self.layout_externo.setSpacing(12)
+        self.layout_externo.setContentsMargins(24, 16, 24, 16)
+        self.layout_externo.setSpacing(16)
 
         cabecalho = QHBoxLayout()
-        cabecalho.setSpacing(10)
+        cabecalho.setSpacing(8)
 
         nome_icone = _ICONE_POR_EMOJI.get(icone, icone if icone.isascii() else "bar-chart-2")
         lbl_icone = QLabel()
@@ -174,7 +174,7 @@ class PainelSecao(QFrame):
         self.layout_externo.addLayout(cabecalho)
 
         self.corpo = QVBoxLayout()
-        self.corpo.setSpacing(14)
+        self.corpo.setSpacing(16)
 
         self.layout_externo.addLayout(self.corpo)
 

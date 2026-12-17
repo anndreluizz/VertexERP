@@ -47,6 +47,9 @@ from services.worker import rodar_em_thread, em_paralelo
 from utils.formatacao import formatar_moeda
 from utils.periodo import rotulo_mes
 from widgets.estado_async import PainelErro, cartoes_esqueleto
+from widgets.toast import informar
+from widgets.estado_vazio import EstadoVazio
+from utils.erros import mensagem_de_erro
 
 
 # rótulo exibido -> chave interna do filtro
@@ -258,8 +261,8 @@ class ClienteLinha(QFrame):
         self.setAccessibleName(cliente.get("nome") or "Cliente")
 
         layout = QHBoxLayout(self)
-        layout.setContentsMargins(16, 11, 16, 11)
-        layout.setSpacing(14)
+        layout.setContentsMargins(16, 8, 16, 8)
+        layout.setSpacing(16)
 
         layout.addWidget(Avatar(cliente.get("nome", ""), tamanho=36))
 
@@ -391,7 +394,7 @@ class PainelCliente(Card):
 
         externo = QVBoxLayout(self)
         externo.setContentsMargins(0, 0, 0, 16)
-        externo.setSpacing(12)
+        externo.setSpacing(16)
 
         # o resumo rola sozinho e os botões ficam fixos embaixo -- sem
         # isso a altura mínima do painel (todo o conteúdo empilhado)
@@ -404,13 +407,13 @@ class PainelCliente(Card):
         conteudo = QWidget()
         conteudo.setStyleSheet("background:transparent;")
         self._layout = QVBoxLayout(conteudo)
-        self._layout.setContentsMargins(20, 20, 20, 4)
+        self._layout.setContentsMargins(24, 24, 24, 4)
         self._layout.setSpacing(16)
         rolagem.setWidget(conteudo)
         externo.addWidget(rolagem, stretch=1)
 
         self._acoes = QVBoxLayout()
-        self._acoes.setContentsMargins(20, 0, 20, 0)
+        self._acoes.setContentsMargins(24, 0, 24, 0)
         self._acoes.setSpacing(8)
         externo.addLayout(self._acoes)
 
@@ -441,7 +444,7 @@ class PainelCliente(Card):
         texto_status, variante = _status_cliente(cliente, agr, prazo_dias)
 
         topo = QHBoxLayout()
-        topo.setSpacing(14)
+        topo.setSpacing(16)
         topo.addWidget(Avatar(cliente.get("nome", ""), tamanho=56))
         col = QVBoxLayout()
         col.setSpacing(2)
@@ -460,7 +463,7 @@ class PainelCliente(Card):
 
         # ---- 3 quadros: deve / limite / paga em media
         quadros = QHBoxLayout()
-        quadros.setSpacing(10)
+        quadros.setSpacing(8)
         limite = float(cliente.get("limite_credito") or 0)
         dias_pag = agr.get("dias_desde_ultimo_pagamento")
         for rotulo, valor, cor in (
@@ -472,7 +475,7 @@ class PainelCliente(Card):
             q.setSizePolicy(QSizePolicy.Ignored, QSizePolicy.Preferred)
             q.setStyleSheet(f"QFrame {{ background:{tokens.FUNDO}; border-radius:{tokens.RADIUS_MD}px; }}")
             ql = QVBoxLayout(q)
-            ql.setContentsMargins(12, 10, 12, 10)
+            ql.setContentsMargins(16, 8, 16, 8)
             ql.setSpacing(2)
             ql.addWidget(_rotulo(rotulo, tokens.TAMANHO_SM, tokens.TEXTO_SECUNDARIO))
             lbl = _rotulo(valor, 17, cor, 700)
@@ -525,7 +528,7 @@ class PainelCliente(Card):
             )
             linha = QHBoxLayout(linha_frame)
             linha.setContentsMargins(0, 8, 0, 8)
-            linha.setSpacing(10)
+            linha.setSpacing(8)
             data = cliente_analise._parse_data(mov.get("data"))
             linha.addWidget(_rotulo(data.strftime("%d/%m") if data else "—",
                                     tokens.TAMANHO_MD, tokens.TEXTO_SECUNDARIO))
@@ -581,7 +584,7 @@ class Clientes(QWidget):
         self.setStyleSheet(f"background:{tokens.FUNDO};")
 
         layout = QVBoxLayout(self)
-        layout.setContentsMargins(28, 20, 28, 20)
+        layout.setContentsMargins(32, 24, 32, 24)
         layout.setSpacing(16)
 
         # ======================
@@ -589,7 +592,7 @@ class Clientes(QWidget):
         # ======================
 
         cabecalho = QHBoxLayout()
-        cabecalho.setSpacing(12)
+        cabecalho.setSpacing(16)
 
         self.bt_voltar = QPushButton()
         self.bt_voltar.setFixedSize(36, 36)
@@ -662,7 +665,7 @@ class Clientes(QWidget):
         # ======================
 
         resumo_layout = QGridLayout()
-        resumo_layout.setSpacing(14)
+        resumo_layout.setSpacing(16)
 
         # 4 números que respondem "quanto tenho na rua e quem preciso
         # cobrar" -- as contagens de Ativos/Sem Movimento/Novos que antes
@@ -698,7 +701,7 @@ class Clientes(QWidget):
         # status + contagem. (Antes os 6 filtros dividiam a linha com a
         # busca e espremiam o campo até cortar o texto de exemplo.)
         barra = QHBoxLayout()
-        barra.setSpacing(10)
+        barra.setSpacing(8)
 
         self.pesquisa = CampoTexto("Buscar por nome, telefone ou CPF/CNPJ...")
         self.pesquisa.setMinimumWidth(260)
@@ -823,7 +826,7 @@ class Clientes(QWidget):
 
         self.card_lista = Card(sombra=False)
         lista_layout = QVBoxLayout(self.card_lista)
-        lista_layout.setContentsMargins(0, 6, 0, 6)
+        lista_layout.setContentsMargins(0, 8, 0, 8)
 
         self.grid_widget = QWidget()
         self.grid_widget.setStyleSheet("background:transparent;")
@@ -853,15 +856,12 @@ class Clientes(QWidget):
 
         layout.addWidget(self.area_lista, stretch=1)
 
-        self.lbl_vazio = QLabel(
+        self.lbl_vazio = EstadoVazio(
             "Nenhum cliente cadastrado ainda.\n"
-            "Clique em \"Novo Cliente\" pra começar o caderninho."
+            "Cadastre o primeiro pra começar o caderninho.",
+            "Cadastrar primeiro cliente",
+            lambda: self.bt_novo.click(),
         )
-        self.lbl_vazio.setAlignment(Qt.AlignCenter)
-        self.lbl_vazio.setStyleSheet(f"""
-            background:transparent; color:{tokens.TEXTO_TERCIARIO};
-            font-size:{tokens.TAMANHO_BASE}px;
-        """)
         self.lbl_vazio.setVisible(False)
 
         layout.addWidget(self.lbl_vazio)
@@ -1418,7 +1418,7 @@ class Clientes(QWidget):
                 erro = response.json()["detail"]
             except Exception:
                 erro = response.text
-            QMessageBox.critical(self, "Erro", str(erro))
+            QMessageBox.critical(self, "Erro", mensagem_de_erro(erro))
             return
 
         self.carregar()
@@ -1428,7 +1428,7 @@ class Clientes(QWidget):
         # exporta exatamente o que esta na tela agora (filtro + busca +
         # ordenacao aplicados), nao a base de clientes inteira
         if not self._clientes_filtrados:
-            QMessageBox.information(
+            informar(
                 self,
                 "Nada para exportar",
                 "Não há clientes na lista atual pra exportar.",
@@ -1476,9 +1476,9 @@ class Clientes(QWidget):
                         "Ativo" if cliente.get("ativo", True) else "Inativo",
                     ])
 
-            QMessageBox.information(
+            informar(
                 self, "Sucesso", "Lista de clientes exportada com sucesso."
             )
 
         except OSError as erro:
-            QMessageBox.critical(self, "Erro", str(erro))
+            QMessageBox.critical(self, "Erro", mensagem_de_erro(erro))

@@ -44,7 +44,7 @@ def test_exportar_chama_o_servico_e_salva_o_json():
         QFileDialog, "getSaveFileName", return_value=("C:/fake/dados_lgpd.json", "")
     ), mock.patch("builtins.open", mock.mock_open()) as open_mock, mock.patch(
         "telas.ficha_cliente.ficha.json.dump"
-    ) as dump_mock, mock.patch.object(QMessageBox, "information") as info_mock:
+    ) as dump_mock, mock.patch("telas.ficha_cliente.ficha.informar") as info_mock:
 
         tela.exportar_dados_lgpd_atual()
 
@@ -92,7 +92,7 @@ def test_remover_com_confirmacao_chama_o_servico_e_fecha_a_ficha():
              return_value=_RespostaFalsa(
                  200, {"cliente_id": 1, "mensagem": "Dados pessoais removidos com sucesso."}
              ),
-         ) as remover_mock, mock.patch.object(QMessageBox, "information") as info_mock, \
+         ) as remover_mock, mock.patch("telas.ficha_cliente.ficha.informar") as info_mock, \
          mock.patch.object(FichaClienteDialog, "accept") as accept_mock:
 
         tela.remover_dados_lgpd_atual()

@@ -20,7 +20,8 @@ from services.produto_service import atualizar_produto, listar_produtos
 from services.worker import rodar_em_thread
 from telas.cadastro_produto import CadastroProdutoWindow
 from utils.formatacao import formatar_moeda
-from widgets.estado_async import PainelErro
+from widgets.estado_async import PainelErro, linhas_esqueleto_tabela
+from utils.erros import mensagem_de_erro
 
 
 # Aba Vitrine: o que esta' no site da loja (ver vitrine/ e app/api/v1/vitrine.py).
@@ -95,11 +96,11 @@ class Vitrine(QWidget):
         self.setStyleSheet(f"background:{tokens.FUNDO};")
 
         layout = QVBoxLayout(self)
-        layout.setContentsMargins(28, 20, 28, 20)
+        layout.setContentsMargins(32, 24, 32, 24)
         layout.setSpacing(16)
 
         cabecalho = QHBoxLayout()
-        cabecalho.setSpacing(12)
+        cabecalho.setSpacing(16)
 
         bt_voltar = QPushButton()
         bt_voltar.setFixedSize(36, 36)
@@ -127,7 +128,7 @@ class Vitrine(QWidget):
         titulo = QLabel("Vitrine")
         titulo.setStyleSheet(f"""
             background:transparent; font-size:{tokens.TAMANHO_LG}px;
-            font-weight:800; color:{tokens.TEXTO};
+            font-weight:700; color:{tokens.TEXTO};
         """)
         subtitulo = QLabel(
             "Produtos que aparecem no site da loja. Marque ou desmarque na tabela; "
@@ -244,6 +245,8 @@ class Vitrine(QWidget):
             return
         self._carregando = True
         self.bt_atualizar.setEnabled(False)
+        if not self.produtos:
+            linhas_esqueleto_tabela(self.tabela, colunas_texto=(0, 1, 2, 3))
         self.lbl_resumo.setText("Carregando...")
         rodar_em_thread(
             self,
@@ -481,7 +484,7 @@ class Vitrine(QWidget):
         )
 
     def _ao_erro_editar(self, erro):
-        QMessageBox.critical(self, "Erro", str(erro))
+        QMessageBox.critical(self, "Erro", mensagem_de_erro(erro))
 
     def _ao_editar(self, response):
         if response.status_code != 200:

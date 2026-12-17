@@ -108,7 +108,7 @@ class CardKPI(Card):
             self._destaque = False
 
         layout = QVBoxLayout(self)
-        layout.setContentsMargins(16, 12, 16, 12)
+        layout.setContentsMargins(16, 16, 16, 16)
         layout.setSpacing(4)
 
         topo = QHBoxLayout()
@@ -134,7 +134,7 @@ class CardKPI(Card):
         lbl_titulo.setWordWrap(True)
         lbl_titulo.setStyleSheet(f"""
             background:transparent; color:{cor_titulo};
-            font-size:{tokens.TAMANHO_SM}px; font-weight:600;
+            font-size:{tokens.TAMANHO_SM}px; font-weight:700;
         """)
 
         topo.addWidget(badge_icone)
@@ -145,7 +145,7 @@ class CardKPI(Card):
         self.lbl_valor = QLabel("—")
         self.lbl_valor.setStyleSheet(f"""
             background:transparent; color:{cor_valor};
-            font-size:{tokens.TAMANHO_XL}px; font-weight:800;
+            font-size:{tokens.TAMANHO_XL}px; font-weight:700;
         """)
         layout.addWidget(self.lbl_valor)
 
@@ -231,8 +231,8 @@ class SecaoCard(Card):
         super().__init__(parent)
 
         layout = QVBoxLayout(self)
-        layout.setContentsMargins(20, 18, 20, 18)
-        layout.setSpacing(14)
+        layout.setContentsMargins(24, 16, 24, 16)
+        layout.setSpacing(16)
 
         cabecalho = QHBoxLayout()
         cabecalho.setSpacing(8)
@@ -262,7 +262,7 @@ class SecaoCard(Card):
         layout.addLayout(cabecalho)
 
         self.corpo = QVBoxLayout()
-        self.corpo.setSpacing(14)
+        self.corpo.setSpacing(16)
         layout.addLayout(self.corpo)
 
     def limpar_corpo(self):
@@ -560,7 +560,7 @@ class Badge(QLabel):
             color: {cor_texto};
             border-radius: {tokens.RADIUS_PILL}px;
             font-size: {tokens.TAMANHO_XS}px;
-            font-weight: 600;
+            font-weight: 700;
             padding: 3px 10px;
         """)
 
@@ -660,8 +660,8 @@ class CabecalhoDialogo(QFrame):
         layout_externo.setSpacing(0)
 
         linha = QHBoxLayout()
-        linha.setContentsMargins(24, 18, 20, 18)
-        linha.setSpacing(12)
+        linha.setContentsMargins(24, 16, 24, 16)
+        linha.setSpacing(16)
 
         self.icone = QLabel()
         self.icone.setFixedSize(tamanho_icone, tamanho_icone)
@@ -678,7 +678,7 @@ class CabecalhoDialogo(QFrame):
         self.titulo = QLabel(titulo)
         self.titulo.setStyleSheet(f"""
             background:transparent; color:white;
-            font-size:{tokens.TAMANHO_LG + 2}px; font-weight:800;
+            font-size:{tokens.TAMANHO_LG + 2}px; font-weight:700;
         """)
 
         self.subtitulo = QLabel(subtitulo)
@@ -921,7 +921,7 @@ class DialogoPadrao(QDialog):
         self._corpo_widget = QWidget()
         self._corpo_widget.setStyleSheet("background:transparent;")
         self.corpo = QVBoxLayout(self._corpo_widget)
-        self.corpo.setContentsMargins(28, 18, 28, 18)
+        self.corpo.setContentsMargins(32, 16, 32, 16)
         self.corpo.setSpacing(16)
 
         self._scroll.setWidget(self._corpo_widget)
@@ -933,8 +933,8 @@ class DialogoPadrao(QDialog):
             #RodapeDialogo {{ background:{tokens.CARD}; border-top:1px solid {tokens.BORDA}; }}
         """)
         self.rodape = QHBoxLayout(self._rodape_frame)
-        self.rodape.setContentsMargins(28, 14, 28, 14)
-        self.rodape.setSpacing(10)
+        self.rodape.setContentsMargins(32, 16, 32, 16)
+        self.rodape.setSpacing(8)
         raiz.addWidget(self._rodape_frame)
 
     def definir_botoes(self, principal, texto_cancelar="Cancelar"):
@@ -981,12 +981,12 @@ def campo_rotulado(rotulo, widget, dica=None):
     bloco.setStyleSheet("background:transparent;")
     layout = QVBoxLayout(bloco)
     layout.setContentsMargins(0, 0, 0, 0)
-    layout.setSpacing(6)
+    layout.setSpacing(8)
 
     lbl = QLabel(rotulo)
     lbl.setStyleSheet(f"""
         background:transparent; font-size:{tokens.TAMANHO_SM}px;
-        font-weight:600; color:{tokens.TEXTO_SECUNDARIO};
+        font-weight:700; color:{tokens.TEXTO_SECUNDARIO};
     """)
     lbl.setBuddy(widget)
     layout.addWidget(lbl)
@@ -1033,7 +1033,7 @@ def titulo_secao(texto):
     lbl = QLabel(texto.upper())
     lbl.setStyleSheet(f"""
         background:transparent; font-size:{tokens.TAMANHO_XS}px;
-        font-weight:800; color:{tokens.TEXTO_SECUNDARIO}; letter-spacing:0.6px;
+        font-weight:700; color:{tokens.TEXTO_SECUNDARIO}; letter-spacing:0.6px;
     """)
     linha = QFrame()
     linha.setFixedHeight(1)
@@ -1119,7 +1119,7 @@ def estilo_lista():
         }}
         QHeaderView::section {{
             background:{tokens.FUNDO}; color:{tokens.TEXTO_SECUNDARIO};
-            font-size:{tokens.TAMANHO_XS}px; font-weight:800; padding:8px 12px;
+            font-size:{tokens.TAMANHO_XS}px; font-weight:700; padding:8px 12px;
             border:none; border-bottom:1px solid {tokens.BORDA};
         }}
     """
@@ -1206,7 +1206,7 @@ class DialogoGerenciar(DialogoPadrao):
 
         # ---- adicionar ----
         linha_nova = QHBoxLayout()
-        linha_nova.setSpacing(10)
+        linha_nova.setSpacing(8)
 
         self.novo_nome = CampoTexto(placeholder, cor_foco=tokens.SECUNDARIA)
         if maiusculas:
@@ -1230,7 +1230,7 @@ class DialogoGerenciar(DialogoPadrao):
         self.lbl_contador = QLabel("Carregando...")
         self.lbl_contador.setStyleSheet(f"""
             background:transparent; font-size:{tokens.TAMANHO_XS}px;
-            font-weight:800; color:{tokens.TEXTO_SECUNDARIO}; letter-spacing:0.5px;
+            font-weight:700; color:{tokens.TEXTO_SECUNDARIO}; letter-spacing:0.5px;
         """)
         self.corpo.addWidget(self.lbl_contador)
 

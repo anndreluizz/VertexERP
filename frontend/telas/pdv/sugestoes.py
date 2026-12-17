@@ -24,7 +24,7 @@ def _linha(produto):
     w.setAttribute(Qt.WA_TransparentForMouseEvents)  # o clique vai pro item da lista
     w.setStyleSheet("background:transparent;")
     lay = QHBoxLayout(w)
-    lay.setContentsMargins(12, 0, 12, 0)
+    lay.setContentsMargins(16, 0, 16, 0)
 
     col = QVBoxLayout()
     col.setSpacing(0)
@@ -54,7 +54,7 @@ def _linha(produto):
     lbl_preco = QLabel(preco)
     lbl_preco.setFixedWidth(120)
     lbl_preco.setAlignment(Qt.AlignRight | Qt.AlignVCenter)
-    lbl_preco.setStyleSheet(f"font-weight:800; color:{tokens.TEXTO};")
+    lbl_preco.setStyleSheet(f"font-weight:700; color:{tokens.TEXTO};")
     lay.addWidget(lbl_preco)
     return w
 

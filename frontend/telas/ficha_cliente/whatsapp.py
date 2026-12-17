@@ -25,6 +25,7 @@ from utils.formatacao import formatar_moeda
 from design.widgets import (
     BotaoSecundario,
 )
+from widgets.toast import informar
 
 
 def _dia(mov):
@@ -156,7 +157,7 @@ class WhatsAppMixin:
         vendas_cliente = listar_vendas(cliente_id=self.cliente["id"])
 
         if not vendas_cliente:
-            QMessageBox.information(
+            informar(
                 self,
                 "Sem compras",
                 "Este cliente ainda não tem nenhuma compra registrada.",
@@ -255,7 +256,7 @@ class WhatsAppMixin:
         response = enviar_whatsapp_texto(self.cliente["id"], texto)
 
         if response.status_code == 200:
-            QMessageBox.information(
+            informar(
                 self, titulo, "Mensagem enviada pelo WhatsApp com sucesso."
             )
             return
@@ -306,7 +307,7 @@ class WhatsAppMixin:
         saldo = saldo_cliente(self.cliente["id"])
 
         if saldo <= 0:
-            QMessageBox.information(
+            informar(
                 self, "Cobrança", "Este cliente não tem saldo devedor."
             )
             return
@@ -351,7 +352,7 @@ class WhatsAppMixin:
             None,
         )
         if not ultimo:
-            QMessageBox.information(
+            informar(
                 self, "Agradecimento", "Este cliente ainda não tem pagamento registrado."
             )
             return

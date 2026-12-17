@@ -43,6 +43,7 @@ from design.widgets import Badge, BotaoPrimario, BotaoSecundario, CampoTexto, Ca
 from utils.formatacao import formatar_moeda
 from utils.periodo import intervalo_mes, meses_recentes, meses_seguintes, rotulo_mes
 from utils.pix import texto_pra_copiar
+from utils.erros import mensagem_de_erro
 
 
 def _status_real(conta):
@@ -142,6 +143,9 @@ _GRUPOS = [
 ]
 
 
+from widgets.estado_vazio import EstadoVazio
+
+
 class DespesaLinha(QFrame):
     """Uma conta numa linha: faixa colorida de situação, descrição e
     categoria, vencimento em texto ("Vence amanhã"), valor e o botão
@@ -182,8 +186,8 @@ class DespesaLinha(QFrame):
         """)
 
         layout = QHBoxLayout(self)
-        layout.setContentsMargins(20, 12, 16, 12)
-        layout.setSpacing(14)
+        layout.setContentsMargins(24, 16, 16, 16)
+        layout.setSpacing(16)
 
         nome_icone, cor_icone, fundo_icone = self.ICONE_STATUS.get(
             status, self.ICONE_STATUS["PENDENTE"]
@@ -202,7 +206,7 @@ class DespesaLinha(QFrame):
         col.setSpacing(2)
 
         linha_titulo = QHBoxLayout()
-        linha_titulo.setSpacing(6)
+        linha_titulo.setSpacing(8)
         descricao = QLabel(conta.get("descricao") or "Despesa")
         apagada = status in ("PAGO", "CANCELADO")
         descricao.setStyleSheet(f"""
@@ -274,7 +278,7 @@ class DespesaLinha(QFrame):
                 self.bt_copiar.setToolTip(f"Copiar Pix\n{texto_pra_copiar(conta['pix'])[:60]}")
                 self.bt_copiar.setAccessibleName("Copiar Pix")
             self.bt_copiar.setStyleSheet(f"""
-                QPushButton {{ background:transparent; border:none; border-radius:6px; }}
+                QPushButton {{ background:transparent; border:none; border-radius:8px; }}
                 QPushButton:hover {{ background:{tokens.BORDA}; }}
             """)
             self.bt_copiar.clicked.connect(self.copiar_codigo)
@@ -286,7 +290,7 @@ class DespesaLinha(QFrame):
         valor.setAlignment(Qt.AlignRight | Qt.AlignVCenter)
         valor.setStyleSheet(f"""
             background:transparent; border:none;
-            font-size:{tokens.TAMANHO_MD}px; font-weight:800;
+            font-size:{tokens.TAMANHO_MD}px; font-weight:700;
             color:{tokens.TEXTO_SECUNDARIO if apagada else tokens.TEXTO};
         """)
         layout.addWidget(valor)
@@ -314,7 +318,7 @@ class DespesaLinha(QFrame):
         bt_menu.setToolTip("Mais opções")
         bt_menu.setAccessibleName("Mais opções")
         bt_menu.setStyleSheet(f"""
-            QPushButton {{ background:transparent; border:none; border-radius:6px; }}
+            QPushButton {{ background:transparent; border:none; border-radius:8px; }}
             QPushButton:hover {{ background:{tokens.BORDA}; }}
             QPushButton::menu-indicator {{ image:none; width:0; }}
         """)
@@ -416,7 +420,7 @@ class ContasPagar(QWidget):
         self.setStyleSheet(f"background:{tokens.FUNDO};")
 
         layout = QVBoxLayout(self)
-        layout.setContentsMargins(28, 20, 28, 20)
+        layout.setContentsMargins(32, 24, 32, 24)
         layout.setSpacing(16)
 
         # ======================
@@ -424,7 +428,7 @@ class ContasPagar(QWidget):
         # ======================
 
         cabecalho = QHBoxLayout()
-        cabecalho.setSpacing(12)
+        cabecalho.setSpacing(16)
 
         self.bt_voltar = QPushButton()
         self.bt_voltar.setFixedSize(36, 36)
@@ -455,7 +459,7 @@ class ContasPagar(QWidget):
         titulo = QLabel("Contas a pagar")
         titulo.setStyleSheet(f"""
             background:transparent; font-size:{tokens.TAMANHO_LG}px;
-            font-weight:800; color:{tokens.TEXTO};
+            font-weight:700; color:{tokens.TEXTO};
         """)
 
         subtitulo = QLabel(
@@ -498,7 +502,7 @@ class ContasPagar(QWidget):
         # ======================
 
         kpis_layout = QGridLayout()
-        kpis_layout.setSpacing(14)
+        kpis_layout.setSpacing(16)
 
         # 4 números (eram 7 em duas linhas, incluindo um "valor médio"
         # que não ajuda a decidir nada). Ficam fixos no topo.
@@ -528,7 +532,7 @@ class ContasPagar(QWidget):
         """
 
         linha_busca = QHBoxLayout()
-        linha_busca.setSpacing(10)
+        linha_busca.setSpacing(8)
 
         self.pesquisa = CampoTexto("Buscar por descrição ou categoria...")
         self.pesquisa.setMinimumWidth(240)
@@ -652,7 +656,7 @@ class ContasPagar(QWidget):
 
         self.card_mes = Card()
         lm = QVBoxLayout(self.card_mes)
-        lm.setContentsMargins(18, 18, 18, 18)
+        lm.setContentsMargins(16, 16, 16, 16)
         lm.setSpacing(8)
         self.lbl_mes_titulo = texto(tokens.TAMANHO_MD, tokens.TEXTO, 700)
         lm.addWidget(self.lbl_mes_titulo)
@@ -674,7 +678,7 @@ class ContasPagar(QWidget):
 
         self.card_categorias = Card()
         self.lay_categorias = QVBoxLayout(self.card_categorias)
-        self.lay_categorias.setContentsMargins(18, 18, 18, 18)
+        self.lay_categorias.setContentsMargins(16, 16, 16, 16)
         self.lay_categorias.setSpacing(8)
         lay.addWidget(self.card_categorias)
 
@@ -1111,17 +1115,13 @@ class ContasPagar(QWidget):
 
         if not contas_filtradas:
 
-            lbl_vazio = QLabel(
+            lbl_vazio = EstadoVazio(
                 "Nenhuma conta encontrada com esses filtros."
                 if self.contas else
-                "Nenhuma conta cadastrada ainda. Clique em \"Novo boleto\" "
-                "pra lançar a primeira."
+                "Nenhuma conta cadastrada ainda.\nLance o primeiro boleto.",
+                None if self.contas else "Lançar primeiro boleto",
+                lambda: self.bt_nova_despesa.click(),
             )
-            lbl_vazio.setAlignment(Qt.AlignCenter)
-            lbl_vazio.setStyleSheet(f"""
-                color:{tokens.TEXTO_TERCIARIO}; font-size:{tokens.TAMANHO_BASE}px;
-                padding:48px; background:transparent;
-            """)
             self.lista_layout.addWidget(lbl_vazio)
             return
 
@@ -1193,8 +1193,8 @@ class ContasPagar(QWidget):
         cab = QWidget()
         cab.setStyleSheet(f"background:{tokens.FUNDO};")
         lay = QHBoxLayout(cab)
-        lay.setContentsMargins(20, 9, 16, 9)
-        lay.setSpacing(10)
+        lay.setContentsMargins(24, 8, 16, 8)
+        lay.setSpacing(8)
 
         ponto = QFrame()
         ponto.setFixedSize(8, 8)
@@ -1204,7 +1204,7 @@ class ContasPagar(QWidget):
         lbl = QLabel(titulo.upper())
         lbl.setStyleSheet(f"""
             background:transparent; color:{cor};
-            font-size:{tokens.TAMANHO_XS}px; font-weight:800; letter-spacing:0.5px;
+            font-size:{tokens.TAMANHO_XS}px; font-weight:700; letter-spacing:0.5px;
         """)
         lbl_resumo = QLabel()
         privacidade.definir_texto(
@@ -1213,7 +1213,7 @@ class ContasPagar(QWidget):
         )
         lbl_resumo.setStyleSheet(f"""
             background:transparent; color:{tokens.TEXTO_TERCIARIO};
-            font-size:{tokens.TAMANHO_SM}px; font-weight:600;
+            font-size:{tokens.TAMANHO_SM}px; font-weight:700;
         """)
         lay.addWidget(lbl)
         lay.addWidget(lbl_resumo)
@@ -1298,10 +1298,10 @@ class ContasPagar(QWidget):
                 erro = response.json()["detail"]
             except Exception:
                 erro = response.text
-            QMessageBox.critical(self, "Erro", str(erro))
+            QMessageBox.critical(self, "Erro", mensagem_de_erro(erro))
 
     def _ao_excluir_despesa_erro(self, erro):
-        QMessageBox.critical(self, "Erro", str(erro))
+        QMessageBox.critical(self, "Erro", mensagem_de_erro(erro))
 
     def pagar_despesa(self, conta):
 

@@ -26,6 +26,8 @@ from design.widgets import (
     campo_rotulado, cor_forma_pagamento, titulo_secao,
 )
 from utils.formatacao import formatar_moeda, ler_moeda, linhas_resumo_caixa
+from widgets.toast import informar
+from utils.erros import mensagem_de_erro
 
 
 # rotulos de tipo de movimento em texto puro pro extrato do dia --
@@ -130,7 +132,7 @@ def _linha_nota(nome, campo, vezes="×"):
     quadro.setStyleSheet(f"QFrame#linhaNota {{ background:transparent; border:1px solid {tokens.BORDA}; "
                          f"border-radius:10px; }}")
     h = QHBoxLayout(quadro)
-    h.setContentsMargins(10, 5, 6, 5)
+    h.setContentsMargins(8, 8, 8, 8)
     h.setSpacing(8)
     h.addWidget(_texto(nome, 14, tokens.TEXTO, 600), 1)
     if vezes:
@@ -257,12 +259,12 @@ class FecharCaixaWindow(DialogoPadrao):
         layout.setSpacing(16)
 
         colunas = QHBoxLayout()
-        colunas.setSpacing(18)
+        colunas.setSpacing(16)
         layout.addLayout(colunas)
 
         # esquerda: quantas notas de cada (o total soma sozinho)
         col_notas = QVBoxLayout()
-        col_notas.setSpacing(10)
+        col_notas.setSpacing(8)
         col_notas.addWidget(_texto("Conte o dinheiro da gaveta", tokens.TAMANHO_MD + 1, tokens.TEXTO, 700))
         col_notas.addWidget(_texto("Digite quantas notas de cada. O total soma sozinho.",
                                    tokens.TAMANHO_SM, tokens.TEXTO_SECUNDARIO))
@@ -299,7 +301,7 @@ class FecharCaixaWindow(DialogoPadrao):
 
         # direita: o total (da' pra digitar direto, sem contar por nota)
         col_total = QVBoxLayout()
-        col_total.setSpacing(10)
+        col_total.setSpacing(8)
         col_total.addWidget(_texto("Total contado", tokens.TAMANHO_MD + 1, tokens.TEXTO, 700))
 
         caixa_valor = QFrame()
@@ -387,7 +389,7 @@ class FecharCaixaWindow(DialogoPadrao):
             # abriu, e contar dinheiro fisico leva mais tempo que
             # isso) -- mas se acontecer, e' melhor avisar do que
             # avancar com valor esperado zerado
-            QMessageBox.information(
+            informar(
                 self,
                 "Aguarde",
                 "Ainda carregando os dados do caixa. Tente de novo "
@@ -452,8 +454,8 @@ class FecharCaixaWindow(DialogoPadrao):
             }}
         """)
         layout = QVBoxLayout(bloco)
-        layout.setContentsMargins(16, 14, 16, 14)
-        layout.setSpacing(9)
+        layout.setContentsMargins(16, 16, 16, 16)
+        layout.setSpacing(8)
         return bloco, layout
 
     def _cartao_numero(self, titulo):
@@ -462,7 +464,7 @@ class FecharCaixaWindow(DialogoPadrao):
         cartao = QFrame()
         cartao.setObjectName("cartaoNumero")
         layout = QVBoxLayout(cartao)
-        layout.setContentsMargins(16, 12, 16, 12)
+        layout.setContentsMargins(16, 16, 16, 16)
         layout.setSpacing(4)
 
         lbl_titulo = QLabel(titulo.upper())
@@ -487,11 +489,11 @@ class FecharCaixaWindow(DialogoPadrao):
         """)
         cartao.lbl_titulo.setStyleSheet(f"""
             background:transparent; border:none; font-size:{tokens.TAMANHO_XS}px;
-            font-weight:800; color:{tokens.TEXTO_SECUNDARIO}; letter-spacing:0.5px;
+            font-weight:700; color:{tokens.TEXTO_SECUNDARIO}; letter-spacing:0.5px;
         """)
         cartao.lbl_valor.setStyleSheet(f"""
             background:transparent; border:none; font-size:{tokens.TAMANHO_XXL}px;
-            font-weight:800; color:{cor};
+            font-weight:700; color:{cor};
         """)
         cartao.lbl_extra.setStyleSheet(f"""
             background:transparent; border:none; font-size:{tokens.TAMANHO_SM}px;
@@ -509,7 +511,7 @@ class FecharCaixaWindow(DialogoPadrao):
         # ---- os 3 números que importam: previsto x contado = diferença ----
 
         linha_cartoes = QHBoxLayout()
-        linha_cartoes.setSpacing(12)
+        linha_cartoes.setSpacing(16)
 
         self.cartao_previsto = self._cartao_numero("Previsto em espécie")
         self.cartao_contado = self._cartao_numero("Contado na gaveta")
@@ -811,7 +813,7 @@ class FecharCaixaWindow(DialogoPadrao):
         self.accept()
 
     def _ao_confirmar_erro(self, erro):
-        QMessageBox.critical(self, "Erro", str(erro))
+        QMessageBox.critical(self, "Erro", mensagem_de_erro(erro))
 
     def _ao_confirmar_finalizado(self):
         self.bt_confirmar.setEnabled(True)

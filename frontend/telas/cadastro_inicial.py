@@ -34,6 +34,7 @@ from services.api import atualizar_configuracoes, cadastrar_usuario, configuraco
 from services.worker import em_paralelo, rodar_em_thread
 from utils.acessibilidade import movimento_reduzido
 from utils.validacao import email_valido
+from utils.erros import mensagem_de_erro
 
 T = tokens
 LIMITE_LOGO = 2 * 1024 * 1024
@@ -195,8 +196,8 @@ class CadastroInicialWindow(QWidget):
 
     def _linha_progresso(self, n):
         h = QHBoxLayout()
-        h.setContentsMargins(0, 26, 0, 0)
-        h.setSpacing(6)
+        h.setContentsMargins(0, 24, 0, 0)
+        h.setSpacing(8)
         # "Voltar" so' ate a conta ser criada (depois ela ja existe)
         if n == 1:
             v = QPushButton("Voltar")
@@ -205,7 +206,7 @@ class CadastroInicialWindow(QWidget):
             v.setAutoDefault(False)
             v.setStyleSheet(
                 f"QPushButton{{border:none;background:transparent;color:{T.TEXTO_SECUNDARIO};"
-                f"font-size:{T.TAMANHO_BASE}px;font-weight:600;}}QPushButton:hover{{color:{T.TEXTO};}}"
+                f"font-size:{T.TAMANHO_BASE}px;font-weight:700;}}QPushButton:hover{{color:{T.TEXTO};}}"
             )
             v.clicked.connect(lambda: self.ir(0))
             h.addWidget(v)
@@ -222,7 +223,7 @@ class CadastroInicialWindow(QWidget):
         w.setStyleSheet("background:transparent;")
         h = QHBoxLayout(w)
         h.setContentsMargins(0, 0, 0, 0)
-        h.setSpacing(6)
+        h.setSpacing(8)
         a = QLabel(texto)
         a.setStyleSheet(
             f"background:transparent;color:{T.TEXTO_SECUNDARIO};font-size:{T.TAMANHO_SM}px;font-weight:700;"
@@ -255,7 +256,7 @@ class CadastroInicialWindow(QWidget):
         cor = cor or T.TEXTO_SECUNDARIO
         b.setStyleSheet(
             f"QPushButton{{border:none;background:transparent;color:{cor};font-size:{T.TAMANHO_BASE}px;"
-            f"font-weight:600;padding:12px;}}QPushButton:hover{{color:{T.TEXTO};}}"
+            f"font-weight:700;padding:12px;}}QPushButton:hover{{color:{T.TEXTO};}}"
         )
         return b
 
@@ -273,14 +274,14 @@ class CadastroInicialWindow(QWidget):
         etapa = QLabel(f"ETAPA {n + 1} DE 5  ·  {PASSOS_NOMES[n].upper()}")
         etapa.setStyleSheet(
             f"background:transparent;color:{T.PRIMARIA};font-size:{T.TAMANHO_XS}px;"
-            f"font-weight:800;letter-spacing:1.4px;"
+            f"font-weight:700;letter-spacing:1.4px;"
         )
         lay.addWidget(etapa)
         lay.addSpacing(8)
         t = QLabel(p["titulo"])
         t.setWordWrap(True)
         t.setStyleSheet(
-            f"background:transparent;color:{T.TEXTO};font-size:32px;font-weight:800;"
+            f"background:transparent;color:{T.TEXTO};font-size:32px;font-weight:700;"
             f"font-family:'{familia_titulo()}';"
         )
         lay.addWidget(t)
@@ -299,10 +300,10 @@ class CadastroInicialWindow(QWidget):
             c.setText(D.get(chave, ""))
             erro = QLabel("")
             erro.setStyleSheet(
-                f"background:transparent;color:{T.ERRO};font-size:{T.TAMANHO_SM}px;font-weight:600;"
+                f"background:transparent;color:{T.ERRO};font-size:{T.TAMANHO_SM}px;font-weight:700;"
             )
             erro.setFixedHeight(24)
-            erro.setContentsMargins(0, 5, 0, 0)
+            erro.setContentsMargins(0, 8, 0, 0)
             c.textChanged.connect(
                 lambda tx, ch=chave, er=erro: (
                     D.__setitem__(ch, tx), er.setText(""), self._forca() if ch == "senha" else None
@@ -313,7 +314,7 @@ class CadastroInicialWindow(QWidget):
             self.campos.append((chave, c, erro, obrig, valida))
             if chave == "senha":
                 medidor = QHBoxLayout()
-                medidor.setSpacing(5)
+                medidor.setSpacing(8)
                 self._barras = []
                 for _ in range(4):
                     b = QFrame()
@@ -368,7 +369,7 @@ class CadastroInicialWindow(QWidget):
         if n == 0:
             lay.addSpacing(14)
             linha = QHBoxLayout()
-            linha.setSpacing(6)
+            linha.setSpacing(8)
             linha.addStretch()
             lbl = QLabel("Já tem uma conta?")
             lbl.setStyleSheet(
@@ -376,7 +377,7 @@ class CadastroInicialWindow(QWidget):
             )
             acessar = self._botao_texto("Acessar minha conta", T.PRIMARIA)
             acessar.setStyleSheet(acessar.styleSheet().replace("padding:12px", "padding:2px 0").replace(
-                "font-weight:600", "font-weight:700"))
+                "font-weight:700", "font-weight:700"))
             acessar.clicked.connect(self.ir_para_login)
             linha.addWidget(lbl)
             linha.addWidget(acessar)
@@ -513,7 +514,7 @@ class CadastroInicialWindow(QWidget):
                 "Não foi possível conectar ao Backend.\n\nVerifique se o FastAPI está executando.",
             )
             return
-        QMessageBox.critical(self, "Erro", str(erro))
+        QMessageBox.critical(self, "Erro", mensagem_de_erro(erro))
 
     # ---- etapa 3: nome da loja (o nome ja fica salvo aqui, mesmo se fechar a tela depois)
     def _salvar_loja_e_seguir(self):
@@ -589,7 +590,7 @@ class CadastroInicialWindow(QWidget):
         lay.addSpacing(18)
         t = QLabel(f"Tudo pronto, {nome}!" if nome else "Tudo pronto!")
         t.setStyleSheet(
-            f"background:transparent;color:{T.TEXTO};font-size:34px;font-weight:800;"
+            f"background:transparent;color:{T.TEXTO};font-size:34px;font-weight:700;"
             f"font-family:'{familia_titulo()}';"
         )
         lay.addWidget(t)
@@ -616,8 +617,8 @@ class CadastroInicialWindow(QWidget):
             c.setCursor(Qt.PointingHandCursor)
             c.setFixedHeight(64)
             h = QHBoxLayout(c)
-            h.setContentsMargins(14, 0, 14, 0)
-            h.setSpacing(12)
+            h.setContentsMargins(16, 0, 16, 0)
+            h.setSpacing(16)
             i = QLabel()
             i.setFixedSize(38, 38)
             i.setAlignment(Qt.AlignCenter)

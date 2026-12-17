@@ -22,6 +22,7 @@ from widgets.tables.standard_table import StandardTable
 from design import tokens
 from design.widgets import BotaoPrimario, BotaoSecundario
 from utils.formatacao import formatar_moeda
+from utils.erros import mensagem_de_erro
 
 
 class ConciliarTransacaoDialog(QDialog):
@@ -43,13 +44,13 @@ class ConciliarTransacaoDialog(QDialog):
         self.setStyleSheet(f"background:{tokens.CARD};")
 
         layout = QVBoxLayout(self)
-        layout.setContentsMargins(24, 20, 24, 20)
-        layout.setSpacing(14)
+        layout.setContentsMargins(24, 24, 24, 24)
+        layout.setSpacing(16)
 
         titulo = QLabel("Conciliar Transação")
         titulo.setStyleSheet(f"""
             background:transparent; font-size:{tokens.TAMANHO_LG}px;
-            font-weight:800; color:{tokens.TEXTO};
+            font-weight:700; color:{tokens.TEXTO};
         """)
         layout.addWidget(titulo)
 
@@ -188,7 +189,7 @@ class ConciliarTransacaoDialog(QDialog):
                 erro = response.json().get("detail") or str(response.json())
             except Exception:
                 erro = response.text
-            QMessageBox.critical(self, "Erro", str(erro))
+            QMessageBox.critical(self, "Erro", mensagem_de_erro(erro))
 
     def _ao_conciliar_erro(self, erro):
-        QMessageBox.critical(self, "Erro", str(erro))
+        QMessageBox.critical(self, "Erro", mensagem_de_erro(erro))

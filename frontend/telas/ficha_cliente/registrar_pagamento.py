@@ -24,6 +24,7 @@ from services.worker import rodar_em_thread
 from design import tokens
 from design.icons import icone
 from utils.formatacao import formatar_moeda, ler_moeda
+from utils.erros import mensagem_de_erro
 from design.widgets import (
     Avatar,
     Badge,
@@ -92,7 +93,7 @@ class RegistrarPagamentoDialog(DialogoPadrao):
         lbl_valor_titulo = QLabel("Valor a pagar (R$)")
         lbl_valor_titulo.setStyleSheet(f"""
             background:transparent; font-size:{tokens.TAMANHO_SM}px;
-            font-weight:600; color:{tokens.TEXTO_SECUNDARIO};
+            font-weight:700; color:{tokens.TEXTO_SECUNDARIO};
         """)
         layout.addWidget(lbl_valor_titulo)
 
@@ -103,8 +104,8 @@ class RegistrarPagamentoDialog(DialogoPadrao):
             }}
         """)
         layout_caixa_valor = QHBoxLayout(caixa_valor)
-        layout_caixa_valor.setContentsMargins(14, 4, 8, 4)
-        layout_caixa_valor.setSpacing(6)
+        layout_caixa_valor.setContentsMargins(16, 4, 8, 4)
+        layout_caixa_valor.setSpacing(8)
 
         lbl_prefixo = QLabel("R$")
         lbl_prefixo.setStyleSheet(f"""
@@ -118,7 +119,7 @@ class RegistrarPagamentoDialog(DialogoPadrao):
         self.valor.setAlignment(Qt.AlignRight)
         self.valor.setStyleSheet(f"""
             QLineEdit {{
-                font-size:28px; font-weight:800; color:{tokens.SECUNDARIA};
+                font-size:28px; font-weight:700; color:{tokens.SECUNDARIA};
                 border:none; padding:8px 0; background:transparent;
             }}
         """)
@@ -153,7 +154,7 @@ class RegistrarPagamentoDialog(DialogoPadrao):
             bt.setStyleSheet(f"""
                 QPushButton {{ background:{tokens.CARD}; color:{tokens.TEXTO};
                                border:1px solid {tokens.BORDA_FORTE}; border-radius:17px;
-                               padding:0 14px; font-size:{tokens.TAMANHO_SM}px; font-weight:600; }}
+                               padding:0 14px; font-size:{tokens.TAMANHO_SM}px; font-weight:700; }}
                 QPushButton:hover {{ border-color:{tokens.PRIMARIA}; color:{tokens.PRIMARIA}; }}
             """)
             bt.clicked.connect(
@@ -175,7 +176,7 @@ class RegistrarPagamentoDialog(DialogoPadrao):
         lbl_forma_titulo = QLabel("Forma de pagamento")
         lbl_forma_titulo.setStyleSheet(f"""
             background:transparent; font-size:{tokens.TAMANHO_SM}px;
-            font-weight:600; color:{tokens.TEXTO_SECUNDARIO};
+            font-weight:700; color:{tokens.TEXTO_SECUNDARIO};
         """)
 
         layout.addWidget(lbl_forma_titulo)
@@ -208,7 +209,7 @@ class RegistrarPagamentoDialog(DialogoPadrao):
         lbl_obs_titulo = QLabel("Observação (opcional)")
         lbl_obs_titulo.setStyleSheet(f"""
             background:transparent; font-size:{tokens.TAMANHO_SM}px;
-            font-weight:600; color:{tokens.TEXTO_SECUNDARIO};
+            font-weight:700; color:{tokens.TEXTO_SECUNDARIO};
         """)
 
         self.observacao = CampoTexto("Ex: pagamento parcial, combinado...")
@@ -219,7 +220,7 @@ class RegistrarPagamentoDialog(DialogoPadrao):
         lbl_data_titulo = QLabel("Data do pagamento")
         lbl_data_titulo.setStyleSheet(f"""
             background:transparent; font-size:{tokens.TAMANHO_SM}px;
-            font-weight:600; color:{tokens.TEXTO_SECUNDARIO};
+            font-weight:700; color:{tokens.TEXTO_SECUNDARIO};
         """)
 
         linha_data = QHBoxLayout()
@@ -274,8 +275,8 @@ class RegistrarPagamentoDialog(DialogoPadrao):
         """)
 
         layout = QHBoxLayout(card)
-        layout.setContentsMargins(16, 14, 16, 14)
-        layout.setSpacing(14)
+        layout.setContentsMargins(16, 16, 16, 16)
+        layout.setSpacing(16)
 
         avatar = Avatar(self.cliente.get("nome", ""), tamanho=44)
         layout.addWidget(avatar)
@@ -286,7 +287,7 @@ class RegistrarPagamentoDialog(DialogoPadrao):
         nome = QLabel(self.cliente.get("nome") or "")
         nome.setStyleSheet(f"""
             background:transparent; font-size:{tokens.TAMANHO_MD}px;
-            font-weight:800; color:{tokens.TEXTO};
+            font-weight:700; color:{tokens.TEXTO};
         """)
         col_nome.addWidget(nome)
 
@@ -321,7 +322,7 @@ class RegistrarPagamentoDialog(DialogoPadrao):
         """)
         lbl_saldo_valor = QLabel(formatar_moeda(self._saldo_devedor))
         lbl_saldo_valor.setStyleSheet(f"""
-            background:transparent; font-size:{tokens.TAMANHO_MD}px; font-weight:800; color:{tokens.ERRO};
+            background:transparent; font-size:{tokens.TAMANHO_MD}px; font-weight:700; color:{tokens.ERRO};
         """)
         col_saldo.addWidget(lbl_saldo_rotulo)
         col_saldo.addWidget(lbl_saldo_valor)
@@ -423,7 +424,7 @@ class RegistrarPagamentoDialog(DialogoPadrao):
         self.bt_confirmar.setEnabled(True)
 
     def _ao_pagamento_erro(self, erro):
-        QMessageBox.critical(self, "Erro", str(erro))
+        QMessageBox.critical(self, "Erro", mensagem_de_erro(erro))
 
     def _ao_registrar_pagamento_sucesso(self, response):
 
@@ -433,7 +434,7 @@ class RegistrarPagamentoDialog(DialogoPadrao):
             except Exception:
                 erro = response.text
 
-            QMessageBox.critical(self, "Erro", str(erro))
+            QMessageBox.critical(self, "Erro", mensagem_de_erro(erro))
             return
 
         # o recibo NAO sai mais sozinho -- só imprime se o usuário

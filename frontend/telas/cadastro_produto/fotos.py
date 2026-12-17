@@ -28,6 +28,7 @@ from services.worker import rodar_em_thread
 from design import tokens
 from design.icons import icone
 from telas.cadastro_produto.comum import _FOTO_ALTURA, _FOTO_LARGURA
+from utils.erros import mensagem_de_erro
 
 
 def _buscar_miniatura_com_info(produto_id, foto):
@@ -309,10 +310,10 @@ class FotosMixin:
                 erro = response.json()["detail"]
             except Exception:
                 erro = response.text
-            QMessageBox.critical(self, "Erro", str(erro))
+            QMessageBox.critical(self, "Erro", mensagem_de_erro(erro))
 
     def _ao_mutar_galeria_erro(self, erro):
-        QMessageBox.critical(self, "Erro", str(erro))
+        QMessageBox.critical(self, "Erro", mensagem_de_erro(erro))
 
     def _ao_mutar_galeria_finalizado(self):
         self.bt_adicionar_foto_extra.setEnabled(True)

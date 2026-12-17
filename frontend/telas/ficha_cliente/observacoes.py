@@ -16,6 +16,7 @@ from services.cliente_service import (
     excluir_observacao_cliente,
 )
 from services.worker import rodar_em_thread
+from utils.formatacao import formatar_quando
 from design import tokens
 from design.widgets import (
     BotaoPrimario,
@@ -23,6 +24,7 @@ from design.widgets import (
     Card,
 )
 from telas.ficha_cliente.comum import _parse_data
+from utils.erros import mensagem_de_erro
 
 
 class ObservacoesMixin:
@@ -42,7 +44,7 @@ class ObservacoesMixin:
         layout.setSpacing(8)
 
         linha_nova = QVBoxLayout()
-        linha_nova.setSpacing(6)
+        linha_nova.setSpacing(8)
 
         self.campo_nova_observacao = CampoTexto(
             "Escreva uma observação..."
@@ -72,7 +74,7 @@ class ObservacoesMixin:
         conteudo.setStyleSheet("background:transparent;")
 
         self.layout_observacoes = QVBoxLayout(conteudo)
-        self.layout_observacoes.setContentsMargins(0, 0, 6, 0)
+        self.layout_observacoes.setContentsMargins(0, 0, 8, 0)
         self.layout_observacoes.setSpacing(8)
         self.layout_observacoes.addStretch()
 
@@ -111,13 +113,13 @@ class ObservacoesMixin:
         linha = Card()
 
         layout = QVBoxLayout(linha)
-        layout.setContentsMargins(14, 10, 14, 10)
-        layout.setSpacing(6)
+        layout.setContentsMargins(16, 8, 16, 8)
+        layout.setSpacing(8)
 
         cabecalho = QHBoxLayout()
 
         data = _parse_data(obs.get("criado_em"))
-        texto_data = data.strftime("%d/%m/%Y %H:%M") if data else "—"
+        texto_data = formatar_quando(data) if data else "—"
 
         lbl_data = QLabel(texto_data)
         lbl_data.setStyleSheet(f"""
@@ -192,13 +194,13 @@ class ObservacoesMixin:
             except Exception:
                 erro = response.text
 
-            QMessageBox.critical(self, "Erro", str(erro))
+            QMessageBox.critical(self, "Erro", mensagem_de_erro(erro))
 
     def _ao_adicionar_observacao_finalizado(self):
         self.bt_add_observacao.setEnabled(True)
 
     def _ao_observacao_erro(self, erro):
-        QMessageBox.critical(self, "Erro", str(erro))
+        QMessageBox.critical(self, "Erro", mensagem_de_erro(erro))
 
     def excluir_observacao(self, observacao_id):
 
@@ -226,4 +228,4 @@ class ObservacoesMixin:
             except Exception:
                 erro = response.text
 
-            QMessageBox.critical(self, "Erro", str(erro))
+            QMessageBox.critical(self, "Erro", mensagem_de_erro(erro))

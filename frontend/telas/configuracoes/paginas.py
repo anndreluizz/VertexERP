@@ -23,6 +23,7 @@ from design.widgets import (
 from widgets.fields.cpf_field import CpfCnpjField
 from widgets.fields.phone_field import PhoneField
 from widgets.fields.email_field import EmailField
+from widgets.toast import informar
 
 
 class PaginasMixin:
@@ -33,13 +34,13 @@ class PaginasMixin:
         pagina = QWidget()
         layout = QVBoxLayout(pagina)
         layout.setContentsMargins(0, 0, 0, 0)
-        layout.setSpacing(14)
+        layout.setSpacing(16)
 
         lbl_secao = self._titulo_bloco("DADOS DA LOJA")
         layout.addWidget(lbl_secao)
 
         linha_logo = QHBoxLayout()
-        linha_logo.setSpacing(14)
+        linha_logo.setSpacing(16)
 
         self.logo_bytes = None
 
@@ -49,7 +50,7 @@ class PaginasMixin:
         self._exibir_logo_padrao()
 
         col_logo = QVBoxLayout()
-        col_logo.setSpacing(6)
+        col_logo.setSpacing(8)
 
         bt_escolher_logo = BotaoSecundario("Escolher Logo", icone_nome="package")
         bt_escolher_logo.setMinimumHeight(38)
@@ -92,7 +93,7 @@ class PaginasMixin:
         pagina = QWidget()
         layout = QVBoxLayout(pagina)
         layout.setContentsMargins(0, 0, 0, 0)
-        layout.setSpacing(14)
+        layout.setSpacing(16)
 
         lbl_secao = self._titulo_bloco("RECEBIMENTO VIA PIX")
         layout.addWidget(lbl_secao)
@@ -127,7 +128,7 @@ class PaginasMixin:
         pagina = QWidget()
         layout = QVBoxLayout(pagina)
         layout.setContentsMargins(0, 0, 0, 0)
-        layout.setSpacing(14)
+        layout.setSpacing(16)
 
         lbl_secao = self._titulo_bloco("ATALHOS DE TECLADO DO PDV")
         layout.addWidget(lbl_secao)
@@ -163,7 +164,7 @@ class PaginasMixin:
         pagina = QWidget()
         layout = QVBoxLayout(pagina)
         layout.setContentsMargins(0, 0, 0, 0)
-        layout.setSpacing(14)
+        layout.setSpacing(16)
 
         lbl_secao = self._titulo_bloco("INTEGRAÇÃO COM WHATSAPP (VIA Z-API)")
         layout.addWidget(lbl_secao)
@@ -228,7 +229,7 @@ class PaginasMixin:
         pagina = QWidget()
         layout = QVBoxLayout(pagina)
         layout.setContentsMargins(0, 0, 0, 0)
-        layout.setSpacing(14)
+        layout.setSpacing(16)
 
         lbl_secao = self._titulo_bloco("ENVIO DE E-MAIL (SMTP)")
         layout.addWidget(lbl_secao)
@@ -398,7 +399,7 @@ class PaginasMixin:
         usuario_id = (me() or {}).get("id")
         preferencias_service.salvar(usuario_id, "pdv_atalhos", teclas)
 
-        QMessageBox.information(
+        informar(
             self,
             "Salvo",
             "Atalhos salvos. Vão valer na próxima vez que você abrir o PDV.",

@@ -105,15 +105,15 @@ class ImportarProdutosCsvDialog(DialogoPadrao):
 
         cartao = Card(sombra=False)
         linha = QHBoxLayout(cartao)
-        linha.setContentsMargins(18, 16, 18, 16)
-        linha.setSpacing(14)
+        linha.setContentsMargins(16, 16, 16, 16)
+        linha.setSpacing(16)
 
         bolinha = QLabel(str(numero))
         bolinha.setFixedSize(34, 34)
         bolinha.setAlignment(Qt.AlignCenter)
         bolinha.setStyleSheet(f"""
             background:{tokens.PRIMARIA_CLARA}; color:{tokens.PRIMARIA};
-            border-radius:17px; font-weight:800; font-size:{tokens.TAMANHO_BASE}px;
+            border-radius:17px; font-weight:700; font-size:{tokens.TAMANHO_BASE}px;
         """)
 
         col = QVBoxLayout()
@@ -121,7 +121,7 @@ class ImportarProdutosCsvDialog(DialogoPadrao):
         lbl_titulo = QLabel(titulo)
         lbl_titulo.setStyleSheet(f"""
             background:transparent; color:{tokens.TEXTO};
-            font-size:{tokens.TAMANHO_MD}px; font-weight:800;
+            font-size:{tokens.TAMANHO_MD}px; font-weight:700;
         """)
         lbl_texto = QLabel(texto)
         lbl_texto.setWordWrap(True)
@@ -143,7 +143,7 @@ class ImportarProdutosCsvDialog(DialogoPadrao):
         pagina = QWidget()
         layout = QVBoxLayout(pagina)
         layout.setContentsMargins(0, 0, 0, 0)
-        layout.setSpacing(12)
+        layout.setSpacing(16)
 
         bt_modelo = BotaoSecundario("Baixar modelo CSV", icone_nome="download")
         bt_modelo.clicked.connect(self._baixar_modelo)
@@ -168,7 +168,7 @@ class ImportarProdutosCsvDialog(DialogoPadrao):
         aviso.setWordWrap(True)
         aviso.setStyleSheet(f"""
             background:{tokens.ALERTA_CLARO}; color:{tokens.ALERTA_TEXTO};
-            font-size:{tokens.TAMANHO_SM}px; font-weight:600;
+            font-size:{tokens.TAMANHO_SM}px; font-weight:700;
             border-radius:{tokens.RADIUS_SM}px; padding:12px 14px;
         """)
         layout.addWidget(aviso)
@@ -264,7 +264,7 @@ class ImportarProdutosCsvDialog(DialogoPadrao):
         pagina = QWidget()
         layout = QVBoxLayout(pagina)
         layout.setContentsMargins(0, 0, 0, 0)
-        layout.setSpacing(12)
+        layout.setSpacing(16)
 
         # contagens em selos: dá pra bater o olho no que vai acontecer
         self.linha_resumo = QHBoxLayout()

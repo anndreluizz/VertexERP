@@ -29,6 +29,7 @@ from design.widgets import (
     DialogoPadrao,
 )
 from telas.ficha_cliente.comum import _botao_data_rapida, _dia_com_hora_atual
+from utils.erros import mensagem_de_erro
 
 
 class _OpcaoTipoRegistro(QFrame):
@@ -49,7 +50,7 @@ class _OpcaoTipoRegistro(QFrame):
         self.setCursor(Qt.PointingHandCursor)
 
         layout = QVBoxLayout(self)
-        layout.setContentsMargins(14, 12, 14, 12)
+        layout.setContentsMargins(16, 16, 16, 16)
         layout.setSpacing(2)
 
         lbl_titulo = QLabel(titulo)
@@ -121,7 +122,7 @@ class LancarFiadoDialog(DialogoPadrao):
         lbl_itens_titulo = QLabel("Descrição (itens comprados)")
         lbl_itens_titulo.setStyleSheet(f"""
             background:transparent; font-size:{tokens.TAMANHO_SM}px;
-            font-weight:600; color:{tokens.TEXTO_SECUNDARIO};
+            font-weight:700; color:{tokens.TEXTO_SECUNDARIO};
         """)
 
         self.itens = CampoTexto("Ex: mochila, caderno")
@@ -141,7 +142,7 @@ class LancarFiadoDialog(DialogoPadrao):
         lbl_data_titulo = QLabel("Data da compra")
         lbl_data_titulo.setStyleSheet(f"""
             background:transparent; font-size:{tokens.TAMANHO_SM}px;
-            font-weight:600; color:{tokens.TEXTO_SECUNDARIO};
+            font-weight:700; color:{tokens.TEXTO_SECUNDARIO};
         """)
 
         self.data = QDateEdit()
@@ -190,8 +191,8 @@ class LancarFiadoDialog(DialogoPadrao):
         """)
 
         layout = QHBoxLayout(card)
-        layout.setContentsMargins(16, 14, 16, 14)
-        layout.setSpacing(14)
+        layout.setContentsMargins(16, 16, 16, 16)
+        layout.setSpacing(16)
 
         avatar = Avatar(self.cliente.get("nome", ""), tamanho=44)
         layout.addWidget(avatar)
@@ -205,7 +206,7 @@ class LancarFiadoDialog(DialogoPadrao):
         nome = QLabel(self.cliente.get("nome") or "")
         nome.setStyleSheet(f"""
             background:transparent; font-size:{tokens.TAMANHO_MD}px;
-            font-weight:800; color:{tokens.TEXTO};
+            font-weight:700; color:{tokens.TEXTO};
         """)
         linha_nome.addWidget(nome)
 
@@ -272,7 +273,7 @@ class LancarFiadoDialog(DialogoPadrao):
         lbl_valor = QLabel(valor)
         lbl_valor.setStyleSheet(f"""
             background:transparent; font-size:{tokens.TAMANHO_MD}px;
-            font-weight:800; color:{cor};
+            font-weight:700; color:{cor};
         """)
 
         col.addWidget(lbl_rotulo)
@@ -297,7 +298,7 @@ class LancarFiadoDialog(DialogoPadrao):
         layout.addWidget(lbl_titulo)
 
         linha = QHBoxLayout()
-        linha.setSpacing(10)
+        linha.setSpacing(8)
 
         self.cartao_tipo_compra = _OpcaoTipoRegistro(
             "Compra fiada", "Nova compra de produtos"
@@ -345,7 +346,7 @@ class LancarFiadoDialog(DialogoPadrao):
         linha.setSpacing(16)
 
         col_valor = QVBoxLayout()
-        col_valor.setSpacing(6)
+        col_valor.setSpacing(8)
 
         linha_titulos = QHBoxLayout()
         linha_titulos.setSpacing(8)
@@ -353,13 +354,13 @@ class LancarFiadoDialog(DialogoPadrao):
         self.lbl_valor_titulo = QLabel("Valor unitário (R$)")
         self.lbl_valor_titulo.setStyleSheet(f"""
             background:transparent; font-size:{tokens.TAMANHO_SM}px;
-            font-weight:600; color:{tokens.TEXTO_SECUNDARIO};
+            font-weight:700; color:{tokens.TEXTO_SECUNDARIO};
         """)
 
         self.lbl_quantidade = QLabel("Qtd")
         self.lbl_quantidade.setStyleSheet(f"""
             background:transparent; font-size:{tokens.TAMANHO_SM}px;
-            font-weight:600; color:{tokens.TEXTO_SECUNDARIO};
+            font-weight:700; color:{tokens.TEXTO_SECUNDARIO};
         """)
 
         # quantidade x valor unitario = total da compra
@@ -395,7 +396,7 @@ class LancarFiadoDialog(DialogoPadrao):
         self.valor.setAlignment(Qt.AlignCenter)
         self.valor.setStyleSheet(f"""
             QLineEdit {{
-                font-size:30px; font-weight:800; color:{tokens.ERRO};
+                font-size:30px; font-weight:700; color:{tokens.ERRO};
                 border:none; border-bottom:2px solid {tokens.BORDA};
                 padding:6px 0; background:transparent;
             }}
@@ -419,11 +420,11 @@ class LancarFiadoDialog(DialogoPadrao):
         """)
 
         layout = QVBoxLayout(caixa)
-        layout.setContentsMargins(14, 10, 14, 10)
+        layout.setContentsMargins(16, 8, 16, 8)
         layout.setSpacing(8)
 
         topo = QHBoxLayout()
-        topo.setSpacing(6)
+        topo.setSpacing(8)
 
         icone_lbl = QLabel()
         icone_lbl.setPixmap(icone_pixmap("bar-chart-2", cor=tokens.SECUNDARIA_HOVER, tamanho=13))
@@ -441,7 +442,7 @@ class LancarFiadoDialog(DialogoPadrao):
         layout.addLayout(topo)
 
         linha_valores = QHBoxLayout()
-        linha_valores.setSpacing(10)
+        linha_valores.setSpacing(8)
 
         col_atual = QVBoxLayout()
         col_atual.setSpacing(1)
@@ -451,7 +452,7 @@ class LancarFiadoDialog(DialogoPadrao):
         """)
         self.lbl_preview_saldo_atual = QLabel(formatar_moeda(self._saldo_atual))
         self.lbl_preview_saldo_atual.setStyleSheet(f"""
-            background:transparent; font-size:{tokens.TAMANHO_SM}px; font-weight:800; color:{tokens.TEXTO};
+            background:transparent; font-size:{tokens.TAMANHO_SM}px; font-weight:700; color:{tokens.TEXTO};
         """)
         col_atual.addWidget(lbl_atual_rotulo)
         col_atual.addWidget(self.lbl_preview_saldo_atual)
@@ -469,7 +470,7 @@ class LancarFiadoDialog(DialogoPadrao):
         """)
         self.lbl_preview_novo_saldo = QLabel(formatar_moeda(self._saldo_atual))
         self.lbl_preview_novo_saldo.setStyleSheet(f"""
-            background:transparent; font-size:{tokens.TAMANHO_SM}px; font-weight:800; color:{tokens.SECUNDARIA_HOVER};
+            background:transparent; font-size:{tokens.TAMANHO_SM}px; font-weight:700; color:{tokens.SECUNDARIA_HOVER};
         """)
         col_novo.addWidget(lbl_novo_rotulo)
         col_novo.addWidget(self.lbl_preview_novo_saldo)
@@ -483,7 +484,7 @@ class LancarFiadoDialog(DialogoPadrao):
         self.lbl_preview_aviso.setWordWrap(True)
         self.lbl_preview_aviso.setStyleSheet(f"""
             background:transparent; font-size:{tokens.TAMANHO_SM}px;
-            font-weight:600; color:{tokens.ALERTA_TEXTO};
+            font-weight:700; color:{tokens.ALERTA_TEXTO};
         """)
         self.lbl_preview_aviso.hide()
         layout.addWidget(self.lbl_preview_aviso)
@@ -520,7 +521,7 @@ class LancarFiadoDialog(DialogoPadrao):
             border-radius:{tokens.RADIUS_SM}px;
         """)
         self.lbl_preview_novo_saldo.setStyleSheet(f"""
-            background:transparent; font-size:{tokens.TAMANHO_SM}px; font-weight:800;
+            background:transparent; font-size:{tokens.TAMANHO_SM}px; font-weight:700;
             color:{tokens.ALERTA_TEXTO if passa else tokens.SECUNDARIA_HOVER};
         """)
         if passa:
@@ -553,7 +554,7 @@ class LancarFiadoDialog(DialogoPadrao):
         """)
 
         layout = QHBoxLayout(banner)
-        layout.setContentsMargins(12, 10, 12, 10)
+        layout.setContentsMargins(16, 8, 16, 8)
         layout.setSpacing(8)
 
         icone_lbl = QLabel()
@@ -667,7 +668,7 @@ class LancarFiadoDialog(DialogoPadrao):
             except Exception:
                 erro = response.text
 
-            QMessageBox.critical(self, "Erro", str(erro))
+            QMessageBox.critical(self, "Erro", mensagem_de_erro(erro))
 
     def _ao_fiado_erro(self, erro):
-        QMessageBox.critical(self, "Erro", str(erro))
+        QMessageBox.critical(self, "Erro", mensagem_de_erro(erro))

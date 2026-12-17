@@ -104,3 +104,26 @@ def subtotal_item(preco, quantidade):
 
     valor = Decimal(str(preco)) * Decimal(str(quantidade))
     return float(valor.quantize(Decimal("0.01"), rounding=ROUND_HALF_UP))
+
+
+def formatar_quando(data, agora=None):
+    """"agora", "há 5 min", "há 3 h", "ontem 14:30" ou "12/12/2026 14:30" --
+    sem segundos. So' pra tela; exportacao/impressao usa data completa."""
+    from datetime import datetime
+
+    agora = agora or datetime.now()
+    if data.tzinfo is not None and agora.tzinfo is None:
+        data = data.astimezone().replace(tzinfo=None)
+    diff = agora - data
+    minutos = int(diff.total_seconds() // 60)
+    if minutos < 1:
+        return "agora"
+    if minutos < 60:
+        return f"há {minutos} min"
+    hora = data.strftime("%H:%M")
+    dias = (agora.date() - data.date()).days
+    if dias == 0:
+        return f"há {minutos // 60} h"
+    if dias == 1:
+        return f"ontem {hora}"
+    return data.strftime("%d/%m/%Y ") + hora

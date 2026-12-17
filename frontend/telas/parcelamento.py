@@ -23,6 +23,7 @@ from services.conta_pagar_service import (
 from services.worker import rodar_em_thread
 from utils.formatacao import formatar_moeda
 from widgets.tables.standard_table import StandardTable
+from utils.erros import mensagem_de_erro
 
 _SITUACAO = {"PAGO": "Paga", "PENDENTE": "Em aberto", "CANCELADO": "Cancelada"}
 
@@ -65,7 +66,7 @@ class ParcelamentoDialog(DialogoPadrao):
         self.alterou = False
 
         kpis = QHBoxLayout()
-        kpis.setSpacing(12)
+        kpis.setSpacing(16)
         self.card_total = CardKPI("Total", "file-text", tokens.PRIMARIA)
         self.card_pago = CardKPI("Já pago", "check", tokens.SECUNDARIA)
         self.card_falta = CardKPI("Falta pagar", "wallet", tokens.ALERTA, destaque=True)
@@ -144,7 +145,7 @@ class ParcelamentoDialog(DialogoPadrao):
         celula = QWidget()
         celula.setStyleSheet("background:transparent;")
         lay = QHBoxLayout(celula)
-        lay.setContentsMargins(6, 2, 6, 2)
+        lay.setContentsMargins(8, 2, 8, 2)
 
         if parcela.get("numero_boleto"):
             botao = QPushButton(" Copiar")
@@ -164,9 +165,9 @@ class ParcelamentoDialog(DialogoPadrao):
         botao.setStyleSheet(f"""
             QPushButton {{
                 background:transparent; border:none; color:{tokens.PRIMARIA};
-                font-weight:600; text-align:left; padding:2px 4px;
+                font-weight:700; text-align:left; padding:2px 4px;
             }}
-            QPushButton:hover {{ background:{tokens.PRIMARIA_CLARA}; border-radius:6px; }}
+            QPushButton:hover {{ background:{tokens.PRIMARIA_CLARA}; border-radius:8px; }}
         """)
         lay.addWidget(botao)
         lay.addStretch()
@@ -222,7 +223,7 @@ class ParcelamentoDialog(DialogoPadrao):
         self.carregar()
 
     def _ao_erro(self, erro):
-        QMessageBox.critical(self, "Erro", str(erro))
+        QMessageBox.critical(self, "Erro", mensagem_de_erro(erro))
 
     def cancelar_restantes(self):
 

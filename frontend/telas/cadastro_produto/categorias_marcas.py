@@ -10,6 +10,7 @@ from services.marca_service import listar_marcas, criar_marca
 from telas.gerenciar_categorias import GerenciarCategoriasDialog
 from telas.gerenciar_marcas import GerenciarMarcasDialog
 from services.worker import rodar_em_thread
+from utils.erros import mensagem_de_erro
 
 
 def _criar_categoria_com_nome(nome):
@@ -90,10 +91,10 @@ class CategoriasMarcasMixin:
             except Exception:
                 erro = response.text
 
-            QMessageBox.critical(self, "Erro", str(erro))
+            QMessageBox.critical(self, "Erro", mensagem_de_erro(erro))
 
     def _ao_criar_categoria_erro(self, erro):
-        QMessageBox.critical(self, "Erro", str(erro))
+        QMessageBox.critical(self, "Erro", mensagem_de_erro(erro))
 
     def gerenciar_categorias(self):
 
@@ -172,10 +173,10 @@ class CategoriasMarcasMixin:
             except Exception:
                 erro = response.text
 
-            QMessageBox.critical(self, "Erro", str(erro))
+            QMessageBox.critical(self, "Erro", mensagem_de_erro(erro))
 
     def _ao_criar_marca_erro(self, erro):
-        QMessageBox.critical(self, "Erro", str(erro))
+        QMessageBox.critical(self, "Erro", mensagem_de_erro(erro))
 
     def gerenciar_marcas(self):
 

@@ -100,7 +100,7 @@ class FinanceiroMixin:
         layout.addLayout(filtro_layout)
 
         cards_layout = QHBoxLayout()
-        cards_layout.setSpacing(14)
+        cards_layout.setSpacing(16)
 
         self.card_faturamento = CardKPI(
             "Faturamento Bruto", "dollar-sign", tokens.PRIMARIA, destaque=True

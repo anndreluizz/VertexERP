@@ -20,6 +20,7 @@ from services import comprovante_service
 from services.api import configuracoes
 from services.conta_pagar_service import atualizar_conta_pagar, pagar_conta_pagar
 from services.worker import rodar_em_thread
+from utils.erros import mensagem_de_erro
 from utils.documento_html import (
     ESTILO_BODY,
     bloco_total,
@@ -129,8 +130,8 @@ class PagamentoDespesaDialog(QDialog):
 
         pagina = QFrame()
         layout = QVBoxLayout(pagina)
-        layout.setContentsMargins(28, 20, 28, 20)
-        layout.setSpacing(14)
+        layout.setContentsMargins(32, 24, 32, 24)
+        layout.setSpacing(16)
 
         bloco_dados = QFrame()
         bloco_dados.setStyleSheet(f"""
@@ -138,8 +139,8 @@ class PagamentoDespesaDialog(QDialog):
         """)
 
         dados_layout = QVBoxLayout(bloco_dados)
-        dados_layout.setContentsMargins(18, 16, 18, 16)
-        dados_layout.setSpacing(10)
+        dados_layout.setContentsMargins(16, 16, 16, 16)
+        dados_layout.setSpacing(8)
 
         self.lbl_categoria = self._linha_dado(dados_layout, "Categoria")
         self.lbl_descricao = self._linha_dado(dados_layout, "Descrição")
@@ -151,7 +152,7 @@ class PagamentoDespesaDialog(QDialog):
         lbl_forma_titulo = QLabel("Forma de pagamento")
         lbl_forma_titulo.setStyleSheet(f"""
             background:transparent; font-size:{tokens.TAMANHO_SM}px;
-            font-weight:600; color:{tokens.TEXTO_SECUNDARIO};
+            font-weight:700; color:{tokens.TEXTO_SECUNDARIO};
         """)
         layout.addWidget(lbl_forma_titulo)
 
@@ -179,7 +180,7 @@ class PagamentoDespesaDialog(QDialog):
         lbl_obs_titulo = QLabel("Observação (opcional)")
         lbl_obs_titulo.setStyleSheet(f"""
             background:transparent; font-size:{tokens.TAMANHO_SM}px;
-            font-weight:600; color:{tokens.TEXTO_SECUNDARIO};
+            font-weight:700; color:{tokens.TEXTO_SECUNDARIO};
         """)
 
         self.observacao = CampoTexto("Ex: pago com desconto combinado...")
@@ -190,7 +191,7 @@ class PagamentoDespesaDialog(QDialog):
         lbl_comprovante_titulo = QLabel("Comprovante (opcional)")
         lbl_comprovante_titulo.setStyleSheet(f"""
             background:transparent; font-size:{tokens.TAMANHO_SM}px;
-            font-weight:600; color:{tokens.TEXTO_SECUNDARIO};
+            font-weight:700; color:{tokens.TEXTO_SECUNDARIO};
         """)
         layout.addWidget(lbl_comprovante_titulo)
 
@@ -205,7 +206,7 @@ class PagamentoDespesaDialog(QDialog):
             QPushButton {{
                 background:{tokens.FUNDO}; border:1.5px solid {tokens.BORDA};
                 border-radius:{tokens.RADIUS_SM}px; padding:0 14px;
-                font-size:{tokens.TAMANHO_SM}px; font-weight:600; color:{tokens.TEXTO};
+                font-size:{tokens.TAMANHO_SM}px; font-weight:700; color:{tokens.TEXTO};
             }}
             QPushButton:hover {{ background:{tokens.BORDA}; }}
         """)
@@ -226,7 +227,7 @@ class PagamentoDespesaDialog(QDialog):
         layout.addStretch()
 
         botoes = QHBoxLayout()
-        botoes.setSpacing(10)
+        botoes.setSpacing(8)
 
         bt_cancelar = BotaoSecundario("Cancelar")
         bt_cancelar.setMinimumWidth(140)
@@ -386,7 +387,7 @@ class PagamentoDespesaDialog(QDialog):
                 erro = response_obs.json()["detail"]
             except Exception:
                 erro = response_obs.text
-            QMessageBox.critical(self, "Erro", str(erro))
+            QMessageBox.critical(self, "Erro", mensagem_de_erro(erro))
             return
 
         if response.status_code != 200:
@@ -394,7 +395,7 @@ class PagamentoDespesaDialog(QDialog):
                 erro = response.json()["detail"]
             except Exception:
                 erro = response.text
-            QMessageBox.critical(self, "Erro", str(erro))
+            QMessageBox.critical(self, "Erro", mensagem_de_erro(erro))
             return
 
         self._pagamento_confirmado = True
@@ -410,7 +411,7 @@ class PagamentoDespesaDialog(QDialog):
         self.paginas.setCurrentWidget(self.pagina_comprovante)
 
     def _ao_confirmar_erro(self, erro):
-        QMessageBox.critical(self, "Erro", str(erro))
+        QMessageBox.critical(self, "Erro", mensagem_de_erro(erro))
 
     def _ao_confirmar_finalizado(self):
         self.bt_confirmar.setEnabled(True)
@@ -434,8 +435,8 @@ class PagamentoDespesaDialog(QDialog):
 
         pagina = QFrame()
         layout = QVBoxLayout(pagina)
-        layout.setContentsMargins(24, 20, 24, 20)
-        layout.setSpacing(14)
+        layout.setContentsMargins(24, 24, 24, 24)
+        layout.setSpacing(16)
 
         self.lbl_comprovante = QLabel()
         self.lbl_comprovante.setWordWrap(True)
@@ -448,7 +449,7 @@ class PagamentoDespesaDialog(QDialog):
         layout.addWidget(self.lbl_comprovante, stretch=1)
 
         botoes = QHBoxLayout()
-        botoes.setSpacing(10)
+        botoes.setSpacing(8)
 
         bt_imprimir = BotaoSecundario("Imprimir", icone_nome="printer")
         bt_imprimir.setMinimumHeight(44)

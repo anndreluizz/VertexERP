@@ -56,6 +56,9 @@ from services.worker import rodar_em_thread, em_paralelo
 from services import api
 from utils.formatacao import formatar_moeda
 from widgets.estado_async import PainelErro, linhas_esqueleto_tabela
+from widgets.toast import informar
+from widgets.estado_vazio import EstadoVazio
+from utils.erros import mensagem_de_erro
 
 
 def _excluir_produtos_em_lote(ids, nomes):
@@ -154,7 +157,7 @@ class Produtos(QWidget):
         self.setStyleSheet(f"background:{tokens.FUNDO};")
 
         layout = QVBoxLayout(self)
-        layout.setContentsMargins(28, 20, 28, 20)
+        layout.setContentsMargins(32, 24, 32, 24)
         layout.setSpacing(16)
 
         # ======================
@@ -162,7 +165,7 @@ class Produtos(QWidget):
         # ======================
 
         cabecalho = QHBoxLayout()
-        cabecalho.setSpacing(12)
+        cabecalho.setSpacing(16)
 
         self.bt_voltar = QPushButton()
         self.bt_voltar.setFixedSize(36, 36)
@@ -193,7 +196,7 @@ class Produtos(QWidget):
         titulo = QLabel("Produtos")
         titulo.setStyleSheet(f"""
             background:transparent; font-size:{tokens.TAMANHO_LG}px;
-            font-weight:800; color:{tokens.TEXTO};
+            font-weight:700; color:{tokens.TEXTO};
         """)
 
         subtitulo = QLabel(
@@ -242,7 +245,7 @@ class Produtos(QWidget):
         # ======================
 
         resumo_layout = QGridLayout()
-        resumo_layout.setSpacing(14)
+        resumo_layout.setSpacing(16)
 
         # 4 números numa linha (eram 7 em duas linhas, todos com a
         # mesma legenda repetida). Categorias e inativos viraram
@@ -282,7 +285,7 @@ class Produtos(QWidget):
         """
 
         barra = QHBoxLayout()
-        barra.setSpacing(10)
+        barra.setSpacing(8)
 
         self.pesquisa = CampoTexto("Buscar por nome, código ou código de barras...")
         self.pesquisa.setMinimumWidth(260)
@@ -473,13 +476,9 @@ class Produtos(QWidget):
         self.painel_erro.tentar_novamente.connect(self.carregar)
         conteudo_layout.addWidget(self.painel_erro)
 
-        self.lbl_vazio = QLabel("")
-        self.lbl_vazio.setAlignment(Qt.AlignCenter)
-        self.lbl_vazio.setWordWrap(True)
-        self.lbl_vazio.setStyleSheet(f"""
-            background:transparent; color:{tokens.TEXTO_TERCIARIO};
-            font-size:{tokens.TAMANHO_MD}px; padding:32px;
-        """)
+        self.lbl_vazio = EstadoVazio(
+            "", "Cadastrar primeiro produto", lambda: self.bt_novo.click()
+        )
         self.lbl_vazio.hide()
         conteudo_layout.addWidget(self.lbl_vazio, stretch=1)
 
@@ -932,8 +931,9 @@ class Produtos(QWidget):
             self.lbl_vazio.setText(
                 "Nenhum produto encontrado para esse filtro."
                 if filtro_ativo
-                else "Nenhum produto cadastrado ainda. Clique em "
-                     '"Novo Produto" para começar.'
+                else "Nenhum produto cadastrado ainda.\n"
+                     "Cadastre o primeiro pra poder vender.",
+                com_botao=not filtro_ativo,
             )
             self.lbl_vazio.show()
         else:
@@ -1154,12 +1154,12 @@ class Produtos(QWidget):
         container.setStyleSheet("background:transparent;")
         layout = QVBoxLayout(container)
         layout.setContentsMargins(0, 0, 0, 0)
-        layout.setSpacing(5)
+        layout.setSpacing(8)
         layout.setAlignment(Qt.AlignCenter)
 
         selo = Badge(str(estoque), variante)
         # numero legivel de longe (antes 12px, perdido sobre a barra)
-        selo.setStyleSheet(selo.styleSheet() + f"font-size:{tokens.TAMANHO_MD}px; font-weight:800; padding:2px 12px;")
+        selo.setStyleSheet(selo.styleSheet() + f"font-size:{tokens.TAMANHO_MD}px; font-weight:700; padding:2px 12px;")
         layout.addWidget(selo, 0, Qt.AlignHCenter)
 
         base = minimo * 3 if minimo > 0 else max(estoque, 1)
@@ -1186,7 +1186,7 @@ class Produtos(QWidget):
         container.setStyleSheet("background:transparent;")
         layout = QHBoxLayout(container)
         layout.setContentsMargins(4, 0, 4, 0)
-        layout.setSpacing(6)
+        layout.setSpacing(8)
         layout.setAlignment(Qt.AlignCenter)
 
         bt_editar = botao_acao_linha(
@@ -1294,7 +1294,7 @@ class Produtos(QWidget):
                 "Não foi possível excluir: " + ", ".join(falhas),
             )
         else:
-            QMessageBox.information(
+            informar(
                 self, "Sucesso", f"{total} produto(s) excluído(s)."
             )
 
@@ -1333,7 +1333,7 @@ class Produtos(QWidget):
                 background:{Avatar.CORES_FUNDO[indice]};
                 color:{Avatar.CORES_TEXTO[indice]};
                 border-radius:{tokens.RADIUS_SM}px;
-                font-size:{tokens.TAMANHO_LG}px; font-weight:800;
+                font-size:{tokens.TAMANHO_LG}px; font-weight:700;
             """)
 
         # centralizado na célula (sozinho, o QLabel grudava no topo)
@@ -1465,7 +1465,7 @@ class Produtos(QWidget):
             )
 
     def _ao_novo_produto_erro(self, erro):
-        QMessageBox.critical(self, "Erro", str(erro))
+        QMessageBox.critical(self, "Erro", mensagem_de_erro(erro))
 
     def _ao_novo_produto_finalizado(self):
         self.bt_novo.setEnabled(True)
@@ -1522,7 +1522,7 @@ class Produtos(QWidget):
                 pixmap.loadFromData(tela.imagem_bytes)
                 self._cache_fotos[produto["id"]] = self._miniatura(pixmap)
 
-            QMessageBox.information(
+            informar(
                 self,
                 "Sucesso",
                 "Produto atualizado com sucesso."
@@ -1544,7 +1544,7 @@ class Produtos(QWidget):
             )
 
     def _ao_editar_produto_erro(self, erro):
-        QMessageBox.critical(self, "Erro", str(erro))
+        QMessageBox.critical(self, "Erro", mensagem_de_erro(erro))
 
     # ==========================================
     # EXCLUIR PRODUTO
@@ -1580,7 +1580,7 @@ class Produtos(QWidget):
 
         if response.status_code == 200:
 
-            QMessageBox.information(
+            informar(
                 self,
                 "Sucesso",
                 "Produto excluído."
@@ -1614,7 +1614,7 @@ class Produtos(QWidget):
     def exportar_csv(self):
 
         if not self.produtos_exibidos:
-            QMessageBox.information(
+            informar(
                 self,
                 "Nada para exportar",
                 "Não há produtos na lista atual pra exportar.",
@@ -1655,9 +1655,9 @@ class Produtos(QWidget):
                         "Ativo" if produto.get("ativo", True) else "Inativo",
                     ])
 
-            QMessageBox.information(
+            informar(
                 self, "Sucesso", "Produtos exportados com sucesso."
             )
 
         except OSError as erro:
-            QMessageBox.critical(self, "Erro", str(erro))
+            QMessageBox.critical(self, "Erro", mensagem_de_erro(erro))

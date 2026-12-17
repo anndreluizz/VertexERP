@@ -34,7 +34,7 @@ class ConectarServidorDialog(QDialog):
         self.setStyleSheet(f"background:{tokens.CARD};")
 
         layout = QVBoxLayout(self)
-        layout.setContentsMargins(32, 28, 32, 24)
+        layout.setContentsMargins(32, 32, 32, 24)
         layout.setSpacing(8)
 
         icone = QLabel()
@@ -52,7 +52,7 @@ class ConectarServidorDialog(QDialog):
         titulo.setAlignment(Qt.AlignCenter)
         titulo.setStyleSheet(f"""
             background:transparent; font-size:{tokens.TAMANHO_LG}px;
-            font-weight:800; color:{tokens.TEXTO};
+            font-weight:700; color:{tokens.TEXTO};
         """)
 
         subtitulo = QLabel(
@@ -95,7 +95,7 @@ class ConectarServidorDialog(QDialog):
         layout.addStretch()
 
         linha_botoes = QHBoxLayout()
-        linha_botoes.setSpacing(10)
+        linha_botoes.setSpacing(8)
 
         self.bt_testar = BotaoSecundario("Testar Conexão")
         self.bt_testar.setMinimumHeight(44)

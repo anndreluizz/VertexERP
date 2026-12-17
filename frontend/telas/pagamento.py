@@ -190,7 +190,7 @@ class PagamentoWindow(QDialog):
             aviso.setWordWrap(True)
             aviso.setStyleSheet(f"""
                 background:{tokens.ALERTA_CLARO}; color:{tokens.ALERTA_TEXTO};
-                padding:10px 24px; font-size:{tokens.TAMANHO_SM}px; font-weight:600;
+                padding:10px 24px; font-size:{tokens.TAMANHO_SM}px; font-weight:700;
             """)
             raiz.addWidget(aviso)
 
@@ -264,7 +264,7 @@ class PagamentoWindow(QDialog):
         )
 
         layout = QVBoxLayout(coluna)
-        layout.setContentsMargins(22, 18, 22, 18)
+        layout.setContentsMargins(24, 16, 24, 16)
         layout.setSpacing(4)
 
         layout.addWidget(self._texto_resumo(
@@ -328,7 +328,7 @@ class PagamentoWindow(QDialog):
     def _linha_resumo(self, rotulo, valor, cor_valor=None):
 
         linha = QHBoxLayout()
-        linha.setSpacing(10)
+        linha.setSpacing(8)
 
         lbl_rotulo = self._texto_resumo(rotulo, tokens.TEXTO_SIDEBAR, tokens.TAMANHO_SM, 500)
         # nome de produto comprido nao pode empurrar o valor pra fora
@@ -392,7 +392,7 @@ class PagamentoWindow(QDialog):
         )
         lbl_valor.setStyleSheet(
             f"background:transparent; border:none; font-size:{tamanho}px; "
-            f"font-weight:800; color:{cor};"
+            f"font-weight:700; color:{cor};"
         )
 
     def _construir_coluna_formas(self):
@@ -404,7 +404,7 @@ class PagamentoWindow(QDialog):
         )
 
         layout = QVBoxLayout(coluna)
-        layout.setContentsMargins(20, 18, 20, 18)
+        layout.setContentsMargins(24, 16, 24, 16)
         layout.setSpacing(8)
 
         layout.addWidget(self._rotulo_secao("FORMA DE PAGAMENTO"))
@@ -458,8 +458,8 @@ class PagamentoWindow(QDialog):
         """)
 
         layout = QHBoxLayout(linha)
-        layout.setContentsMargins(12, 8, 12, 8)
-        layout.setSpacing(10)
+        layout.setContentsMargins(16, 8, 16, 8)
+        layout.setSpacing(8)
 
         icone_cliente = QLabel()
         icone_cliente.setPixmap(icone_pixmap("user", cor=tokens.TEXTO_TERCIARIO, tamanho=16))
@@ -515,8 +515,8 @@ class PagamentoWindow(QDialog):
         coluna.setStyleSheet(f"background:{tokens.CARD};")
 
         layout = QVBoxLayout(coluna)
-        layout.setContentsMargins(24, 18, 24, 18)
-        layout.setSpacing(10)
+        layout.setContentsMargins(24, 16, 24, 16)
+        layout.setSpacing(8)
 
         # ---- valor da forma escolhida ----
 
@@ -555,7 +555,7 @@ class PagamentoWindow(QDialog):
         self.campo_valor.setStyleSheet(f"""
             QLineEdit {{
                 background:transparent; border:none;
-                font-size:32px; font-weight:800;
+                font-size:32px; font-weight:700;
                 color:{tokens.TEXTO}; padding:6px 0;
             }}
         """)
@@ -579,7 +579,7 @@ class PagamentoWindow(QDialog):
         self.lbl_troco_previa.setStyleSheet(
             f"background:{tokens.SUCESSO_CLARO}; color:{tokens.SECUNDARIA_HOVER}; "
             f"border-radius:{tokens.RADIUS_SM}px; padding:8px 12px; "
-            f"font-size:{tokens.TAMANHO_LG}px; font-weight:800;"
+            f"font-size:{tokens.TAMANHO_LG}px; font-weight:700;"
         )
         bloco_layout.addWidget(self.lbl_troco_previa)
 
@@ -587,7 +587,7 @@ class PagamentoWindow(QDialog):
         self.bloco_notas = QFrame()
         grade = QGridLayout(self.bloco_notas)
         grade.setContentsMargins(0, 4, 0, 0)
-        grade.setSpacing(6)
+        grade.setSpacing(8)
 
         botoes_notas = [(f"R$ {n}", n) for n in NOTAS] + [("Exato", None)]
         for indice, (rotulo, nota) in enumerate(botoes_notas):
@@ -616,7 +616,7 @@ class PagamentoWindow(QDialog):
         self.bloco_pix = QFrame()
         pix_layout = QHBoxLayout(self.bloco_pix)
         pix_layout.setContentsMargins(0, 4, 0, 0)
-        pix_layout.setSpacing(14)
+        pix_layout.setSpacing(16)
 
         self.lbl_qrcode = QLabel()
         self.lbl_qrcode.setAlignment(Qt.AlignCenter)
@@ -647,7 +647,7 @@ class PagamentoWindow(QDialog):
         self.lbl_escolha_forma.setStyleSheet(f"""
             background:{tokens.FUNDO}; color:{tokens.TEXTO_SECUNDARIO};
             border:1px dashed {tokens.BORDA}; border-radius:{tokens.RADIUS_SM}px;
-            font-size:14px; font-weight:600;
+            font-size:14px; font-weight:700;
         """)
         layout.addWidget(self.lbl_escolha_forma)
 
@@ -657,7 +657,7 @@ class PagamentoWindow(QDialog):
         layout.addWidget(self._rotulo_secao("PAGAMENTOS LANÇADOS"))
 
         self.lista_pagamentos = QVBoxLayout()
-        self.lista_pagamentos.setSpacing(6)
+        self.lista_pagamentos.setSpacing(8)
         layout.addLayout(self.lista_pagamentos)
 
         self.lbl_sem_pagamentos = QLabel("Nenhum pagamento lançado.")
@@ -676,7 +676,7 @@ class PagamentoWindow(QDialog):
         self.lbl_aviso.setVisible(False)
         self.lbl_aviso.setStyleSheet(
             f"background:transparent; font-size:12px; "
-            f"font-weight:600; color:{tokens.ERRO};"
+            f"font-weight:700; color:{tokens.ERRO};"
         )
         layout.addWidget(self.lbl_aviso)
 
@@ -701,7 +701,7 @@ class PagamentoWindow(QDialog):
 
         layout = QHBoxLayout(barra)
         layout.setContentsMargins(24, 0, 24, 0)
-        layout.setSpacing(18)
+        layout.setSpacing(16)
 
         for tecla, rotulo in (
             ("1-5", "Forma"),
@@ -720,7 +720,7 @@ class PagamentoWindow(QDialog):
     def _item_atalho(self, tecla, rotulo):
 
         item = QHBoxLayout()
-        item.setSpacing(6)
+        item.setSpacing(8)
 
         badge_tecla = QLabel(tecla)
         badge_tecla.setAlignment(Qt.AlignCenter)
@@ -1085,15 +1085,15 @@ class PagamentoWindow(QDialog):
         """)
 
         layout = QHBoxLayout(linha)
-        layout.setContentsMargins(12, 10, 8, 10)
-        layout.setSpacing(10)
+        layout.setContentsMargins(16, 8, 8, 8)
+        layout.setSpacing(8)
 
         # venda dividida: deixa claro qual é a 1ª e a 2ª forma
         if len(self.pagamentos) > 1:
             lbl_ordem = QLabel(f"{indice + 1}ª")
             lbl_ordem.setStyleSheet(
                 f"background:transparent; border:none; font-size:12px; "
-                f"font-weight:800; color:{tokens.TEXTO_TERCIARIO};"
+                f"font-weight:700; color:{tokens.TEXTO_TERCIARIO};"
             )
             layout.addWidget(lbl_ordem)
 
@@ -1125,7 +1125,7 @@ class PagamentoWindow(QDialog):
         lbl_valor = QLabel(f"R$ {_fmt(pagamento['valor'])}")
         lbl_valor.setStyleSheet(
             f"background:transparent; border:none; font-size:16px; "
-            f"font-weight:800; color:{tokens.TEXTO};"
+            f"font-weight:700; color:{tokens.TEXTO};"
         )
         layout.addWidget(lbl_valor)
 
@@ -1136,7 +1136,7 @@ class PagamentoWindow(QDialog):
         bt_remover.setCursor(Qt.PointingHandCursor)
         bt_remover.setToolTip("Remover este pagamento")
         bt_remover.setStyleSheet(f"""
-            QPushButton {{ background:transparent; border:none; border-radius:6px; }}
+            QPushButton {{ background:transparent; border:none; border-radius:8px; }}
             QPushButton:hover {{ background:{tokens.ERRO_CLARO}; }}
         """)
         bt_remover.clicked.connect(lambda checked=False, i=indice: self.remover_pagamento(i))

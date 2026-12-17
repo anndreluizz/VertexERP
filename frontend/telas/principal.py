@@ -50,6 +50,7 @@ from services.caixa_service import caixa_aberto, abrir_caixa
 from services.preferencias_service import salvar_tema_escuro
 from services.worker import rodar_em_thread
 from utils.formatacao import formatar_moeda
+from widgets.toast import informar
 
 # intervalo da checagem de "sem conexao com o servidor" em segundo
 # plano (ver Header.definir_online) -- nao precisa ser rapido, e so'
@@ -88,15 +89,15 @@ class FaixaAvisoBackup(QFrame):
         """)
 
         layout = QHBoxLayout(self)
-        layout.setContentsMargins(20, 8, 12, 8)
-        layout.setSpacing(12)
+        layout.setContentsMargins(24, 8, 16, 8)
+        layout.setSpacing(16)
 
         self.lbl_mensagem = QLabel()
         self.lbl_mensagem.setWordWrap(True)
         self.lbl_mensagem.setStyleSheet(f"""
             background: transparent; border: none;
             color: {tokens.ALERTA_TEXTO};
-            font-size: {tokens.TAMANHO_SM}px; font-weight: 600;
+            font-size: {tokens.TAMANHO_SM}px; font-weight: 700;
         """)
         layout.addWidget(self.lbl_mensagem, stretch=1)
 
@@ -626,7 +627,7 @@ class PrincipalWindow(QMainWindow):
         if self.paginas.currentWidget() is self.pdv:
             self.pdv.iniciar_troca(credito, cliente)
         else:
-            QMessageBox.information(
+            informar(
                 self,
                 "Troca",
                 "A devolução foi registrada, mas o PDV não abriu. Devolva "

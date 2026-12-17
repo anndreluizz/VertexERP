@@ -11,6 +11,7 @@ from services.worker import rodar_em_thread
 from services import api
 
 from design.widgets import DialogoGerenciar, pedir_texto
+from utils.erros import mensagem_de_erro
 
 
 def _listar_categorias_ativas():
@@ -114,10 +115,10 @@ class GerenciarCategoriasDialog(DialogoGerenciar):
                 )
             except Exception:
                 erro = response.text
-            QMessageBox.critical(self, "Erro", str(erro))
+            QMessageBox.critical(self, "Erro", mensagem_de_erro(erro))
 
     def _ao_mutacao_erro(self, erro):
-        QMessageBox.critical(self, "Erro", str(erro))
+        QMessageBox.critical(self, "Erro", mensagem_de_erro(erro))
 
     def _ao_mutacao_finalizada(self):
         if not self._carregando:
@@ -165,7 +166,7 @@ class GerenciarCategoriasDialog(DialogoGerenciar):
                 )
             except Exception:
                 erro = response.text
-            QMessageBox.critical(self, "Erro", str(erro))
+            QMessageBox.critical(self, "Erro", mensagem_de_erro(erro))
 
     def excluir(self):
 
@@ -205,4 +206,4 @@ class GerenciarCategoriasDialog(DialogoGerenciar):
                 )
             except Exception:
                 erro = response.text
-            QMessageBox.critical(self, "Erro", str(erro))
+            QMessageBox.critical(self, "Erro", mensagem_de_erro(erro))

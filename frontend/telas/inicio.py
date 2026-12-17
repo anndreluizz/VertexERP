@@ -191,8 +191,8 @@ class _Numero(QFrame):
                                    border-radius:{tokens.RADIUS_LG}px; }}
         """)
         layout = QVBoxLayout(self)
-        layout.setContentsMargins(20, 18, 20, 18)
-        layout.setSpacing(6)
+        layout.setContentsMargins(24, 16, 24, 16)
+        layout.setSpacing(8)
         layout.addWidget(_rotulo(rotulo, tokens.TAMANHO_MD, tokens.TEXTO_SECUNDARIO, 600))
         self.lbl_valor = _rotulo("—", 28, tokens.TEXTO, 700, titulo=True)
         layout.addWidget(self.lbl_valor)
@@ -273,13 +273,13 @@ class Inicio(QWidget):
         conteudo.setStyleSheet("background:transparent;")
         rolagem.setWidget(conteudo)
         miolo = QHBoxLayout(conteudo)
-        miolo.setContentsMargins(24, 26, 24, 40)
+        miolo.setContentsMargins(24, 24, 24, 40)
         coluna = QWidget()
         coluna.setMaximumWidth(1320)
         miolo.addWidget(coluna)
         layout = QVBoxLayout(coluna)
         layout.setContentsMargins(0, 0, 0, 0)
-        layout.setSpacing(22)
+        layout.setSpacing(24)
 
         # ---- saudacao + selos
         topo = QHBoxLayout()
@@ -301,7 +301,7 @@ class Inicio(QWidget):
 
         # ---- numeros do dia
         grade = QGridLayout()
-        grade.setSpacing(14)
+        grade.setSpacing(16)
         self.num_vendas = _Numero("Vendas hoje" if self._financeiro else "Minhas vendas hoje")
         self.num_caixa = _Numero("No caixa agora")
         self.num_ticket = _Numero("Ticket médio")
@@ -317,10 +317,10 @@ class Inicio(QWidget):
 
         # ---- vendas por hora + mais vendidos
         linha = QHBoxLayout()
-        linha.setSpacing(14)
+        linha.setSpacing(16)
         cartao_grafico = _cartao("cartaoHoras")
         lg = QVBoxLayout(cartao_grafico)
-        lg.setContentsMargins(20, 18, 20, 18)
+        lg.setContentsMargins(24, 16, 24, 16)
         lg.setSpacing(4)
         lg.addWidget(_rotulo("Vendas por hora", 17, tokens.TEXTO, 700))
         self.lbl_legenda_horas = _rotulo("", tokens.TAMANHO_MD, tokens.TEXTO_SECUNDARIO)
@@ -332,7 +332,7 @@ class Inicio(QWidget):
 
         cartao_top = _cartao("cartaoTop")
         self.lista_top = QVBoxLayout(cartao_top)
-        self.lista_top.setContentsMargins(20, 18, 20, 18)
+        self.lista_top.setContentsMargins(24, 16, 24, 16)
         self.lista_top.setSpacing(0)
         linha.addWidget(cartao_top, stretch=2)
         layout.addLayout(linha)
@@ -404,7 +404,7 @@ class Inicio(QWidget):
         self.selo_caixa.setText(texto)
         self.selo_caixa.setStyleSheet(
             f"background:{fundo}; color:{cor}; border-radius:14px; padding:6px 14px; "
-            f"font-size:{tokens.TAMANHO_MD}px; font-weight:600;"
+            f"font-size:{tokens.TAMANHO_MD}px; font-weight:700;"
         )
 
     def _pintar_top(self, mais_vendidos):
@@ -423,8 +423,8 @@ class Inicio(QWidget):
             linha.setObjectName("linhaTop")
             linha.setStyleSheet(f"QFrame#linhaTop {{ border:none; border-top:1px solid {tokens.BORDA}; }}")
             hl = QHBoxLayout(linha)
-            hl.setContentsMargins(0, 9, 0, 9)
-            hl.setSpacing(10)
+            hl.setContentsMargins(0, 8, 0, 8)
+            hl.setSpacing(8)
             hl.addWidget(_rotulo(str(pos), tokens.TAMANHO_MD, tokens.TEXTO_TERCIARIO, 700))
             lbl_nome = _rotulo(nome, tokens.TAMANHO_MD, tokens.TEXTO, 600)
             hl.addWidget(lbl_nome, stretch=1)

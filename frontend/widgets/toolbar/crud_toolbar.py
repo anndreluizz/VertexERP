@@ -79,7 +79,7 @@ class CrudToolbar(QWidget):
                 color:white;
                 font-weight:bold;
                 border:none;
-                border-radius:6px;
+                border-radius:8px;
                 padding:6px 14px;
             }}
 

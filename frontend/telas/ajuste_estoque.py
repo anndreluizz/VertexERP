@@ -12,10 +12,13 @@ from services.produto_service import listar_produtos
 from services.estoque_service import listar_movimentos, ajustar_estoque
 from services.worker import rodar_em_thread, em_paralelo
 from services import api
+from utils.formatacao import formatar_quando
 from widgets.dialogs.pesquisa_window import PesquisaWindow
 from design.seletor import Seletor
 from telas.estoque_comum import estilo_combo, montar_pagina_movimento
 from design import tokens
+from widgets.toast import informar
+from utils.erros import mensagem_de_erro
 
 
 def _buscar_historico_estoque():
@@ -153,7 +156,7 @@ class AjusteEstoque(QWidget):
         self.tabela.setRowCount(len(movimentos))
 
         for linha, mov in enumerate(movimentos):
-            data = datetime.fromisoformat(mov["data"]).strftime("%d/%m/%Y %H:%M")
+            data = formatar_quando(datetime.fromisoformat(mov["data"]))
 
             self.tabela.setItem(linha, 0, QTableWidgetItem(data))
 
@@ -223,7 +226,7 @@ class AjusteEstoque(QWidget):
 
     def _ao_registrar_ajuste_sucesso(self, response):
         if response.status_code == 201:
-            QMessageBox.information(
+            informar(
                 self, "Sucesso", "Ajuste registrado com sucesso."
             )
             self._limpar()
@@ -232,7 +235,7 @@ class AjusteEstoque(QWidget):
             self._exibir_erro(response)
 
     def _ao_registrar_ajuste_erro(self, erro):
-        QMessageBox.critical(self, "Erro", str(erro))
+        QMessageBox.critical(self, "Erro", mensagem_de_erro(erro))
 
     def _ao_registrar_ajuste_finalizado(self):
         # se o sucesso ja disparou carregar() de novo, deixa ele mesmo

@@ -28,6 +28,8 @@ from widgets.tables.standard_table import StandardTable
 from design import tokens
 from design.icons import icone_pixmap
 from design.widgets import BotaoPrimario, Card
+from widgets.toast import informar
+from utils.erros import mensagem_de_erro
 
 
 def _buscar_dados_contagem():
@@ -86,11 +88,11 @@ class ContagemEstoque(QWidget):
         self.setStyleSheet(f"background:{tokens.FUNDO};")
 
         layout = QVBoxLayout(self)
-        layout.setContentsMargins(28, 20, 28, 24)
+        layout.setContentsMargins(32, 24, 32, 24)
         layout.setSpacing(16)
 
         cabecalho = QHBoxLayout()
-        cabecalho.setSpacing(12)
+        cabecalho.setSpacing(16)
 
         icone_titulo = QLabel()
         icone_titulo.setFixedSize(36, 36)
@@ -106,7 +108,7 @@ class ContagemEstoque(QWidget):
         titulo = QLabel("Contagem de Inventário")
         titulo.setStyleSheet(
             f"background:transparent; font-size:{tokens.TAMANHO_LG}px; "
-            f"font-weight:800; color:{tokens.TEXTO};"
+            f"font-weight:700; color:{tokens.TEXTO};"
         )
 
         subtitulo = QLabel(
@@ -131,7 +133,7 @@ class ContagemEstoque(QWidget):
         # ==========================================
         self.painel_abrir = Card()
         abrir_externo = QVBoxLayout(self.painel_abrir)
-        abrir_externo.setContentsMargins(20, 18, 20, 20)
+        abrir_externo.setContentsMargins(24, 16, 24, 24)
         abrir_externo.setSpacing(4)
 
         lbl_nova = QLabel("Nova contagem")
@@ -152,7 +154,7 @@ class ContagemEstoque(QWidget):
         abrir_externo.addSpacing(10)
 
         abrir_layout = QHBoxLayout()
-        abrir_layout.setSpacing(12)
+        abrir_layout.setSpacing(16)
 
         self.observacao = QLineEdit()
         self.observacao.setPlaceholderText("Ex.: contagem mensal de outubro")
@@ -176,7 +178,7 @@ class ContagemEstoque(QWidget):
         self.painel_ativo = QWidget()
         ativo_layout = QVBoxLayout(self.painel_ativo)
         ativo_layout.setContentsMargins(0, 0, 0, 0)
-        ativo_layout.setSpacing(10)
+        ativo_layout.setSpacing(8)
 
         self.lbl_info_contagem = QLabel("")
         self.lbl_info_contagem.setWordWrap(True)
@@ -421,7 +423,7 @@ class ContagemEstoque(QWidget):
             self._exibir_erro(response)
 
     def _ao_abrir_erro(self, erro):
-        QMessageBox.critical(self, "Erro", str(erro))
+        QMessageBox.critical(self, "Erro", mensagem_de_erro(erro))
 
     def _ao_abrir_finalizado(self):
         if not self._carregando:
@@ -503,7 +505,7 @@ class ContagemEstoque(QWidget):
 
     def _ao_finalizar_sucesso(self, response):
         if response.status_code == 200:
-            QMessageBox.information(
+            informar(
                 self, "Sucesso", "Contagem finalizada e estoque ajustado."
             )
             self.carregar()
@@ -547,7 +549,7 @@ class ContagemEstoque(QWidget):
     # HELPERS COMPARTILHADOS
     # ==========================================
     def _ao_mutacao_erro(self, erro):
-        QMessageBox.critical(self, "Erro", str(erro))
+        QMessageBox.critical(self, "Erro", mensagem_de_erro(erro))
 
     def _ao_mutacao_finalizada(self):
         if not self._carregando:

@@ -202,10 +202,11 @@ DURACAO_LENTA = 320
 # SOMBRA (usado com QGraphicsDropShadowEffect)
 # ==========================================
 
-SOMBRA_CARD_BLUR = 24
-SOMBRA_CARD_Y = 4
-SOMBRA_CARD_ALPHA = 18
+# sombra nitida e curta, de uma luz so' (de cima): blur baixo, nao borrao
+SOMBRA_CARD_BLUR = 12
+SOMBRA_CARD_Y = 2
+SOMBRA_CARD_ALPHA = 24
 
-SOMBRA_ELEVADA_BLUR = 40
-SOMBRA_ELEVADA_Y = 8
-SOMBRA_ELEVADA_ALPHA = 28
+SOMBRA_ELEVADA_BLUR = 24
+SOMBRA_ELEVADA_Y = 6
+SOMBRA_ELEVADA_ALPHA = 32

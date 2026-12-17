@@ -46,7 +46,7 @@ class VendaConcluidaDialog(QDialog):
 
         layout = QVBoxLayout(self)
         layout.setContentsMargins(40, 32, 40, 32)
-        layout.setSpacing(12)
+        layout.setSpacing(16)
         layout.setAlignment(Qt.AlignHCenter)
 
         selo = QLabel()

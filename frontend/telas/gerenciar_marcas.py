@@ -1,6 +1,6 @@
 from PySide6.QtWidgets import QMessageBox
 
-from widgets.dialogs.message_dialog import perguntar
+from widgets.toast import executar_com_desfazer
 from services.marca_service import (
     listar_marcas,
     criar_marca,
@@ -11,6 +11,7 @@ from services.worker import rodar_em_thread
 from services import api
 
 from design.widgets import DialogoGerenciar, pedir_texto
+from utils.erros import mensagem_de_erro
 
 
 def _listar_marcas_ativas():
@@ -114,10 +115,10 @@ class GerenciarMarcasDialog(DialogoGerenciar):
                 )
             except Exception:
                 erro = response.text
-            QMessageBox.critical(self, "Erro", str(erro))
+            QMessageBox.critical(self, "Erro", mensagem_de_erro(erro))
 
     def _ao_mutacao_erro(self, erro):
-        QMessageBox.critical(self, "Erro", str(erro))
+        QMessageBox.critical(self, "Erro", mensagem_de_erro(erro))
 
     def _ao_mutacao_finalizada(self):
         if not self._carregando:
@@ -165,7 +166,7 @@ class GerenciarMarcasDialog(DialogoGerenciar):
                 )
             except Exception:
                 erro = response.text
-            QMessageBox.critical(self, "Erro", str(erro))
+            QMessageBox.critical(self, "Erro", mensagem_de_erro(erro))
 
     def excluir(self):
 
@@ -174,26 +175,20 @@ class GerenciarMarcasDialog(DialogoGerenciar):
         if marca is None:
             return
 
-        resposta = perguntar(
-            self,
-            "Excluir marca",
-            f"Excluir a marca \"{marca.get('nome')}\"?\n\n"
-            "Produtos que já usam essa marca não são alterados "
-            "-- ela só deixa de aparecer na lista pra novos cadastros.", sim="Excluir marca", nao="Cancelar")
+        def _excluir():
+            self._definir_controles_carregando(True)
 
-        if resposta != QMessageBox.Yes:
-            return
+            rodar_em_thread(
+                self,
+                excluir_marca,
+                marca["id"],
+                ao_sucesso=self._ao_excluir_sucesso,
+                ao_erro=self._ao_mutacao_erro,
+                ao_finalizar=self._ao_mutacao_finalizada,
+            )
 
-        self._definir_controles_carregando(True)
-
-        rodar_em_thread(
-            self,
-            excluir_marca,
-            marca["id"],
-            ao_sucesso=self._ao_excluir_sucesso,
-            ao_erro=self._ao_mutacao_erro,
-            ao_finalizar=self._ao_mutacao_finalizada,
-        )
+        # produtos que ja usam a marca nao mudam: da pra desfazer por 5 s
+        executar_com_desfazer(self, f"Marca \"{marca.get('nome')}\" será excluída.", _excluir)
 
     def _ao_excluir_sucesso(self, response):
         if response.status_code == 200:
@@ -205,4 +200,4 @@ class GerenciarMarcasDialog(DialogoGerenciar):
                 )
             except Exception:
                 erro = response.text
-            QMessageBox.critical(self, "Erro", str(erro))
+            QMessageBox.critical(self, "Erro", mensagem_de_erro(erro))

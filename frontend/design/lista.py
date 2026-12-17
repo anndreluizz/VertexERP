@@ -83,8 +83,8 @@ class FaixaAtencao(QFrame):
             }}
         """)
         self._layout = QHBoxLayout(self)
-        self._layout.setContentsMargins(16, 8, 12, 8)
-        self._layout.setSpacing(14)
+        self._layout.setContentsMargins(16, 8, 16, 8)
+        self._layout.setSpacing(16)
         self._dispensado = None   # avisos que o usuario fechou no "x"
         self.hide()
 
@@ -178,7 +178,7 @@ class PainelDetalhe(QFrame):
             }}
         """)
         self._v = QVBoxLayout(self)
-        self._v.setContentsMargins(20, 14, 20, 18)
+        self._v.setContentsMargins(24, 16, 24, 16)
         self._v.setSpacing(8)
         self.hide()
 
@@ -298,7 +298,7 @@ def pagina_rolavel(layout_pai):
         QScrollArea {{ border:none; background:transparent; }}
         QScrollBar:vertical {{ background:transparent; width:10px; margin:0; }}
         QScrollBar::handle:vertical {{
-            background:{tokens.BORDA_FORTE}; border-radius:5px; min-height:30px;
+            background:{tokens.BORDA_FORTE}; border-radius:8px; min-height:30px;
         }}
         QScrollBar::add-line:vertical, QScrollBar::sub-line:vertical {{ height:0; }}
         QScrollBar::add-page:vertical, QScrollBar::sub-page:vertical {{ background:transparent; }}

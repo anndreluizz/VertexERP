@@ -19,6 +19,7 @@ from services.conta_pagar_service import (
 from services.worker import rodar_em_thread
 from utils.formatacao import formatar_moeda
 from widgets.tables.standard_table import StandardTable
+from utils.erros import mensagem_de_erro
 
 
 _MESES = ["jan", "fev", "mar", "abr", "mai", "jun", "jul", "ago", "set", "out", "nov", "dez"]
@@ -118,7 +119,7 @@ class ContasFixasDialog(DialogoPadrao):
         self._atualizar_botoes()
 
     def _ao_carregar_erro(self, erro):
-        QMessageBox.critical(self, "Erro", str(erro))
+        QMessageBox.critical(self, "Erro", mensagem_de_erro(erro))
 
     def _selecionada(self):
         linhas = self.tabela.selectionModel().selectedRows()

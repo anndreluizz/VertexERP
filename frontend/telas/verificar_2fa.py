@@ -14,6 +14,7 @@ from design import tokens
 from design.widgets import BotaoPrimario, BotaoSecundario
 from services.api import verificar_codigo_2fa
 from services.worker import rodar_em_thread
+from utils.erros import mensagem_de_erro
 
 
 class Verificar2FADialog(QDialog):
@@ -33,14 +34,14 @@ class Verificar2FADialog(QDialog):
         self.setStyleSheet(f"background:{tokens.CARD};")
 
         layout = QVBoxLayout(self)
-        layout.setContentsMargins(28, 24, 28, 24)
-        layout.setSpacing(10)
+        layout.setContentsMargins(32, 24, 32, 24)
+        layout.setSpacing(8)
 
         titulo = QLabel("Verificação em duas etapas")
         titulo.setWordWrap(True)
         titulo.setStyleSheet(f"""
             background:transparent; font-size:{tokens.TAMANHO_XL}px;
-            font-weight:800; color:{tokens.TEXTO};
+            font-weight:700; color:{tokens.TEXTO};
         """)
 
         subtitulo = QLabel(
@@ -84,7 +85,7 @@ class Verificar2FADialog(QDialog):
         layout.addSpacing(20)
 
         botoes = QHBoxLayout()
-        botoes.setSpacing(10)
+        botoes.setSpacing(8)
 
         bt_cancelar = BotaoSecundario("Cancelar")
         bt_cancelar.setMinimumHeight(44)
@@ -139,7 +140,7 @@ class Verificar2FADialog(QDialog):
         self.codigo.setFocus()
 
     def _ao_confirmar_erro(self, erro):
-        QMessageBox.critical(self, "Erro", str(erro))
+        QMessageBox.critical(self, "Erro", mensagem_de_erro(erro))
 
     def _ao_confirmar_finalizado(self):
         self.bt_confirmar.setEnabled(True)

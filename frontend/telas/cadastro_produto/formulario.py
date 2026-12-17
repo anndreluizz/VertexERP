@@ -34,7 +34,7 @@ class Interruptor(QCheckBox):
         self.setCursor(Qt.PointingHandCursor)
         font = self.font()
         font.setPixelSize(tokens.TAMANHO_SM)
-        font.setWeight(QFont.DemiBold)
+        font.setWeight(QFont.Bold)
         self.setFont(font)
 
     def hitButton(self, pos):
@@ -113,8 +113,8 @@ class SecaoRecolhivel(Card):
         self._cabecalho = _CabecalhoClicavel()
         self._cabecalho.setStyleSheet("background:transparent; border:none;")
         linha = QHBoxLayout(self._cabecalho)
-        linha.setContentsMargins(18, 14, 18, 14)
-        linha.setSpacing(12)
+        linha.setContentsMargins(16, 16, 16, 16)
+        linha.setSpacing(16)
 
         cor_rgb = QColor(cor)
         chip = QLabel()
@@ -131,7 +131,7 @@ class SecaoRecolhivel(Card):
         lbl_titulo = QLabel(titulo)
         lbl_titulo.setStyleSheet(f"""
             background:transparent; color:{tokens.TEXTO};
-            font-size:{tokens.TAMANHO_MD}px; font-weight:800;
+            font-size:{tokens.TAMANHO_MD}px; font-weight:700;
         """)
         self._lbl_resumo = QLabel(resumo)
         self._lbl_resumo.setStyleSheet(f"""
@@ -154,8 +154,8 @@ class SecaoRecolhivel(Card):
         self._corpo = QWidget()
         self._corpo.setStyleSheet("background:transparent;")
         caixa = QVBoxLayout(self._corpo)
-        caixa.setContentsMargins(20, 16, 20, 18)
-        caixa.setSpacing(12)
+        caixa.setContentsMargins(24, 16, 24, 16)
+        caixa.setSpacing(16)
         divisor = QFrame()
         divisor.setFixedHeight(1)
         divisor.setStyleSheet(f"background:{tokens.BORDA};")
@@ -248,7 +248,7 @@ class FormularioMixin:
         linha.setStyleSheet("background:transparent;")
         layout = QHBoxLayout(linha)
         layout.setContentsMargins(0, 0, 0, 0)
-        layout.setSpacing(6)
+        layout.setSpacing(8)
         layout.addWidget(widgets[0], 1)
         for widget in widgets[1:]:
             layout.addWidget(widget)
@@ -259,7 +259,7 @@ class FormularioMixin:
         bloco.setStyleSheet("background:transparent;")
         layout = QVBoxLayout(bloco)
         layout.setContentsMargins(0, 0, 0, 0)
-        layout.setSpacing(6)
+        layout.setSpacing(8)
         layout.addWidget(self._rotulo_campo(rotulo, obrigatorio))
         layout.addWidget(widget)
         return bloco
@@ -296,11 +296,11 @@ class FormularioMixin:
         card = Card()
 
         layout = QVBoxLayout(card)
-        layout.setContentsMargins(20, 18, 20, 18)
-        layout.setSpacing(14)
+        layout.setContentsMargins(24, 16, 24, 16)
+        layout.setSpacing(16)
 
         cabecalho_secao = QHBoxLayout()
-        cabecalho_secao.setSpacing(12)
+        cabecalho_secao.setSpacing(16)
 
         icone_secao = QLabel()
         icone_secao.setFixedSize(36, 36)
@@ -318,7 +318,7 @@ class FormularioMixin:
         titulo_lbl = QLabel(titulo)
         titulo_lbl.setStyleSheet(f"""
             background:transparent; color:{tokens.TEXTO};
-            font-size:{tokens.TAMANHO_MD}px; font-weight:800;
+            font-size:{tokens.TAMANHO_MD}px; font-weight:700;
         """)
 
         subtitulo_lbl = QLabel(subtitulo)
@@ -337,7 +337,7 @@ class FormularioMixin:
         layout.addLayout(cabecalho_secao)
 
         corpo_secao = QVBoxLayout()
-        corpo_secao.setSpacing(12)
+        corpo_secao.setSpacing(16)
         layout.addLayout(corpo_secao)
 
         return card, corpo_secao
@@ -350,7 +350,7 @@ class FormularioMixin:
         lbl.setTextFormat(Qt.RichText)
         lbl.setStyleSheet(f"""
             background:transparent; font-size:{tokens.TAMANHO_SM}px;
-            font-weight:600; color:{tokens.TEXTO_SECUNDARIO};
+            font-weight:700; color:{tokens.TEXTO_SECUNDARIO};
         """)
         return lbl
 

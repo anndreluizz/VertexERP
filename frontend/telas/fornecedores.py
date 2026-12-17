@@ -19,9 +19,10 @@ from design.widgets import Avatar, Badge, botao_acao_linha, BotaoPrimario, Botao
 from services.fornecedor_service import listar_fornecedores, excluir_fornecedor
 from services.worker import rodar_em_thread
 from services import api
-from widgets.estado_async import PainelErro
+from widgets.estado_async import PainelErro, linhas_esqueleto_tabela
 from telas.cadastro_fornecedor import CadastroFornecedorDialog
 from telas.importar_nfe import ImportarNFeDialog
+from utils.erros import mensagem_de_erro
 
 
 # excluir é soft-delete (vira inativo) -- por isso o padrão é "Ativos":
@@ -65,6 +66,9 @@ def _rotulo(texto, tamanho, cor=None, peso=400):
 MAX_LINHAS = 60
 
 
+from widgets.estado_vazio import EstadoVazio
+
+
 class Fornecedores(QWidget):
 
     voltar = Signal()
@@ -82,7 +86,7 @@ class Fornecedores(QWidget):
         self.setStyleSheet(f"background:{tokens.FUNDO};")
 
         layout = QVBoxLayout(self)
-        layout.setContentsMargins(28, 20, 28, 20)
+        layout.setContentsMargins(32, 24, 32, 24)
         layout.setSpacing(16)
 
         # ======================
@@ -90,7 +94,7 @@ class Fornecedores(QWidget):
         # ======================
 
         cabecalho = QHBoxLayout()
-        cabecalho.setSpacing(12)
+        cabecalho.setSpacing(16)
 
         self.bt_voltar = QPushButton()
         self.bt_voltar.setFixedSize(36, 36)
@@ -121,7 +125,7 @@ class Fornecedores(QWidget):
         titulo = QLabel("Fornecedores")
         titulo.setStyleSheet(f"""
             background:transparent; font-size:{tokens.TAMANHO_LG}px;
-            font-weight:800; color:{tokens.TEXTO};
+            font-weight:700; color:{tokens.TEXTO};
         """)
 
         subtitulo = QLabel(
@@ -240,13 +244,9 @@ class Fornecedores(QWidget):
         self.painel_erro.hide()
         layout.addWidget(self.painel_erro)
 
-        self.lbl_vazio = QLabel("")
-        self.lbl_vazio.setAlignment(Qt.AlignCenter)
-        self.lbl_vazio.setWordWrap(True)
-        self.lbl_vazio.setStyleSheet(f"""
-            background:transparent; color:{tokens.TEXTO_TERCIARIO};
-            font-size:{tokens.TAMANHO_MD}px; padding:32px;
-        """)
+        self.lbl_vazio = EstadoVazio(
+            "", "Cadastrar primeiro fornecedor", lambda: self.bt_novo.click()
+        )
         self.lbl_vazio.hide()
         layout.addWidget(self.lbl_vazio, stretch=1)
 
@@ -295,6 +295,11 @@ class Fornecedores(QWidget):
             return
         self._carregando = True
         self._definir_controles_carregando(True)
+        if not self.fornecedores:
+            # primeira carga: mostra o formato da tabela antes dos dados
+            self.lbl_vazio.hide()
+            self.tabela.setVisible(True)
+            linhas_esqueleto_tabela(self.tabela, colunas_texto=(0, 1, 2, 3))
         self.lbl_resumo.setText("Carregando...")
 
         rodar_em_thread(
@@ -422,11 +427,11 @@ class Fornecedores(QWidget):
         if not self.fornecedores:
             self.lbl_vazio.setText(
                 "Nenhum fornecedor cadastrado ainda.\n"
-                "Clique em Novo Fornecedor ou importe uma NF-e — o fornecedor "
+                "Cadastre o primeiro ou importe uma NF-e — o fornecedor "
                 "da nota é cadastrado junto."
             )
         else:
-            self.lbl_vazio.setText("Nenhum fornecedor encontrado com esse filtro.")
+            self.lbl_vazio.setText("Nenhum fornecedor encontrado com esse filtro.", com_botao=False)
         self.lbl_vazio.show()
 
     # ======================
@@ -486,8 +491,8 @@ class Fornecedores(QWidget):
         container = QWidget()
         container.setStyleSheet("background:transparent;")
         layout = QHBoxLayout(container)
-        layout.setContentsMargins(12, 0, 8, 0)
-        layout.setSpacing(12)
+        layout.setContentsMargins(16, 0, 8, 0)
+        layout.setSpacing(16)
 
         nome = _nome_exibido(f)
         layout.addWidget(Avatar(nome, tamanho=34))
@@ -539,7 +544,7 @@ class Fornecedores(QWidget):
         container.setStyleSheet("background:transparent;")
         layout = QHBoxLayout(container)
         layout.setContentsMargins(4, 0, 4, 0)
-        layout.setSpacing(6)
+        layout.setSpacing(8)
         layout.setAlignment(Qt.AlignCenter)
 
         layout.addWidget(botao_acao_linha(
@@ -630,7 +635,7 @@ class Fornecedores(QWidget):
                 erro = response.json().get("detail") or str(response.json())
             except Exception:
                 erro = response.text
-            QMessageBox.critical(self, "Erro", str(erro))
+            QMessageBox.critical(self, "Erro", mensagem_de_erro(erro))
 
     def _ao_excluir_erro(self, erro):
         QMessageBox.critical(self, "Erro", f"Não foi possível excluir o fornecedor.\n{erro}")

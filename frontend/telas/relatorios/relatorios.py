@@ -54,7 +54,7 @@ class Relatorios(FinanceiroMixin, CaixaMixin, EstoqueMixin, IndicadoresMixin, Me
         self.setStyleSheet(f"background:{tokens.FUNDO};")
 
         layout = QVBoxLayout(self)
-        layout.setContentsMargins(28, 20, 28, 20)
+        layout.setContentsMargins(32, 24, 32, 24)
         layout.setSpacing(16)
 
         # ======================
@@ -62,7 +62,7 @@ class Relatorios(FinanceiroMixin, CaixaMixin, EstoqueMixin, IndicadoresMixin, Me
         # ======================
 
         cabecalho = QHBoxLayout()
-        cabecalho.setSpacing(12)
+        cabecalho.setSpacing(16)
 
         self.bt_voltar = QPushButton()
         self.bt_voltar.setFixedSize(36, 36)
@@ -218,7 +218,7 @@ class Relatorios(FinanceiroMixin, CaixaMixin, EstoqueMixin, IndicadoresMixin, Me
         botao.icone_nome = None  # abas em chips: só texto
         botao.setStyleSheet(f"""
             QPushButton {{
-                padding:0 18px; border-radius:17px; font-weight:600;
+                padding:0 18px; border-radius:17px; font-weight:700;
                 font-size:{tokens.TAMANHO_SM}px; color:{tokens.TEXTO_SECUNDARIO};
                 background:{tokens.CARD}; border:1px solid {tokens.BORDA};
             }}
@@ -309,7 +309,7 @@ class Relatorios(FinanceiroMixin, CaixaMixin, EstoqueMixin, IndicadoresMixin, Me
             QHeaderView::section {{
                 background: {tokens.FUNDO};
                 color: {tokens.TEXTO_SECUNDARIO};
-                font-weight: 800;
+                font-weight: 700;
                 font-size: {tokens.TAMANHO_XS}px;
                 padding: 8px 12px;
                 border: none;

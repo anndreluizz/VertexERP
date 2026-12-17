@@ -88,8 +88,8 @@ class LayoutMixin:
     def _construir_cabecalho(self):
 
         cabecalho = QHBoxLayout()
-        cabecalho.setContentsMargins(24, 16, 24, 12)
-        cabecalho.setSpacing(10)
+        cabecalho.setContentsMargins(24, 16, 24, 16)
+        cabecalho.setSpacing(8)
 
         self.bt_voltar = QPushButton()
         self.bt_voltar.setFixedSize(38, 38)
@@ -113,7 +113,7 @@ class LayoutMixin:
         titulo = QLabel("Frente de Caixa")
         titulo.setStyleSheet(f"""
             background:transparent; color:{tokens.TEXTO};
-            font-size:{tokens.TAMANHO_XL}px; font-weight:800;
+            font-size:{tokens.TAMANHO_XL}px; font-weight:700;
         """)
 
         config = configuracoes()
@@ -197,7 +197,7 @@ class LayoutMixin:
             QPushButton {{
                 background:transparent; color:{tokens.ERRO};
                 border:1px solid {tokens.BORDA}; border-radius:{tokens.RADIUS_MD}px;
-                font-size:{tokens.TAMANHO_MD}px; font-weight:600;
+                font-size:{tokens.TAMANHO_MD}px; font-weight:700;
             }}
             QPushButton:hover {{ background:{tokens.ERRO_CLARO}; }}
         """)
@@ -298,7 +298,7 @@ class LayoutMixin:
         self.lbl_relogio_pdv = QLabel()
         self.lbl_relogio_pdv.setStyleSheet(f"""
             background:transparent; color:{tokens.TEXTO_SECUNDARIO};
-            font-size:{tokens.TAMANHO_SM}px; font-weight:600;
+            font-size:{tokens.TAMANHO_SM}px; font-weight:700;
         """)
         layout.addWidget(self.lbl_relogio_pdv)
 
@@ -312,14 +312,14 @@ class LayoutMixin:
     def _item_atalho(self, tecla, rotulo):
 
         item = QHBoxLayout()
-        item.setSpacing(6)
+        item.setSpacing(8)
 
         badge_tecla = QLabel(tecla)
         badge_tecla.setAlignment(Qt.AlignCenter)
         badge_tecla.setFixedHeight(20)
         badge_tecla.setStyleSheet(f"""
             background:{tokens.CARD}; color:{tokens.TEXTO};
-            border:1px solid {tokens.BORDA_FORTE}; border-radius:5px;
+            border:1px solid {tokens.BORDA_FORTE}; border-radius:8px;
             font-size:{tokens.TAMANHO_XS}px; font-weight:700; padding: 0 7px;
         """)
 
@@ -350,8 +350,8 @@ class LayoutMixin:
         """)
 
         layout = QHBoxLayout(container)
-        layout.setContentsMargins(18, 0, 18, 0)
-        layout.setSpacing(12)
+        layout.setContentsMargins(16, 0, 16, 0)
+        layout.setSpacing(16)
 
         self.campo_codigo = QLineEdit()
         self.campo_codigo.setPlaceholderText(
@@ -361,7 +361,7 @@ class LayoutMixin:
         self.campo_codigo.setStyleSheet(f"""
             QLineEdit {{
                 border: none; outline: none; background: transparent;
-                color: {tokens.TEXTO}; font-size: 19px; font-weight: 600;
+                color: {tokens.TEXTO}; font-size: 19px; font-weight: 700;
                 placeholder-text-color: {tokens.TEXTO_SECUNDARIO};
             }}
         """)
@@ -382,7 +382,7 @@ class LayoutMixin:
         self.lbl_multiplicador = QLabel()
         self.lbl_multiplicador.setStyleSheet(f"""
             background:{tokens.PRIMARIA_CLARA}; color:{tokens.PRIMARIA};
-            font-size:{tokens.TAMANHO_MD}px; font-weight:800; border:none;
+            font-size:{tokens.TAMANHO_MD}px; font-weight:700; border:none;
             border-radius:{tokens.RADIUS_PILL}px; padding: 4px 12px;
         """)
         self.lbl_multiplicador.setVisible(False)
@@ -415,7 +415,7 @@ class LayoutMixin:
         self.lbl_status_busca = QLabel("")
         self.lbl_status_busca.setStyleSheet(f"""
             background:transparent; font-size:{tokens.TAMANHO_SM}px;
-            font-weight:600; padding-left: 4px;
+            font-weight:700; padding-left: 4px;
         """)
         # vazio = escondido; senão o QLabel sem texto ainda ocupava uma
         # linha + o espaçamento do layout entre a busca e o cupom
@@ -441,7 +441,7 @@ class LayoutMixin:
         """)
 
         layout = QHBoxLayout(self.cartao_ultimo)
-        layout.setContentsMargins(14, 12, 22, 12)
+        layout.setContentsMargins(16, 16, 24, 16)
         layout.setSpacing(16)
 
         self.lbl_ultimo_foto = QLabel()
@@ -455,19 +455,19 @@ class LayoutMixin:
         self.lbl_ultimo_rotulo = QLabel()
         self.lbl_ultimo_rotulo.setStyleSheet(f"""
             background:transparent; color:{tokens.TEXTO_TERCIARIO};
-            font-size:{tokens.TAMANHO_XS}px; font-weight:800; letter-spacing:0.5px;
+            font-size:{tokens.TAMANHO_XS}px; font-weight:700; letter-spacing:0.5px;
         """)
 
         self.lbl_ultimo_nome = QLabel()
         self.lbl_ultimo_nome.setStyleSheet(f"""
             background:transparent; color:{tokens.TEXTO};
-            font-size:24px; font-weight:800;
+            font-size:24px; font-weight:700;
         """)
 
         self.lbl_ultimo_conta = QLabel()
         self.lbl_ultimo_conta.setStyleSheet(f"""
             background:transparent; color:{tokens.TEXTO_SECUNDARIO};
-            font-size:{tokens.TAMANHO_MD}px; font-weight:600;
+            font-size:{tokens.TAMANHO_MD}px; font-weight:700;
         """)
 
         col_texto.addStretch()
@@ -483,7 +483,7 @@ class LayoutMixin:
         self.lbl_ultimo_total.setAlignment(Qt.AlignRight | Qt.AlignVCenter)
         self.lbl_ultimo_total.setStyleSheet(f"""
             background:transparent; color:{tokens.TEXTO};
-            font-size:30px; font-weight:800;
+            font-size:30px; font-weight:700;
         """)
         layout.addWidget(self.lbl_ultimo_total)
 
@@ -505,7 +505,7 @@ class LayoutMixin:
         # Vertex 2.0: nome + situacao do fiado em cima (largura toda, sem
         # cortar o nome), botoes numa linha embaixo
         externo = QVBoxLayout(linha)
-        externo.setContentsMargins(12, 10, 10, 10)
+        externo.setContentsMargins(16, 8, 8, 8)
         externo.setSpacing(8)
         layout = QHBoxLayout()
         layout.setSpacing(8)
@@ -537,7 +537,7 @@ class LayoutMixin:
         self.lbl_cliente_info = QLabel("Para fiado, escolha um cliente")
         self.lbl_cliente_info.setStyleSheet(f"""
             background:transparent; color:{tokens.TEXTO_TERCIARIO};
-            font-size:{tokens.TAMANHO_XS}px; font-weight:600;
+            font-size:{tokens.TAMANHO_XS}px; font-weight:700;
         """)
 
         col_cliente.addWidget(lbl_rotulo)
@@ -579,7 +579,7 @@ class LayoutMixin:
             QPushButton {{
                 background:{tokens.CARD}; color:{tokens.PRIMARIA};
                 border:1px solid {tokens.BORDA}; border-radius:{tokens.RADIUS_SM}px;
-                font-size:{tokens.TAMANHO_SM}px; font-weight:800; padding: 0 12px;
+                font-size:{tokens.TAMANHO_SM}px; font-weight:700; padding: 0 12px;
             }}
             QPushButton:hover {{ background:{tokens.PRIMARIA_CLARA}; }}
         """)
@@ -607,12 +607,12 @@ class LayoutMixin:
         self.lbl_titulo_rapidos = QLabel("Mais vendidos:")
         self.lbl_titulo_rapidos.setStyleSheet(f"""
             background:transparent; color:{tokens.TEXTO_TERCIARIO};
-            font-size:{tokens.TAMANHO_SM}px; font-weight:600;
+            font-size:{tokens.TAMANHO_SM}px; font-weight:700;
         """)
         layout.addWidget(self.lbl_titulo_rapidos)
 
         self.layout_chips_mais_vendidos = QHBoxLayout()
-        self.layout_chips_mais_vendidos.setSpacing(6)
+        self.layout_chips_mais_vendidos.setSpacing(8)
         layout.addLayout(self.layout_chips_mais_vendidos)
 
         layout.addStretch()
@@ -693,7 +693,7 @@ class LayoutMixin:
                 QPushButton {{
                     background:{tokens.CARD}; color:{tokens.TEXTO};
                     border:1px solid {tokens.BORDA}; border-radius:16px;
-                    padding:0 14px; font-size:{tokens.TAMANHO_SM}px; font-weight:600;
+                    padding:0 14px; font-size:{tokens.TAMANHO_SM}px; font-weight:700;
                 }}
                 QPushButton:hover {{
                     border-color:{tokens.PRIMARIA}; color:{tokens.PRIMARIA};
@@ -745,12 +745,12 @@ class LayoutMixin:
         layout.setSpacing(0)
 
         cabecalho_tabela = QHBoxLayout()
-        cabecalho_tabela.setContentsMargins(16, 14, 16, 10)
+        cabecalho_tabela.setContentsMargins(16, 16, 16, 8)
 
         lbl_titulo_tabela = QLabel("CUPOM")
         lbl_titulo_tabela.setStyleSheet(f"""
             background:transparent; color:{tokens.TEXTO};
-            font-size:{tokens.TAMANHO_SM}px; font-weight:800; letter-spacing: 0.5px;
+            font-size:{tokens.TAMANHO_SM}px; font-weight:700; letter-spacing: 0.5px;
         """)
         cabecalho_tabela.addWidget(lbl_titulo_tabela)
         cabecalho_tabela.addStretch()
@@ -758,7 +758,7 @@ class LayoutMixin:
         self.lbl_itens_tabela = QLabel("0 itens")
         self.lbl_itens_tabela.setStyleSheet(f"""
             background:transparent; color:{tokens.TEXTO_TERCIARIO};
-            font-size:{tokens.TAMANHO_SM}px; font-weight:600;
+            font-size:{tokens.TAMANHO_SM}px; font-weight:700;
         """)
         cabecalho_tabela.addWidget(self.lbl_itens_tabela)
 
@@ -768,7 +768,7 @@ class LayoutMixin:
             QPushButton {{
                 background:transparent; border:none;
                 color:{tokens.ERRO}; font-size:{tokens.TAMANHO_SM}px;
-                font-weight:600; margin-left: 14px;
+                font-weight:700; margin-left: 14px;
             }}
             QPushButton:hover {{ color:{tokens.ERRO_HOVER}; }}
         """)
@@ -872,7 +872,7 @@ class LayoutMixin:
         lbl_titulo.setAlignment(Qt.AlignCenter)
         lbl_titulo.setStyleSheet(f"""
             background:transparent; color:{tokens.TEXTO};
-            font-size:{tokens.TAMANHO_XL}px; font-weight:800;
+            font-size:{tokens.TAMANHO_XL}px; font-weight:700;
         """)
         layout.addWidget(lbl_titulo)
 
@@ -890,7 +890,7 @@ class LayoutMixin:
 
         # dicas de atalho como teclas (mesmo visual da barra de baixo)
         dicas = QHBoxLayout()
-        dicas.setSpacing(18)
+        dicas.setSpacing(16)
         dicas.addStretch()
         for tecla, rotulo in (
             ("↑ ↓", "escolher na lista"),
@@ -945,13 +945,13 @@ class LayoutMixin:
         """)
 
         layout = QVBoxLayout(cartao)
-        layout.setContentsMargins(20, 16, 20, 18)
-        layout.setSpacing(6)
+        layout.setContentsMargins(24, 16, 24, 16)
+        layout.setSpacing(8)
 
         claro = f"background:transparent; color:{tokens.TEXTO_SIDEBAR}; font-size:{tokens.TAMANHO_MD}px;"
 
         topo = QHBoxLayout()
-        topo.setSpacing(14)
+        topo.setSpacing(16)
         self.lbl_itens_valor = QLabel("0 itens")
         self.lbl_itens_valor.setStyleSheet(claro)
         topo.addWidget(self.lbl_itens_valor)
@@ -961,7 +961,7 @@ class LayoutMixin:
             QPushButton {{
                 background:transparent; border:none; text-align:right;
                 color:{tokens.TEXTO_SIDEBAR}; font-size:{tokens.TAMANHO_SM}px;
-                font-weight:600; padding: 2px 0;
+                font-weight:700; padding: 2px 0;
             }}
             QPushButton:hover {{ color:white; }}
         """
@@ -983,8 +983,8 @@ class LayoutMixin:
             QFrame {{ background:{tokens.SIDEBAR_HOVER}; border-radius:{tokens.RADIUS_SM}px; }}
         """)
         ajuste_layout = QHBoxLayout(self.bloco_ajuste)
-        ajuste_layout.setContentsMargins(10, 8, 10, 8)
-        ajuste_layout.setSpacing(10)
+        ajuste_layout.setContentsMargins(8, 8, 8, 8)
+        ajuste_layout.setSpacing(8)
         for texto, attr in (("DESCONTO (R$)", "campo_desconto"), ("ACRÉSCIMO (R$)", "campo_acrescimo")):
             col = QVBoxLayout()
             col.setSpacing(0)
@@ -1000,7 +1000,7 @@ class LayoutMixin:
         # subtotal / desconto / acrescimo: so' com texto quando ha' ajuste
         # (ver CarrinhoMixin._recalcular_totais)
         linha_detalhe = QHBoxLayout()
-        linha_detalhe.setSpacing(12)
+        linha_detalhe.setSpacing(16)
         self.lbl_subtotal_valor = QLabel("")
         self.lbl_desconto_valor = QLabel("")
         self.lbl_acrescimo_valor = QLabel("")
@@ -1020,7 +1020,7 @@ class LayoutMixin:
 
         self.total = QLabel("R$ 0,00")
         self.total.setStyleSheet(f"""
-            background:transparent; font-size: {tokens.TAMANHO_DISPLAY}px; font-weight: 800;
+            background:transparent; font-size: {tokens.TAMANHO_DISPLAY}px; font-weight: 700;
             color: {tokens.SOBRE_ESCURO_SUCESSO}; font-family:'{familia_titulo()}';
         """)
         layout.addWidget(self.total)
@@ -1035,7 +1035,7 @@ class LayoutMixin:
                                        border-radius:{tokens.RADIUS_LG}px; }}
         """)
         lay = QVBoxLayout(cartao)
-        lay.setContentsMargins(6, 6, 6, 6)
+        lay.setContentsMargins(8, 8, 8, 8)
         lay.addWidget(self._construir_linha_cliente())
         return cartao
 
@@ -1051,8 +1051,8 @@ class LayoutMixin:
                                       border-radius:{tokens.RADIUS_LG}px; }}
         """)
         lay = QVBoxLayout(cartao)
-        lay.setContentsMargins(16, 14, 16, 16)
-        lay.setSpacing(10)
+        lay.setContentsMargins(16, 16, 16, 16)
+        lay.setSpacing(8)
         titulo = QLabel("Forma de pagamento")
         titulo.setStyleSheet(f"background:transparent; border:none; color:{tokens.TEXTO}; "
                              f"font-size:{tokens.TAMANHO_MD}px; font-weight:700;")

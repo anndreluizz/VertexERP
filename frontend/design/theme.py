@@ -94,7 +94,7 @@ def aplicar_tema(app, escuro: bool = False):
         }}
         QScrollBar::handle:vertical {{
             background: {tokens.BORDA_FORTE};
-            border-radius: 5px;
+            border-radius: 8px;
             min-height: 24px;
         }}
         QScrollBar::handle:vertical:hover {{
@@ -111,7 +111,7 @@ def aplicar_tema(app, escuro: bool = False):
         }}
         QScrollBar::handle:horizontal {{
             background: {tokens.BORDA_FORTE};
-            border-radius: 5px;
+            border-radius: 8px;
             min-width: 24px;
         }}
         QScrollBar::add-line:horizontal, QScrollBar::sub-line:horizontal {{

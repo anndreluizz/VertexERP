@@ -55,7 +55,7 @@ class MovimentoGavetaDialog(DialogoPadrao):
         self.valor.setStyleSheet(f"""
             QDoubleSpinBox {{
                 border: 2px solid {tokens.BORDA_CAMPO}; border-radius: {tokens.RADIUS_MD}px;
-                padding: 0 16px; font-size: 30px; font-weight: 800;
+                padding: 0 16px; font-size: 30px; font-weight: 700;
                 color: {tokens.TEXTO}; background: {tokens.CARD};
             }}
             QDoubleSpinBox:focus {{ border-color: {cor}; }}
@@ -64,7 +64,7 @@ class MovimentoGavetaDialog(DialogoPadrao):
         self.descricao = CampoTexto(placeholder)
 
         esquerda = QVBoxLayout()
-        esquerda.setSpacing(10)
+        esquerda.setSpacing(8)
         esquerda.addWidget(campo_rotulado("Valor", self.valor))
         esquerda.addLayout(self._linha_valores(valores))
         esquerda.addSpacing(4)
@@ -76,7 +76,7 @@ class MovimentoGavetaDialog(DialogoPadrao):
             self.corpo.addLayout(esquerda)
         else:
             lado_a_lado = QHBoxLayout()
-            lado_a_lado.setSpacing(28)
+            lado_a_lado.setSpacing(32)
             lado_a_lado.addLayout(esquerda, 1)
             lado_a_lado.addWidget(self._construir_resumo())
             self.corpo.addLayout(lado_a_lado)
@@ -129,7 +129,7 @@ class MovimentoGavetaDialog(DialogoPadrao):
                     border-radius:{tokens.RADIUS_SM + 2}px;
                     background:{fundo_sel if sel else tokens.CARD};
                     color:{self._cor if sel else tokens.TEXTO};
-                    font-weight:600; font-size:{tokens.TAMANHO_SM}px;
+                    font-weight:700; font-size:{tokens.TAMANHO_SM}px;
                 }}
                 QPushButton:hover {{ border-color:{self._cor}; }}
             """)
@@ -187,7 +187,7 @@ class MovimentoGavetaDialog(DialogoPadrao):
         )
 
         layout = QVBoxLayout(painel)
-        layout.setContentsMargins(22, 20, 22, 20)
+        layout.setContentsMargins(24, 24, 24, 24)
         layout.setSpacing(4)
 
         titulo = self._texto(tokens.TEXTO_SIDEBAR_APAGADO, tokens.TAMANHO_XS, 700)

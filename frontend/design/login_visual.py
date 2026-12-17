@@ -16,7 +16,7 @@ from design.icons import icone
 from utils.acessibilidade import movimento_reduzido
 
 T = tokens
-PESOS = {400: QFont.Normal, 500: QFont.Medium, 600: QFont.DemiBold, 700: QFont.Bold, 800: QFont.ExtraBold}
+PESOS = {400: QFont.Normal, 500: QFont.Medium, 600: QFont.Bold, 700: QFont.Bold, 800: QFont.Bold}
 
 
 def fonte(px, peso=400, titulo=False):

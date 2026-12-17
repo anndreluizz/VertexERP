@@ -34,6 +34,8 @@ from design.fonts import familia_titulo
 from telas.configuracoes.impressora import ImpressoraMixin
 from telas.configuracoes.lojas import LojasMixin
 from telas.configuracoes.paginas import PaginasMixin
+from widgets.toast import informar
+from utils.erros import mensagem_de_erro
 
 
 # palavras que a busca do menu tambem acha (alem do nome da secao)
@@ -89,7 +91,7 @@ class Configuracoes(PaginasMixin, ImpressoraMixin, LojasMixin, BackupMixin, QWid
         externo.addWidget(rolagem)
 
         layout = QVBoxLayout(conteudo)
-        layout.setContentsMargins(28, 20, 28, 20)
+        layout.setContentsMargins(32, 24, 32, 24)
         layout.setSpacing(16)
 
         # ======================
@@ -97,7 +99,7 @@ class Configuracoes(PaginasMixin, ImpressoraMixin, LojasMixin, BackupMixin, QWid
         # ======================
 
         cabecalho = QHBoxLayout()
-        cabecalho.setSpacing(12)
+        cabecalho.setSpacing(16)
 
         self.bt_voltar = QPushButton()
         self.bt_voltar.setFixedSize(36, 36)
@@ -117,7 +119,7 @@ class Configuracoes(PaginasMixin, ImpressoraMixin, LojasMixin, BackupMixin, QWid
         titulo = QLabel("Configurações")
         titulo.setStyleSheet(f"""
             background:transparent; font-size:{tokens.TAMANHO_XL}px;
-            font-weight:800; color:{tokens.TEXTO};
+            font-weight:700; color:{tokens.TEXTO};
         """)
         subtitulo = QLabel("Ajustes da loja e do sistema")
         subtitulo.setStyleSheet(f"""
@@ -146,7 +148,7 @@ class Configuracoes(PaginasMixin, ImpressoraMixin, LojasMixin, BackupMixin, QWid
         # ======================
 
         corpo = QHBoxLayout()
-        corpo.setSpacing(20)
+        corpo.setSpacing(24)
 
         # ---- submenu de categorias ----
 
@@ -160,7 +162,7 @@ class Configuracoes(PaginasMixin, ImpressoraMixin, LojasMixin, BackupMixin, QWid
         submenu_layout.setSpacing(4)
         titulo.setStyleSheet(f"background:transparent; font-size:28px; font-weight:700; "
                              f"color:{tokens.TEXTO}; font-family:'{familia_titulo()}';")
-        titulo.setContentsMargins(0, 0, 0, 6)
+        titulo.setContentsMargins(0, 0, 0, 8)
         submenu_layout.addWidget(titulo)
 
         self.bt_gerais = ItemMenuConfig("store", "Dados da loja")
@@ -276,8 +278,8 @@ class Configuracoes(PaginasMixin, ImpressoraMixin, LojasMixin, BackupMixin, QWid
         self.barra_salvar = QFrame()
         self.barra_salvar.setObjectName("barraSalvar")
         rodape_layout = QHBoxLayout(self.barra_salvar)
-        rodape_layout.setContentsMargins(16, 10, 10, 10)
-        rodape_layout.setSpacing(10)
+        rodape_layout.setContentsMargins(16, 8, 8, 8)
+        rodape_layout.setSpacing(8)
 
         self.lbl_estado = QLabel("")
         rodape_layout.addWidget(self.lbl_estado)
@@ -287,7 +289,7 @@ class Configuracoes(PaginasMixin, ImpressoraMixin, LojasMixin, BackupMixin, QWid
         self.bt_descartar.setCursor(Qt.PointingHandCursor)
         self.bt_descartar.setStyleSheet(f"""
             QPushButton {{ background:{tokens.CARD}; color:{tokens.TEXTO}; border:1px solid {tokens.BORDA_FORTE};
-                           border-radius:9px; padding:0 14px; font-weight:600;
+                           border-radius:9px; padding:0 14px; font-weight:700;
                            font-size:{tokens.TAMANHO_MD}px; }}
             QPushButton:hover {{ background:{tokens.FUNDO}; }}
         """)
@@ -357,8 +359,8 @@ class Configuracoes(PaginasMixin, ImpressoraMixin, LojasMixin, BackupMixin, QWid
             }}
         """)
         layout_cartao = QVBoxLayout(cartao)
-        layout_cartao.setContentsMargins(20, 6, 20, 20)
-        layout_cartao.setSpacing(12)
+        layout_cartao.setContentsMargins(24, 8, 24, 24)
+        layout_cartao.setSpacing(16)
 
         pagina.setStyleSheet("background:transparent;")
         layout_cartao.addWidget(pagina, 1)
@@ -409,13 +411,13 @@ class Configuracoes(PaginasMixin, ImpressoraMixin, LojasMixin, BackupMixin, QWid
         linha.setStyleSheet(f"QFrame#linhaConfig {{ background:transparent; border:none; "
                             f"border-top:1px solid {tokens.BORDA}; }}")
         h = QHBoxLayout(linha)
-        h.setContentsMargins(0, 12, 0, 12)
-        h.setSpacing(20)
+        h.setContentsMargins(0, 16, 0, 16)
+        h.setSpacing(24)
         col = QVBoxLayout()
         col.setSpacing(3)
         lbl = QLabel(frase(rotulo))
         lbl.setStyleSheet(f"background:transparent; border:none; font-size:15px; "
-                          f"font-weight:600; color:{tokens.TEXTO};")
+                          f"font-weight:700; color:{tokens.TEXTO};")
         col.addWidget(lbl)
         if ajuda:
             lbl_ajuda = QLabel(ajuda)
@@ -569,7 +571,7 @@ class Configuracoes(PaginasMixin, ImpressoraMixin, LojasMixin, BackupMixin, QWid
         self.lbl_estado.setText(texto)
         self.lbl_estado.setStyleSheet(f"""
             background:transparent; border:none; font-size:{tokens.TAMANHO_MD}px;
-            font-weight:600; color:{cor_texto};
+            font-weight:700; color:{cor_texto};
         """)
         self.bt_salvar.setEnabled(self._alterado)
         self.bt_descartar.setVisible(self._alterado)
@@ -680,7 +682,7 @@ class Configuracoes(PaginasMixin, ImpressoraMixin, LojasMixin, BackupMixin, QWid
             self.smtp_senha.clear()
             self.whatsapp_token.clear()
 
-            QMessageBox.information(
+            informar(
                 self,
                 "Sucesso",
                 "Configurações salvas com sucesso.",
@@ -695,10 +697,10 @@ class Configuracoes(PaginasMixin, ImpressoraMixin, LojasMixin, BackupMixin, QWid
             except Exception:
                 erro = response.text
 
-            QMessageBox.critical(self, "Erro", str(erro))
+            QMessageBox.critical(self, "Erro", mensagem_de_erro(erro))
 
     def _ao_salvar_erro(self, erro):
-        QMessageBox.critical(self, "Erro", str(erro))
+        QMessageBox.critical(self, "Erro", mensagem_de_erro(erro))
 
     def _ao_salvar_finalizado(self):
         self._atualizar_barra_salvar()

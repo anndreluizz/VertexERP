@@ -8,6 +8,7 @@ from widgets.dialogs.message_dialog import perguntar
 from services import comprovante_service, impressora_termica_service, preferencias_service
 from services.api import configuracoes
 from services.worker import rodar_em_thread
+from widgets.toast import informar
 
 # ==================================================
 # Orquestração das ações do comprovante (Imprimir / Baixar / WhatsApp
@@ -204,7 +205,7 @@ def enviar_whatsapp(venda_id, parent):
                 return
 
             if response.status_code == 200:
-                QMessageBox.information(
+                informar(
                     parent, "Enviado", "Comprovante enviado pelo WhatsApp com sucesso."
                 )
                 return
@@ -277,7 +278,7 @@ def enviar_email(venda_id, parent):
                 return
 
             if response.status_code == 200:
-                QMessageBox.information(
+                informar(
                     parent, "Enviado", "Comprovante enviado por e-mail com sucesso."
                 )
                 return

@@ -44,7 +44,7 @@ def _chip(texto):
     bt.setStyleSheet(f"""
         QPushButton {{
             padding:0 14px; border-radius:16px; font-size:{tokens.TAMANHO_SM}px;
-            font-weight:600; border:1px solid {tokens.BORDA_FORTE};
+            font-weight:700; border:1px solid {tokens.BORDA_FORTE};
             background:{tokens.CARD}; color:{tokens.TEXTO_SECUNDARIO};
         }}
         QPushButton:hover {{
@@ -225,7 +225,7 @@ class Contador(QWidget):
         self.minimo, self.casas, self._n = minimo, casas, float(valor)
         lay = QHBoxLayout(self)
         lay.setContentsMargins(0, 0, 0, 0)
-        lay.setSpacing(10)
+        lay.setSpacing(8)
 
         def botao(nome, passo):
             bt = QPushButton()
@@ -361,7 +361,7 @@ class CampoEtapa(QWidget):
         self._estilo_base = widget.styleSheet()
         lay = QVBoxLayout(self)
         lay.setContentsMargins(0, 0, 0, 0)
-        lay.setSpacing(6)
+        lay.setSpacing(8)
 
         topo = QHBoxLayout()
         topo.addWidget(_rotulo(rotulo, tokens.TAMANHO_SM, tokens.TEXTO_SECUNDARIO, 700))
@@ -439,8 +439,8 @@ class AssistenteDialogo(QDialog):
         raiz.setSpacing(0)
 
         cab = QHBoxLayout()
-        cab.setContentsMargins(28, 22, 24, 14)
-        cab.setSpacing(12)
+        cab.setContentsMargins(32, 24, 24, 16)
+        cab.setSpacing(16)
         ic = QLabel()
         ic.setFixedSize(40, 40)
         ic.setAlignment(Qt.AlignCenter)
@@ -469,8 +469,8 @@ class AssistenteDialogo(QDialog):
         raiz.addLayout(cab)
 
         barra = QHBoxLayout()
-        barra.setContentsMargins(28, 0, 28, 0)
-        barra.setSpacing(6)
+        barra.setContentsMargins(32, 0, 32, 0)
+        barra.setSpacing(8)
         self._segmentos = []
         for _ in passos:
             seg = QFrame()
@@ -480,8 +480,8 @@ class AssistenteDialogo(QDialog):
         raiz.addLayout(barra)
 
         nomes = QHBoxLayout()
-        nomes.setContentsMargins(28, 8, 28, 0)
-        nomes.setSpacing(6)
+        nomes.setContentsMargins(32, 8, 32, 0)
+        nomes.setSpacing(8)
         self._nomes = []
         for p in passos:
             lbl = _rotulo(p["nome"], tokens.TAMANHO_XS, tokens.TEXTO_TERCIARIO, 700)
@@ -490,8 +490,8 @@ class AssistenteDialogo(QDialog):
         raiz.addLayout(nomes)
 
         self._corpo = QVBoxLayout()
-        self._corpo.setContentsMargins(28, 26, 28, 10)
-        self._corpo.setSpacing(18)
+        self._corpo.setContentsMargins(32, 24, 32, 8)
+        self._corpo.setSpacing(16)
         raiz.addLayout(self._corpo, 1)
 
         rodape = QFrame()
@@ -500,8 +500,8 @@ class AssistenteDialogo(QDialog):
             f"#RodapeAssistente {{ background:{tokens.CARD}; border:none; border-top:1px solid {tokens.BORDA}; }}"
         )
         lr = QHBoxLayout(rodape)
-        lr.setContentsMargins(28, 14, 28, 14)
-        lr.setSpacing(10)
+        lr.setContentsMargins(32, 16, 32, 16)
+        lr.setSpacing(8)
         lr.addWidget(_rotulo("Enter avança  ·  Esc fecha", tokens.TAMANHO_XS, tokens.TEXTO_TERCIARIO))
         lr.addStretch()
         self.bt_voltar = BotaoSecundario("Voltar", icone_nome="chevron-left")
@@ -512,7 +512,7 @@ class AssistenteDialogo(QDialog):
         self.bt_pular.setAutoDefault(False)
         self.bt_pular.setStyleSheet(f"""
             QPushButton {{ background:transparent; border:none; color:{tokens.TEXTO_SECUNDARIO};
-                           font-weight:600; font-size:{tokens.TAMANHO_BASE}px; padding:0 14px; }}
+                           font-weight:700; font-size:{tokens.TAMANHO_BASE}px; padding:0 14px; }}
             QPushButton:hover {{ color:{tokens.TEXTO}; }}
         """)
         self.bt_pular.clicked.connect(lambda: self._ir(self._i + 1))
@@ -597,12 +597,12 @@ class AssistenteDialogo(QDialog):
 
         cartao = Card()
         lay = QVBoxLayout(cartao)
-        lay.setContentsMargins(18, 10, 18, 10)
+        lay.setContentsMargins(16, 8, 16, 8)
         lay.setSpacing(0)
         linhas = p["resumo"]()
         for i, (rotulo, valor) in enumerate(linhas):
             linha = QHBoxLayout()
-            linha.setContentsMargins(0, 9, 0, 9)
+            linha.setContentsMargins(0, 8, 0, 8)
             linha.addWidget(_rotulo(rotulo, tokens.TAMANHO_SM, tokens.TEXTO_SECUNDARIO))
             linha.addStretch()
             linha.addWidget(_rotulo(

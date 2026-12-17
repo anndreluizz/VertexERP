@@ -16,6 +16,7 @@ from PySide6.QtWidgets import (
 )
 
 from widgets.dialogs.message_dialog import perguntar
+from widgets.toast import executar_com_desfazer
 from services import api
 from services.movimento_fiado_service import (
     editar_movimento,
@@ -25,11 +26,13 @@ from services.worker import rodar_em_thread
 from design import tokens
 from design.icons import icone, icone_pixmap
 from utils.formatacao import formatar_moeda
+from utils.formatacao import formatar_quando
 from design.widgets import (
     CampoTexto,
     Card,
 )
 from telas.ficha_cliente.comum import FORMAS_PAGAMENTO, NOMES_FORMA_FIADO, _parse_data
+from utils.erros import mensagem_de_erro
 
 
 class HistoricoMixin:
@@ -55,7 +58,7 @@ class HistoricoMixin:
         bt_editar.setAccessibleName("Corrigir lançamento")
         bt_editar.setStyleSheet(
             "QPushButton { background:transparent; border:none; }"
-            f"QPushButton:hover {{ background:{tokens.FUNDO}; border-radius:6px; }}"
+            f"QPushButton:hover {{ background:{tokens.FUNDO}; border-radius:8px; }}"
         )
         bt_editar.clicked.connect(
             lambda _, m=mov: self._editar_movimento_fiado(m)
@@ -69,7 +72,7 @@ class HistoricoMixin:
         bt_excluir.setAccessibleName("Excluir lançamento")
         bt_excluir.setStyleSheet(
             "QPushButton { background:transparent; border:none; }"
-            f"QPushButton:hover {{ background:{tokens.ERRO_CLARO}; border-radius:6px; }}"
+            f"QPushButton:hover {{ background:{tokens.ERRO_CLARO}; border-radius:8px; }}"
         )
         bt_excluir.clicked.connect(
             lambda _, m=mov: self._excluir_movimento_fiado(m)
@@ -137,7 +140,7 @@ class HistoricoMixin:
                 erro = response.json()["detail"]
             except Exception:
                 erro = response.text
-            QMessageBox.critical(self, "Erro", str(erro))
+            QMessageBox.critical(self, "Erro", mensagem_de_erro(erro))
             return
 
         dados = response.json()
@@ -154,25 +157,21 @@ class HistoricoMixin:
         self.carregar()
 
     def _ao_movimento_mutacao_erro(self, erro):
-        QMessageBox.critical(self, "Erro", str(erro))
+        QMessageBox.critical(self, "Erro", mensagem_de_erro(erro))
 
     def _excluir_movimento_fiado(self, mov):
 
-        resposta = perguntar(
-            self,
-            "Excluir Lançamento",
-            "Excluir este lançamento do fiado? Essa ação não pode ser desfeita.", sim="Excluir lançamento", nao="Cancelar")
+        def _excluir():
+            rodar_em_thread(
+                self,
+                excluir_movimento,
+                mov["id"],
+                ao_sucesso=self._ao_excluir_movimento_sucesso,
+                ao_erro=self._ao_movimento_mutacao_erro,
+            )
 
-        if resposta != QMessageBox.Yes:
-            return
-
-        rodar_em_thread(
-            self,
-            excluir_movimento,
-            mov["id"],
-            ao_sucesso=self._ao_excluir_movimento_sucesso,
-            ao_erro=self._ao_movimento_mutacao_erro,
-        )
+        # sem "tem certeza?": 5 s pra desfazer antes de apagar de verdade
+        executar_com_desfazer(self, "Lançamento será excluído.", _excluir)
 
     def _ao_excluir_movimento_sucesso(self, response):
 
@@ -181,7 +180,7 @@ class HistoricoMixin:
                 erro = response.json()["detail"]
             except Exception:
                 erro = response.text
-            QMessageBox.critical(self, "Erro", str(erro))
+            QMessageBox.critical(self, "Erro", mensagem_de_erro(erro))
             return
 
         dados = response.json()
@@ -452,8 +451,8 @@ class HistoricoMixin:
             border-bottom:1px solid {tokens.BORDA};
         """)
         layout = QHBoxLayout(faixa)
-        layout.setContentsMargins(20, 8, 20, 8)
-        layout.setSpacing(10)
+        layout.setContentsMargins(24, 8, 24, 8)
+        layout.setSpacing(8)
 
         titulo = (
             f"{self._MESES[chave[1] - 1]} de {chave[0]}".upper()
@@ -462,7 +461,7 @@ class HistoricoMixin:
         lbl_titulo = QLabel(titulo)
         lbl_titulo.setStyleSheet(f"""
             background:transparent; border:none; color:{tokens.TEXTO_SECUNDARIO};
-            font-size:{tokens.TAMANHO_XS}px; font-weight:800; letter-spacing:0.5px;
+            font-size:{tokens.TAMANHO_XS}px; font-weight:700; letter-spacing:0.5px;
         """)
 
         partes = [f"{qtd} lançamento{'s' if qtd != 1 else ''}"]
@@ -473,7 +472,7 @@ class HistoricoMixin:
         lbl_resumo = QLabel("  ·  ".join(partes))
         lbl_resumo.setStyleSheet(f"""
             background:transparent; border:none; color:{tokens.TEXTO_TERCIARIO};
-            font-size:{tokens.TAMANHO_XS}px; font-weight:600;
+            font-size:{tokens.TAMANHO_XS}px; font-weight:700;
         """)
 
         layout.addWidget(lbl_titulo)
@@ -520,8 +519,8 @@ class HistoricoMixin:
         """)
 
         layout = QHBoxLayout(linha)
-        layout.setContentsMargins(17, 10, 12, 10)
-        layout.setSpacing(12)
+        layout.setContentsMargins(16, 8, 16, 8)
+        layout.setSpacing(16)
 
         cor_rgb = QColor(cor)
         lbl_icone = QLabel()
@@ -548,7 +547,7 @@ class HistoricoMixin:
         """)
 
         data = _parse_data(mov.get("data"))
-        partes = [rotulo_tipo, data.strftime("%d/%m/%Y %H:%M") if data else str(mov.get("data") or "")]
+        partes = [rotulo_tipo, formatar_quando(data) if data else str(mov.get("data") or "")]
         forma = mov.get("forma_pagamento")
         if forma:
             partes.append(NOMES_FORMA_FIADO.get(forma, forma))
@@ -581,7 +580,7 @@ class HistoricoMixin:
         lbl_valor.setAlignment(Qt.AlignRight)
         lbl_valor.setStyleSheet(f"""
             background:transparent; border:none; color:{cor};
-            font-size:{tokens.TAMANHO_MD}px; font-weight:800;
+            font-size:{tokens.TAMANHO_MD}px; font-weight:700;
         """)
 
         lbl_saldo = QLabel(f"saldo {formatar_moeda(saldo_apos)}")

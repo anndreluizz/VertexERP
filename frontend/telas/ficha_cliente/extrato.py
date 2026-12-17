@@ -29,6 +29,8 @@ from utils.documento_html import (
     linha_zebra,
 )
 from telas.ficha_cliente.comum import NOMES_FORMA_FIADO, _parse_data
+from widgets.toast import informar
+from utils.erros import mensagem_de_erro
 
 
 class ExtratoMixin:
@@ -235,9 +237,9 @@ class ExtratoMixin:
                         f"{saldo_apos:.2f}",
                     ])
 
-            QMessageBox.information(
+            informar(
                 self, "Sucesso", "Extrato exportado com sucesso."
             )
 
         except OSError as erro:
-            QMessageBox.critical(self, "Erro", str(erro))
+            QMessageBox.critical(self, "Erro", mensagem_de_erro(erro))

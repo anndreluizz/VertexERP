@@ -13,6 +13,8 @@ from services.worker import rodar_em_thread
 from design import tokens
 from design.responsive import tamanho_fixo_seguro
 from design.widgets import BotaoSecundario, BotaoSucesso
+from widgets.toast import informar
+from utils.erros import mensagem_de_erro
 
 
 class TrocarSenhaDialog(QDialog):
@@ -30,13 +32,13 @@ class TrocarSenhaDialog(QDialog):
         self.setStyleSheet(f"background:{tokens.CARD};")
 
         layout = QVBoxLayout(self)
-        layout.setContentsMargins(28, 24, 28, 24)
-        layout.setSpacing(10)
+        layout.setContentsMargins(32, 24, 32, 24)
+        layout.setSpacing(8)
 
         titulo = QLabel("Trocar Senha")
         titulo.setStyleSheet(f"""
             background:transparent; font-size:{tokens.TAMANHO_XL}px;
-            font-weight:800; color:{tokens.TEXTO};
+            font-weight:700; color:{tokens.TEXTO};
         """)
 
         subtitulo = QLabel("Confirme a senha atual pra definir uma nova.")
@@ -57,7 +59,7 @@ class TrocarSenhaDialog(QDialog):
         layout.addStretch()
 
         botoes = QHBoxLayout()
-        botoes.setSpacing(10)
+        botoes.setSpacing(8)
 
         bt_cancelar = BotaoSecundario("Cancelar")
         bt_cancelar.setMinimumHeight(44)
@@ -135,7 +137,7 @@ class TrocarSenhaDialog(QDialog):
     def _ao_salvar_sucesso(self, response):
 
         if response.status_code == 200:
-            QMessageBox.information(
+            informar(
                 self, "Sucesso", "Senha alterada com sucesso."
             )
             self.accept()
@@ -147,10 +149,10 @@ class TrocarSenhaDialog(QDialog):
             except Exception:
                 erro = response.text
 
-            QMessageBox.critical(self, "Erro", str(erro))
+            QMessageBox.critical(self, "Erro", mensagem_de_erro(erro))
 
     def _ao_salvar_erro(self, erro):
-        QMessageBox.critical(self, "Erro", str(erro))
+        QMessageBox.critical(self, "Erro", mensagem_de_erro(erro))
 
     def _ao_salvar_finalizado(self):
         self.bt_salvar.setEnabled(True)

@@ -234,6 +234,8 @@ def _celula_usuario(nome, email, ativo):
         (email, tokens.TAMANHO_XS, tokens.TEXTO_TERCIARIO, 400),
     ):
         lbl = QLabel(texto)
+        lbl.setToolTip(texto)
+        lbl.setMinimumWidth(1)  # sem isso o texto longo alarga a coluna em vez de cortar
         lbl.setStyleSheet(f"background:transparent; border:none; font-size:{tam}px;"
                           f" font-weight:{peso}; color:{cor};")
         col.addWidget(lbl)
@@ -446,10 +448,12 @@ class GerenciarUsuariosDialog(DialogoPadrao):
         barra = QHBoxLayout()
         barra.setSpacing(8)
 
-        self.busca = CampoTexto("Buscar por nome ou e-mail...")
+        self.busca = CampoTexto("Buscar usuário...")
         self.busca.addAction(
             icone("search", cor=tokens.TEXTO_TERCIARIO, tamanho=16), QLineEdit.LeadingPosition
         )
+        self.busca.setMinimumWidth(200)
+        self.busca.setToolTip("Busca por nome ou e-mail (Ctrl+F)")
         self.busca.textChanged.connect(self._filtrar)
 
         bt_novo = BotaoSucesso("Novo usuário", icone_nome="plus")
@@ -460,15 +464,16 @@ class GerenciarUsuariosDialog(DialogoPadrao):
         barra.addWidget(self.busca, 1)
         self._filtro_perfil = "todos"
         self._chips = {}
-        for chave, rotulo in (("todos", "Todos"), ("admin", "Administradores"),
-                              ("vendedor", "Vendedores"), ("inativo", "Inativos")):
+        self._rotulos_chip = {"todos": "Todos", "admin": "Administradores",
+                              "vendedor": "Vendedores", "inativo": "Inativos"}
+        for chave, rotulo in self._rotulos_chip.items():
             chip = QPushButton(rotulo)
             chip.setCheckable(True)
             chip.setChecked(chave == "todos")
             chip.setFixedHeight(34)
             chip.setCursor(Qt.PointingHandCursor)
             chip.setStyleSheet(f"""
-                QPushButton {{ padding:0 16px; border-radius:17px; font-weight:700;
+                QPushButton {{ padding:0 12px; border-radius:17px; font-weight:700;
                     font-size:{tokens.TAMANHO_SM}px; color:{tokens.TEXTO_SECUNDARIO};
                     background:{tokens.CARD}; border:1px solid {tokens.BORDA}; }}
                 QPushButton:hover {{ background:{tokens.FUNDO}; }}
@@ -488,8 +493,8 @@ class GerenciarUsuariosDialog(DialogoPadrao):
         # badges são widgets de célula: o ResizeToContents não os enxerga
         cabecalho.setSectionResizeMode(1, QHeaderView.Fixed)
         cabecalho.setSectionResizeMode(2, QHeaderView.Fixed)
-        self.tabela.setColumnWidth(1, 160)
-        self.tabela.setColumnWidth(2, 110)
+        self.tabela.setColumnWidth(1, 132)
+        self.tabela.setColumnWidth(2, 104)
         self.tabela.verticalHeader().setDefaultSectionSize(58)
         self.tabela.itemSelectionChanged.connect(self._mostrar_selecionado)
 
@@ -500,7 +505,7 @@ class GerenciarUsuariosDialog(DialogoPadrao):
                 background:{tokens.FUNDO}; border-radius:{tokens.RADIUS_MD}px;
             }}
         """)
-        self.painel.setMinimumWidth(330)
+        self.painel.setMinimumWidth(300)
         self.painel_layout = QVBoxLayout(self.painel)
         self.painel_layout.setContentsMargins(24, 24, 24, 24)
         self.painel_layout.setSpacing(16)
@@ -508,8 +513,8 @@ class GerenciarUsuariosDialog(DialogoPadrao):
 
         colunas = QHBoxLayout()
         colunas.setSpacing(16)
-        colunas.addWidget(self.tabela, 3)
-        colunas.addWidget(self.painel, 2)
+        colunas.addWidget(self.tabela, 5)
+        colunas.addWidget(self.painel, 3)
         self.corpo.addLayout(colunas, 1)
 
         # ---- rodapé ----
@@ -557,10 +562,39 @@ class GerenciarUsuariosDialog(DialogoPadrao):
                 widget.setParent(None)
                 widget.deleteLater()
 
+    def _texto_painel_vazio(self, ativos, admins, inativos):
+        """Painel sem seleção: resumo de quem acessa + o próximo passo."""
+        resumo = ""
+        if ativos or inativos:
+            resumo = (f"<p style='font-size:{tokens.TAMANHO_LG}px; font-weight:700; "
+                      f"color:{tokens.TEXTO};'>{ativos} com acesso"
+                      f"<br><span style='font-size:{tokens.TAMANHO_SM}px; font-weight:400; "
+                      f"color:{tokens.TEXTO_SECUNDARIO};'>{admins} administrador(es) · "
+                      f"{inativos} inativo(s)</span></p>")
+        self.painel_vazio.setText(
+            resumo + "<p>Clique em um usuário na lista pra ver e alterar o acesso, "
+                     "ou em <b>Novo usuário</b> pra cadastrar alguém.</p>")
+
+    def _atualizar_resumo(self):
+        """Contagem nos filtros e no painel vazio."""
+        ativos = [u for u in self.usuarios if u.get("ativo", True)]
+        contagem = {
+            "todos": len(self.usuarios),
+            "admin": sum(1 for u in self.usuarios if u.get("admin")),
+            "vendedor": sum(1 for u in ativos if not u.get("admin")),
+            "inativo": len(self.usuarios) - len(ativos),
+        }
+        for chave, chip in self._chips.items():
+            chip.setText(f"{self._rotulos_chip[chave]}  {contagem[chave]}")
+        self._texto_painel_vazio(len(ativos), contagem["admin"], contagem["inativo"])
+
     def _montar_painel(self):
 
         # vazio (nada selecionado)
-        self.painel_vazio = QLabel("Selecione um usuário na lista\npra ver e alterar o acesso.")
+        self.painel_vazio = QLabel()
+        self.painel_vazio.setTextFormat(Qt.RichText)
+        self.painel_vazio.setWordWrap(True)
+        self._texto_painel_vazio(0, 0, 0)
         self.painel_vazio.setAlignment(Qt.AlignCenter)
         self.painel_vazio.setStyleSheet(f"""
             background:transparent; color:{tokens.TEXTO_TERCIARIO};
@@ -808,6 +842,7 @@ class GerenciarUsuariosDialog(DialogoPadrao):
                 linha_selecionar = linha
 
         self.tabela.blockSignals(False)
+        self._atualizar_resumo()
         self._filtrar(self.busca.text())
 
         # recarregou depois de uma ação: continua no mesmo usuário

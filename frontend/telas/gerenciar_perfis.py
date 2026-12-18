@@ -1,4 +1,4 @@
-from PySide6.QtCore import Qt
+from PySide6.QtCore import Qt, Signal
 from PySide6.QtGui import QKeySequence, QShortcut
 from PySide6.QtWidgets import (
     QVBoxLayout,
@@ -6,6 +6,7 @@ from PySide6.QtWidgets import (
     QGridLayout,
     QLabel,
     QCheckBox,
+    QFrame,
     QPushButton,
     QScrollArea,
     QWidget,
@@ -32,28 +33,108 @@ from design.widgets import (
 )
 
 
-def _estilo_permissao():
-    """Cada permissão é uma linha inteira clicável que fica destacada
-    quando marcada -- o estado aparece de longe, não só no quadradinho."""
-    return f"""
-        QCheckBox {{
-            background:{tokens.CARD}; color:{tokens.TEXTO};
-            border:1.5px solid {tokens.BORDA}; border-radius:{tokens.RADIUS_SM}px;
-            padding:9px 10px; font-size:{tokens.TAMANHO_BASE}px; spacing:10px;
-        }}
-        QCheckBox:hover {{ border-color:{tokens.BORDA_FORTE}; }}
-        QCheckBox:checked {{
-            background:{tokens.PRIMARIA_CLARA}; color:{tokens.PRIMARIA};
-            border-color:{tokens.PRIMARIA}; font-weight:700;
-        }}
-        QCheckBox::indicator {{
-            width:16px; height:16px; border-radius:4px;
-            border:1.5px solid {tokens.BORDA_FORTE}; background:{tokens.CARD};
-        }}
-        QCheckBox::indicator:checked {{
-            border:1.5px solid {tokens.PRIMARIA}; background:{tokens.PRIMARIA};
-        }}
-    """
+# permissão -> área, na ordem em que aparecem; o que não estiver aqui cai em "Outras"
+GRUPOS_PERMISSAO = {
+    "Vendas": ["vendas.cancelar", "vendas.devolver", "vendas.alterar_preco"],
+    "Produtos e estoque": [
+        "produtos.excluir", "produtos.importar", "produtos.editar_preco",
+        "estoque.ajustar", "categorias.excluir", "marcas.excluir",
+    ],
+    "Compras e fornecedores": ["compras.cancelar", "fornecedores.excluir"],
+    "Financeiro": [
+        "financeiro.ver", "bi.ver", "caixa.fechar", "fiado.corrigir",
+        "contas_pagar.excluir", "categorias_despesa.excluir",
+        "centros_custo.excluir", "plano_contas.excluir",
+    ],
+    "Clientes e dados": ["clientes.dados_completos", "clientes.lgpd"],
+    "Gestão": ["aprovacoes.gerenciar"],
+}
+
+
+def agrupar_permissoes(chaves):
+    """[(área, [chaves])] na ordem de GRUPOS_PERMISSAO; sobra vai pra "Outras"."""
+    chaves = list(chaves)
+    grupos = []
+    for area, membros in GRUPOS_PERMISSAO.items():
+        achadas = [c for c in membros if c in chaves]
+        if achadas:
+            grupos.append((area, achadas))
+    conhecidas = {c for _, ms in grupos for c in ms}
+    sobra = [c for c in chaves if c not in conhecidas]
+    if sobra:
+        grupos.append(("Outras", sobra))
+    return grupos
+
+
+class LinhaPermissao(QFrame):
+    """Linha inteira clicável com texto que quebra (o QCheckBox não quebra
+    linha: um rótulo longo alargava a lista e cortava o canto direito).
+    Mesma interface do QCheckBox: isChecked/setChecked/toggled."""
+
+    toggled = Signal(bool)
+
+    def __init__(self, texto, parent=None):
+        super().__init__(parent)
+        self.setObjectName("linhaPermissao")
+        self.setCursor(Qt.PointingHandCursor)
+        self.setProperty("marcada", False)
+        self.setStyleSheet(f"""
+            QFrame#linhaPermissao {{
+                background:{tokens.CARD}; border:1.5px solid {tokens.BORDA};
+                border-radius:{tokens.RADIUS_SM}px;
+            }}
+            QFrame#linhaPermissao:hover {{ border-color:{tokens.BORDA_FORTE}; }}
+            QFrame#linhaPermissao[marcada="true"] {{
+                background:{tokens.PRIMARIA_CLARA}; border-color:{tokens.PRIMARIA};
+            }}
+        """)
+        layout = QHBoxLayout(self)
+        layout.setContentsMargins(12, 8, 12, 8)
+        layout.setSpacing(12)
+        self._caixa = QCheckBox()
+        self._caixa.setAttribute(Qt.WA_TransparentForMouseEvents)
+        self._caixa.setFocusPolicy(Qt.NoFocus)
+        self._caixa.setStyleSheet(f"""
+            QCheckBox {{ background:transparent; }}
+            QCheckBox::indicator {{
+                width:16px; height:16px; border-radius:4px;
+                border:1.5px solid {tokens.BORDA_FORTE}; background:{tokens.CARD};
+            }}
+            QCheckBox::indicator:checked {{
+                border:1.5px solid {tokens.PRIMARIA}; background:{tokens.PRIMARIA};
+            }}
+        """)
+        self._texto = QLabel(texto)
+        self._texto.setWordWrap(True)
+        self._texto.setAttribute(Qt.WA_TransparentForMouseEvents)
+        self._texto.setStyleSheet(
+            f"background:transparent; border:none; font-size:{tokens.TAMANHO_BASE}px;"
+            f" color:{tokens.TEXTO};")
+        layout.addWidget(self._caixa, 0, Qt.AlignTop)
+        layout.addWidget(self._texto, 1)
+        self.setToolTip(texto)
+
+    def isChecked(self):
+        return self._caixa.isChecked()
+
+    def setChecked(self, marcada):
+        marcada = bool(marcada)
+        if marcada == self._caixa.isChecked():
+            return
+        self._caixa.setChecked(marcada)
+        self.setProperty("marcada", marcada)
+        self.style().unpolish(self)
+        self.style().polish(self)
+        self._texto.setStyleSheet(
+            f"background:transparent; border:none; font-size:{tokens.TAMANHO_BASE}px;"
+            f" color:{tokens.PRIMARIA if marcada else tokens.TEXTO};"
+            f" font-weight:{700 if marcada else 400};")
+        self.toggled.emit(marcada)
+
+    def mousePressEvent(self, evento):
+        if evento.button() == Qt.LeftButton:
+            self.setChecked(not self.isChecked())
+        super().mousePressEvent(evento)
 
 
 def _estilo_link():
@@ -221,14 +302,22 @@ class GerenciarPerfisDialog(DialogoPadrao):
                 item.widget().deleteLater()
 
         self.checkboxes = {}
-        estilo = _estilo_permissao()
-        for indice, (chave, rotulo) in enumerate(permissoes.items()):
-            checkbox = QCheckBox(rotulo)
-            checkbox.setCursor(Qt.PointingHandCursor)
-            checkbox.setStyleSheet(estilo)
-            checkbox.toggled.connect(self._atualizar_contador)
-            self.layout_permissoes.addWidget(checkbox, indice, 0)
-            self.checkboxes[chave] = checkbox
+        linha = 0
+        for area, chaves in agrupar_permissoes(permissoes):
+            cab = QLabel(area.upper())
+            cab.setStyleSheet(f"""
+                background:transparent; font-size:{tokens.TAMANHO_XS}px; font-weight:700;
+                color:{tokens.TEXTO_SECUNDARIO}; letter-spacing:0.5px;
+                padding-top:{0 if linha == 0 else 8}px;
+            """)
+            self.layout_permissoes.addWidget(cab, linha, 0)
+            linha += 1
+            for chave in chaves:
+                item = LinhaPermissao(permissoes[chave])
+                item.toggled.connect(self._atualizar_contador)
+                self.layout_permissoes.addWidget(item, linha, 0)
+                self.checkboxes[chave] = item
+                linha += 1
         self._atualizar_contador()
 
         rodar_em_thread(

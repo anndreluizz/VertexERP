@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../../theme/avisos.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../core/formatadores.dart';
@@ -23,7 +24,7 @@ class RealizarPagamentoScreen extends ConsumerStatefulWidget {
 
 const _formasPagamento = [
   ('PIX', Icons.pix_outlined),
-  ('TRANSFERENCIA', Icons.swap_horiz),
+  ('TRANSFERENCIA', Icons.swap_horiz_outlined),
   ('DINHEIRO', Icons.payments_outlined),
   ('CARTAO', Icons.credit_card_outlined),
   ('BOLETO', Icons.description_outlined),
@@ -83,7 +84,7 @@ class _RealizarPagamentoScreenState
     setState(() => _enviando = false);
 
     if (erro != null) {
-      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(erro)));
+      toast(context, erro);
       return;
     }
 
@@ -96,13 +97,13 @@ class _RealizarPagamentoScreenState
       appBar: AppBar(title: const Text('Realizar pagamento')),
       body: SafeArea(
         child: ListView(
-          padding: const EdgeInsets.all(20),
+          padding: const EdgeInsets.all(24),
           children: [
             Container(
               padding: const EdgeInsets.all(16),
               decoration: BoxDecoration(
                 color: VertexColors.primariaClara,
-                borderRadius: BorderRadius.circular(12),
+                borderRadius: BorderRadius.circular(16),
               ),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
@@ -134,7 +135,7 @@ class _RealizarPagamentoScreenState
               'Forma de pagamento',
               style: TextStyle(fontSize: 13, fontWeight: FontWeight.w700),
             ),
-            const SizedBox(height: 10),
+            const SizedBox(height: 8),
             Wrap(
               spacing: 8,
               runSpacing: 8,
@@ -148,7 +149,7 @@ class _RealizarPagamentoScreenState
                   ),
               ],
             ),
-            const SizedBox(height: 20),
+            const SizedBox(height: 24),
             TextField(
               controller: _bancoController,
               decoration: const InputDecoration(
@@ -157,7 +158,7 @@ class _RealizarPagamentoScreenState
                 border: OutlineInputBorder(),
               ),
             ),
-            const SizedBox(height: 14),
+            const SizedBox(height: 16),
             TextField(
               controller: _transacaoController,
               decoration: const InputDecoration(
@@ -165,7 +166,7 @@ class _RealizarPagamentoScreenState
                 border: OutlineInputBorder(),
               ),
             ),
-            const SizedBox(height: 14),
+            const SizedBox(height: 16),
             TextField(
               controller: _observacoesController,
               maxLines: 3,
@@ -175,35 +176,35 @@ class _RealizarPagamentoScreenState
                 border: OutlineInputBorder(),
               ),
             ),
-            const SizedBox(height: 20),
+            const SizedBox(height: 24),
             const Text(
               'Comprovante',
               style: TextStyle(fontSize: 13, fontWeight: FontWeight.w700),
             ),
-            const SizedBox(height: 10),
+            const SizedBox(height: 8),
             InkWell(
               onTap: _escolherAnexo,
-              borderRadius: BorderRadius.circular(10),
+              borderRadius: BorderRadius.circular(16),
               child: Container(
-                padding: const EdgeInsets.all(14),
+                padding: const EdgeInsets.all(16),
                 decoration: BoxDecoration(
                   border: Border.all(
                     color: VertexColors.borda,
                     style: BorderStyle.solid,
                   ),
-                  borderRadius: BorderRadius.circular(10),
+                  borderRadius: BorderRadius.circular(16),
                 ),
                 child: Row(
                   children: [
                     Icon(
                       _anexo == null
-                          ? Icons.attach_file
-                          : Icons.check_circle_outline,
+                          ? Icons.attach_file_outlined
+                          : Icons.check_circle_outline_outlined,
                       color: _anexo == null
                           ? VertexColors.textoSecundario
                           : VertexColors.secundaria,
                     ),
-                    const SizedBox(width: 10),
+                    const SizedBox(width: 8),
                     Expanded(
                       child: Text(
                         _anexo?.nome ?? 'Fotografar ou escolher o comprovante',
@@ -220,14 +221,14 @@ class _RealizarPagamentoScreenState
                 ),
               ),
             ),
-            const SizedBox(height: 28),
+            const SizedBox(height: 32),
             SizedBox(
               width: double.infinity,
               child: FilledButton(
                 onPressed: _enviando ? null : _confirmar,
                 style: FilledButton.styleFrom(
                   backgroundColor: VertexColors.secundaria,
-                  padding: const EdgeInsets.symmetric(vertical: 14),
+                  padding: const EdgeInsets.symmetric(vertical: 16),
                 ),
                 child: _enviando
                     ? const SizedBox(

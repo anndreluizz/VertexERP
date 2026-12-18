@@ -7,9 +7,7 @@ void main() {
   testWidgets('App sobe sem travar e mostra o carregamento inicial', (
     tester,
   ) async {
-    await tester.pumpWidget(
-      const ProviderScope(child: VertexManagerApp()),
-    );
+    await tester.pumpWidget(const ProviderScope(child: VertexManagerApp()));
 
     expect(find.byType(VertexManagerApp), findsOneWidget);
   });

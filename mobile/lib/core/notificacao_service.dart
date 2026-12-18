@@ -26,8 +26,7 @@ class NotificacaoService {
 
       final configuracao = await mensageria.requestPermission();
 
-      if (configuracao.authorizationStatus ==
-          AuthorizationStatus.denied) {
+      if (configuracao.authorizationStatus == AuthorizationStatus.denied) {
         return;
       }
 

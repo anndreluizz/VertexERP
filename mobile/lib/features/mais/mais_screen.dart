@@ -7,7 +7,11 @@ import '../../theme/vertex_colors.dart';
 import '../aprovacoes/aprovacoes_provider.dart';
 import '../aprovacoes/aprovacoes_screen.dart';
 import '../caixas/caixas_screen.dart';
-import '../estoque/estoque_screen.dart';
+import 'dados_loja_screen.dart';
+import '../financeiro/financeiro_screen.dart';
+import '../financeiro/financeiro_provider.dart';
+import '../financeiro/status_conta.dart';
+import '../vendas/movimento_screen.dart';
 import '../estoque/vitrine_screen.dart';
 import '../notificacoes/notificacoes_provider.dart';
 import '../notificacoes/notificacoes_screen.dart';
@@ -32,6 +36,12 @@ class MaisScreen extends ConsumerWidget {
         ? ref.watch(aprovacoesPendentesProvider).valueOrNull?.length
         : null;
 
+    final vencidas = !(sessao.usuario?.financeiro ?? true)
+        ? 0
+        : (ref.watch(contasPagarProvider).valueOrNull ?? const [])
+              .where((c) => statusVisual(c) == StatusVisualConta.vencida)
+              .length;
+
     return Scaffold(
       appBar: AppBar(title: const Text('Mais')),
       body: ListView(
@@ -42,16 +52,26 @@ class MaisScreen extends ConsumerWidget {
             cargo: sessao.usuario?.cargo ?? '',
             loja: sessao.nomeLoja,
           ),
-          const CabecalhoGrupo('Loja'),
+          const CabecalhoGrupo('Minha loja'),
           ListaAgrupada(
             recuo: 54,
             linhas: [
               _ItemMenu(
-                icone: Icons.inventory_2_outlined,
-                titulo: 'Estoque',
-                subtitulo: 'Produtos críticos e sem estoque',
-                aoTocar: () => _abrir(context, const EstoqueScreen()),
+                icone: Icons.receipt_long_outlined,
+                titulo: 'Movimento',
+                subtitulo: 'Vendas, recebimentos e contas pagas',
+                aoTocar: () => _abrir(context, const MovimentoScreen()),
               ),
+              if (sessao.usuario?.financeiro ?? true)
+                _ItemMenu(
+                  icone: Icons.account_balance_wallet_outlined,
+                  titulo: 'Contas a pagar',
+                  subtitulo: vencidas == 0
+                      ? 'Contas, caixa e resultado'
+                      : '$vencidas vencida${vencidas == 1 ? '' : 's'}',
+                  contador: vencidas,
+                  aoTocar: () => _abrir(context, const FinanceiroScreen()),
+                ),
               // decide o que o publico ve no site: gerente/admin (igual ao Desktop)
               if (sessao.usuario?.financeiro ?? true)
                 _ItemMenu(
@@ -89,6 +109,18 @@ class MaisScreen extends ConsumerWidget {
                 ),
             ],
           ),
+          const CabecalhoGrupo('Dados e mensagens'),
+          ListaAgrupada(
+            recuo: 54,
+            linhas: [
+              _ItemMenu(
+                icone: Icons.store_outlined,
+                titulo: 'Dados da loja',
+                subtitulo: 'Logo, Chave Pix e mensagem de lembrete',
+                aoTocar: () => _abrir(context, const DadosLojaScreen()),
+              ),
+            ],
+          ),
           const CabecalhoGrupo('Conta'),
           ListaAgrupada(
             recuo: 54,
@@ -115,7 +147,7 @@ class MaisScreen extends ConsumerWidget {
             recuo: 54,
             linhas: [
               _ItemMenu(
-                icone: Icons.logout_rounded,
+                icone: Icons.logout_outlined,
                 titulo: 'Sair',
                 perigo: true,
                 aoTocar: () => _confirmarLogout(context, ref),
@@ -197,7 +229,7 @@ class _Perfil extends StatelessWidget {
               ),
             ),
           ),
-          const SizedBox(width: 14),
+          const SizedBox(width: 16),
           Expanded(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
@@ -242,7 +274,7 @@ class _ItemMenu extends StatelessWidget {
     return InkWell(
       onTap: aoTocar,
       child: Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 13),
+        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 16),
         child: Row(
           children: [
             Icon(icone, size: 22, color: cor),
@@ -266,7 +298,7 @@ class _ItemMenu extends StatelessWidget {
             ),
             if ((contador ?? 0) > 0)
               Container(
-                margin: const EdgeInsets.only(right: 6),
+                margin: const EdgeInsets.only(right: 8),
                 padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
                 decoration: BoxDecoration(
                   color: VertexColors.erro,
@@ -282,7 +314,7 @@ class _ItemMenu extends StatelessWidget {
               ),
             if (!perigo)
               Icon(
-                Icons.chevron_right_rounded,
+                Icons.chevron_right_outlined,
                 size: 20,
                 color: VertexColors.textoTerciario,
               ),

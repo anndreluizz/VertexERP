@@ -134,6 +134,9 @@ class SessaoController extends StateNotifier<SessaoState> {
     }
   }
 
+  /// Depois de editar os dados da loja: o nome novo vale já (ex.: {loja}).
+  void atualizarNomeLoja(String nome) => state = state.copyWith(nomeLoja: nome);
+
   Future<bool> _carregarUsuarioLogado() async {
     try {
       await _buscarUsuarioLogado();

@@ -1,4 +1,6 @@
 import 'package:flutter/material.dart';
+import '../../theme/avisos.dart';
+import '../../theme/skeleton.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../core/formatadores.dart';
@@ -19,11 +21,15 @@ class SessoesScreen extends ConsumerWidget {
       body: RefreshIndicator(
         onRefresh: () => ref.refresh(sessoesProvider.future),
         child: sessoesAsync.when(
-          loading: () => const Center(child: CircularProgressIndicator()),
+          loading: () => const SkeletonList(),
           error: (erro, _) => ListView(
             children: const [
               SizedBox(height: 80),
-              Center(child: Text('Não foi possível carregar as sessões.')),
+              Center(
+                child: Text(
+                  'Não foi possível carregar as sessões. Puxe a tela para baixo para tentar de novo.',
+                ),
+              ),
             ],
           ),
           data: (sessoes) {
@@ -102,7 +108,7 @@ class _CartaoSessaoState extends ConsumerState<_CartaoSessao> {
     setState(() => _encerrando = false);
 
     if (erro != null) {
-      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(erro)));
+      toast(context, erro);
     }
   }
 
@@ -117,7 +123,7 @@ class _CartaoSessaoState extends ConsumerState<_CartaoSessao> {
     ).hasMatch(nome);
 
     return Padding(
-      padding: const EdgeInsets.fromLTRB(16, 10, 8, 10),
+      padding: const EdgeInsets.fromLTRB(16, 8, 8, 8),
       child: Row(
         children: [
           Icon(
@@ -142,7 +148,7 @@ class _CartaoSessaoState extends ConsumerState<_CartaoSessao> {
           ),
           if (_encerrando)
             const Padding(
-              padding: EdgeInsets.all(12),
+              padding: EdgeInsets.all(16),
               child: SizedBox(
                 width: 20,
                 height: 20,

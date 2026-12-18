@@ -96,7 +96,7 @@ class _SomarEstoqueDialogState extends State<_SomarEstoqueDialog> {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Text(widget.texto),
-          const SizedBox(height: 12),
+          const SizedBox(height: 16),
           TextField(
             controller: _quantidade,
             autofocus: true,

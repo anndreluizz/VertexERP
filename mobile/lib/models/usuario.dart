@@ -41,6 +41,9 @@ class Usuario {
   bool get podeAjustarEstoque =>
       admin || permissoes.contains('estoque.ajustar');
 
+  /// Corrigir/excluir lançamento de fiado (PUT/DELETE /fiado/movimentos/{id}).
+  bool get podeCorrigirFiado => admin || permissoes.contains('fiado.corrigir');
+
   String get cargo => admin
       ? 'Administrador'
       : financeiro

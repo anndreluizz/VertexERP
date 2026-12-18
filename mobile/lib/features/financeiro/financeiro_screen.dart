@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
+import '../../theme/avisos.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
@@ -176,11 +177,11 @@ class _AbaContasPagarState extends ConsumerState<_AbaContasPagar> {
             onChanged: (valor) => setState(() => _busca = valor),
             decoration: InputDecoration(
               hintText: 'Buscar por descrição, categoria, boleto...',
-              prefixIcon: const Icon(Icons.search_rounded, size: 20),
+              prefixIcon: const Icon(Icons.search_outlined, size: 20),
               suffixIcon: _busca.isEmpty
                   ? null
                   : IconButton(
-                      icon: const Icon(Icons.close, size: 18),
+                      icon: const Icon(Icons.close_outlined, size: 18),
                       onPressed: () => setState(() {
                         _buscaController.clear();
                         _busca = '';
@@ -217,7 +218,11 @@ class _AbaContasPagarState extends ConsumerState<_AbaContasPagar> {
               error: (erro, _) => ListView(
                 children: const [
                   SizedBox(height: 80),
-                  Center(child: Text('Não foi possível carregar as contas.')),
+                  Center(
+                    child: Text(
+                      'Não foi possível carregar as contas. Puxe a tela para baixo para tentar de novo.',
+                    ),
+                  ),
                 ],
               ),
               data: (todas) {
@@ -356,10 +361,10 @@ class _BlocoData extends StatelessWidget {
 
     return Container(
       width: 44,
-      padding: const EdgeInsets.symmetric(vertical: 6),
+      padding: const EdgeInsets.symmetric(vertical: 8),
       decoration: BoxDecoration(
         color: urgente ? status.corFundo : VertexColors.fundo,
-        borderRadius: BorderRadius.circular(10),
+        borderRadius: BorderRadius.circular(16),
       ),
       child: Column(
         children: [
@@ -392,8 +397,11 @@ class _LinhaConta extends StatelessWidget {
     required this.detalhe,
     required this.valor,
     required this.aoTocar,
+    this.codigoBoleto,
   });
 
+  /// Se vier, a linha mostra o botao de copiar o codigo do boleto.
+  final String? codigoBoleto;
   final StatusVisualConta status;
   final DateTime vencimento;
   final String titulo;
@@ -414,11 +422,11 @@ class _LinhaConta extends StatelessWidget {
     return InkWell(
       onTap: aoTocar,
       child: Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 16),
         child: Row(
           children: [
             _BlocoData(data: vencimento, status: status),
-            const SizedBox(width: 12),
+            const SizedBox(width: 16),
             Expanded(
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
@@ -436,13 +444,13 @@ class _LinhaConta extends StatelessWidget {
                     overflow: TextOverflow.ellipsis,
                     style: tema.bodySmall?.copyWith(
                       color: urgente ? status.cor : null,
-                      fontWeight: urgente ? FontWeight.w600 : null,
+                      fontWeight: urgente ? FontWeight.w700 : null,
                     ),
                   ),
                 ],
               ),
             ),
-            const SizedBox(width: 12),
+            const SizedBox(width: 16),
             Column(
               crossAxisAlignment: CrossAxisAlignment.end,
               children: [
@@ -459,6 +467,12 @@ class _LinhaConta extends StatelessWidget {
                 ),
               ],
             ),
+            if (codigoBoleto != null)
+              IconButton(
+                tooltip: 'Copiar código do boleto',
+                icon: const Icon(Icons.copy_outlined, size: 20),
+                onPressed: () => copiarCodigoBoleto(context, codigoBoleto!),
+              ),
           ],
         ),
       ),
@@ -484,6 +498,7 @@ class _LinhaContaPagar extends StatelessWidget {
         conta.categoria ?? '',
       ].where((p) => p.isNotEmpty).join(' · '),
       valor: conta.valor,
+      codigoBoleto: codigoBoleto(conta.numeroBoleto),
       aoTocar: () => showModalBottomSheet(
         context: context,
         isScrollControlled: true,
@@ -521,7 +536,7 @@ class _QuadrosResumo extends StatelessWidget {
         .toList();
 
     return Padding(
-      padding: const EdgeInsets.fromLTRB(16, 14, 16, 8),
+      padding: const EdgeInsets.fromLTRB(16, 16, 16, 8),
       child: Row(
         children: [
           _Quadro(
@@ -584,17 +599,17 @@ class _Quadro extends StatelessWidget {
       child: Material(
         color: fundo,
         shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(14),
+          borderRadius: BorderRadius.circular(16),
           side: BorderSide(
             color: ligado ? cor : (borda ?? fundo),
             width: ligado ? 1.5 : 1,
           ),
         ),
         child: InkWell(
-          borderRadius: BorderRadius.circular(14),
+          borderRadius: BorderRadius.circular(16),
           onTap: aoTocar,
           child: Padding(
-            padding: const EdgeInsets.all(12),
+            padding: const EdgeInsets.all(16),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
@@ -649,7 +664,7 @@ class _DetalhesContaPagarSheet extends ConsumerWidget {
 
     return SafeArea(
       child: Padding(
-        padding: const EdgeInsets.fromLTRB(20, 0, 20, 20),
+        padding: const EdgeInsets.fromLTRB(24, 0, 24, 24),
         child: Column(
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.start,
@@ -671,7 +686,7 @@ class _DetalhesContaPagarSheet extends ConsumerWidget {
               moedaTela(conta.valor),
               style: Theme.of(context).textTheme.headlineSmall,
             ),
-            const SizedBox(height: 12),
+            const SizedBox(height: 16),
             _LinhaDetalhe('Categoria', conta.categoria ?? '—'),
             _LinhaDetalhe('Emissão', formatarData(conta.dataEmissao)),
             _LinhaDetalhe('Vencimento', formatarData(conta.dataVencimento)),
@@ -689,29 +704,19 @@ class _DetalhesContaPagarSheet extends ConsumerWidget {
               ),
             if (codigoBoleto(conta.numeroBoleto) case final codigo?)
               Padding(
-                padding: const EdgeInsets.only(top: 6),
+                padding: const EdgeInsets.only(top: 8),
                 child: SizedBox(
                   width: double.infinity,
                   child: OutlinedButton.icon(
-                    onPressed: () async {
-                      final mensageiro = ScaffoldMessenger.of(context);
-                      await Clipboard.setData(ClipboardData(text: codigo));
-                      mensageiro.showSnackBar(
-                        const SnackBar(
-                          content: Text(
-                            'Código do boleto copiado. É só colar no app do banco.',
-                          ),
-                        ),
-                      );
-                    },
-                    icon: const Icon(Icons.copy_rounded, size: 18),
+                    onPressed: () => copiarCodigoBoleto(context, codigo),
+                    icon: const Icon(Icons.copy_outlined, size: 18),
                     label: const Text('Copiar código do boleto'),
                   ),
                 ),
               ),
             if (textoPixParaCopiar(conta.pix) case final pix?)
               Padding(
-                padding: const EdgeInsets.only(top: 6),
+                padding: const EdgeInsets.only(top: 8),
                 child: SizedBox(
                   width: double.infinity,
                   child: OutlinedButton.icon(
@@ -726,7 +731,7 @@ class _DetalhesContaPagarSheet extends ConsumerWidget {
                         ),
                       );
                     },
-                    icon: const Icon(Icons.copy_rounded, size: 18),
+                    icon: const Icon(Icons.copy_outlined, size: 18),
                     label: const Text('Copiar Pix'),
                   ),
                 ),
@@ -769,12 +774,15 @@ class _DetalhesContaPagarSheet extends ConsumerWidget {
                       ),
                     );
                   },
-                  icon: const Icon(Icons.check_circle_outline, size: 18),
+                  icon: const Icon(
+                    Icons.check_circle_outline_outlined,
+                    size: 18,
+                  ),
                   label: const Text('Ver comprovante'),
                 ),
               ),
             if (conta.temDocumento) ...[
-              const SizedBox(height: 10),
+              const SizedBox(height: 8),
               SizedBox(
                 width: double.infinity,
                 child: OutlinedButton.icon(
@@ -793,7 +801,7 @@ class _DetalhesContaPagarSheet extends ConsumerWidget {
                   label: const Text('Ver boleto'),
                 ),
               ),
-              const SizedBox(height: 10),
+              const SizedBox(height: 8),
               SizedBox(
                 width: double.infinity,
                 child: OutlinedButton.icon(
@@ -814,7 +822,7 @@ class _DetalhesContaPagarSheet extends ConsumerWidget {
                 ),
               ),
             ],
-            const SizedBox(height: 10),
+            const SizedBox(height: 8),
             SizedBox(
               width: double.infinity,
               child: OutlinedButton.icon(
@@ -826,12 +834,12 @@ class _DetalhesContaPagarSheet extends ConsumerWidget {
                     ),
                   );
                 },
-                icon: const Icon(Icons.history, size: 18),
+                icon: const Icon(Icons.history_outlined, size: 18),
                 label: const Text('Ver histórico'),
               ),
             ),
             if (!cancelada) ...[
-              const SizedBox(height: 10),
+              const SizedBox(height: 8),
               SizedBox(
                 width: double.infinity,
                 child: TextButton.icon(
@@ -895,16 +903,25 @@ class _DetalhesContaPagarSheet extends ConsumerWidget {
       return;
     }
 
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(
-        content: Text(
-          resultado.aprovacaoPendente
-              ? 'Pedido enviado — aguardando aprovação de um administrador.'
-              : 'Despesa cancelada.',
-        ),
-      ),
+    toast(
+      context,
+      resultado.aprovacaoPendente
+          ? 'Pedido enviado — aguardando aprovação de um administrador.'
+          : 'Despesa cancelada.',
     );
   }
+}
+
+/// Copia o codigo do boleto e avisa na tela.
+Future<void> copiarCodigoBoleto(BuildContext context, String codigo) async {
+  final mensageiro = ScaffoldMessenger.of(context);
+  HapticFeedback.lightImpact();
+  await Clipboard.setData(ClipboardData(text: codigo));
+  mensageiro.showSnackBar(
+    const SnackBar(
+      content: Text('Código do boleto copiado. É só colar no app do banco.'),
+    ),
+  );
 }
 
 /// So os digitos do codigo do boleto (o app do banco aceita colado
@@ -960,7 +977,7 @@ class _LinhaDetalhe extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Padding(
-      padding: const EdgeInsets.symmetric(vertical: 5),
+      padding: const EdgeInsets.symmetric(vertical: 8),
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
@@ -977,7 +994,7 @@ class _LinhaDetalhe extends StatelessWidget {
           Expanded(
             child: Text(
               valor,
-              style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w600),
+              style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w700),
             ),
           ),
         ],

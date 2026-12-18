@@ -1,8 +1,9 @@
 import 'package:flutter/material.dart';
+import '../../theme/busca_expansivel.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-import '../../core/cliente_analise.dart';
 import '../../core/providers.dart';
+import '../../core/texto.dart';
 
 import '../../core/privacidade.dart';
 import '../../theme/componentes.dart';
@@ -11,12 +12,13 @@ import '../../theme/skeleton.dart';
 import '../../theme/vertex_colors.dart';
 import 'cliente_detalhe_screen.dart';
 import 'clientes_provider.dart';
+import 'novo_cliente_screen.dart';
 
 enum _Ordem { maiorSaldo, maisAtrasado, nome }
 
 extension on _Ordem {
   String get rotulo => switch (this) {
-    _Ordem.maiorSaldo => 'Maior saldo devedor',
+    _Ordem.maiorSaldo => 'Maior saldo no caderno',
     _Ordem.maisAtrasado => 'Mais tempo sem pagar',
     _Ordem.nome => 'Nome (A-Z)',
   };
@@ -30,7 +32,7 @@ class ClientesScreen extends ConsumerStatefulWidget {
 }
 
 class _ClientesScreenState extends ConsumerState<ClientesScreen> {
-  _Ordem _ordem = _Ordem.maiorSaldo;
+  _Ordem _ordem = _Ordem.nome;
 
   Future<void> _escolherOrdem() async {
     final escolhida = await showModalBottomSheet<_Ordem>(
@@ -43,7 +45,7 @@ class _ClientesScreenState extends ConsumerState<ClientesScreen> {
               ListTile(
                 title: Text(ordem.rotulo),
                 trailing: ordem == _ordem
-                    ? Icon(Icons.check_rounded, color: VertexColors.primaria)
+                    ? Icon(Icons.check_outlined, color: VertexColors.primaria)
                     : null,
                 onTap: () => Navigator.of(context).pop(ordem),
               ),
@@ -74,6 +76,13 @@ class _ClientesScreenState extends ConsumerState<ClientesScreen> {
     );
 
     return Scaffold(
+      floatingActionButton: FloatingActionButton.extended(
+        onPressed: () => Navigator.of(
+          context,
+        ).push(MaterialPageRoute(builder: (_) => const NovoClienteScreen())),
+        icon: const Icon(Icons.person_add_alt_1_outlined),
+        label: const Text('Novo cliente'),
+      ),
       body: SafeArea(
         bottom: false,
         child: Column(
@@ -89,25 +98,22 @@ class _ClientesScreenState extends ConsumerState<ClientesScreen> {
                         '${moedaTela(totalFiado)} no fiado'
                   : '${todos.length} cadastrados',
               acao: BotaoIcone(
-                icone: Icons.sort_rounded,
+                icone: Icons.sort_outlined,
                 dica: 'Ordenar: ${_ordem.rotulo}',
                 aoTocar: _escolherOrdem,
               ),
             ),
             Padding(
-              padding: const EdgeInsets.fromLTRB(16, 0, 16, 10),
-              child: TextField(
-                onChanged: (valor) =>
+              padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
+              child: BuscaExpansivel(
+                textoInicial: busca,
+                dica: 'Buscar por nome, apelido ou telefone',
+                aoMudar: (valor) =>
                     ref.read(buscaClientesProvider.notifier).state = valor,
-                textInputAction: TextInputAction.search,
-                decoration: const InputDecoration(
-                  prefixIcon: Icon(Icons.search_rounded, size: 20),
-                  hintText: 'Buscar por nome, apelido ou telefone',
-                ),
               ),
             ),
             SizedBox(
-              height: 36,
+              height: 44,
               child: ListView.separated(
                 scrollDirection: Axis.horizontal,
                 padding: const EdgeInsets.symmetric(horizontal: 16),
@@ -129,7 +135,7 @@ class _ClientesScreenState extends ConsumerState<ClientesScreen> {
                 },
               ),
             ),
-            const SizedBox(height: 10),
+            const SizedBox(height: 8),
             Expanded(
               child: RefreshIndicator(
                 onRefresh: _atualizar,
@@ -139,9 +145,11 @@ class _ClientesScreenState extends ConsumerState<ClientesScreen> {
                     children: [
                       const SizedBox(height: 80),
                       const Center(
-                        child: Text('Não foi possível carregar os clientes.'),
+                        child: Text(
+                          'Não foi possível carregar os clientes. Puxe a tela para baixo para tentar de novo.',
+                        ),
                       ),
-                      const SizedBox(height: 12),
+                      const SizedBox(height: 16),
                       Center(
                         child: OutlinedButton(
                           onPressed: _atualizar,
@@ -166,32 +174,48 @@ class _ClientesScreenState extends ConsumerState<ClientesScreen> {
                     if (filtrados.isEmpty) {
                       return ListView(
                         children: [
-                          const SizedBox(height: 60),
-                          Center(
-                            child: Padding(
-                              padding: const EdgeInsets.symmetric(
-                                horizontal: 32,
-                              ),
-                              child: Text(
-                                lista.isEmpty
-                                    ? 'Nenhum cliente cadastrado ainda.'
-                                    : 'Nenhum cliente encontrado. Tente outro '
-                                          'nome ou toque em “Todos”.',
-                                textAlign: TextAlign.center,
-                                style: TextStyle(
-                                  color: VertexColors.textoSecundario,
+                          lista.isEmpty
+                              ? EstadoVazio(
+                                  icone: Icons.people_outline_outlined,
+                                  titulo: 'Nenhum cliente ainda',
+                                  dica:
+                                      'Cadastre o primeiro para anotar o caderno.',
+                                  rotuloBotao: 'Cadastrar primeiro cliente',
+                                  aoTocar: () => Navigator.of(context).push(
+                                    MaterialPageRoute(
+                                      builder: (_) => const NovoClienteScreen(),
+                                    ),
+                                  ),
+                                )
+                              : const EstadoVazio(
+                                  icone: Icons.search_off_outlined,
+                                  titulo: 'Nenhum cliente encontrado',
+                                  dica: 'Tente outro nome ou toque em “Todos”.',
                                 ),
-                              ),
-                            ),
-                          ),
                         ],
                       );
                     }
 
-                    return ListaEmBlocos(
+                    // A-Z: uma letra de cada vez, com o grupo embaixo
+                    final grupos = <String, List<ClienteComAnalise>>{};
+                    if (_ordem == _Ordem.nome) {
+                      for (final c in filtrados) {
+                        final t = _normalizar(c.cliente.nome.trim());
+                        final letra = t.isEmpty
+                            ? '#'
+                            : (RegExp(r'[a-z]').hasMatch(t[0])
+                                  ? t[0].toUpperCase()
+                                  : '#');
+                        (grupos[letra] ??= []).add(c);
+                      }
+                    } else {
+                      grupos[''] = filtrados;
+                    }
+
+                    return ListaPorGrupos<ClienteComAnalise>(
+                      grupos: grupos,
                       recuo: 68,
-                      total: filtrados.length,
-                      construir: (i) => _LinhaCliente(item: filtrados[i]),
+                      linha: (item) => _LinhaCliente(item: item),
                     );
                   },
                 ),
@@ -225,19 +249,7 @@ class _ClientesScreenState extends ConsumerState<ClientesScreen> {
   }
 }
 
-/// busca sem acento e sem diferenciar maiuscula ("joao" acha "JOÃO")
-String _normalizar(String texto) {
-  const de = 'áàâãäéèêëíìîïóòôõöúùûüç';
-  const para = 'aaaaaeeeeiiiiooooouuuuc';
-  final minusculo = texto.toLowerCase();
-  final saida = StringBuffer();
-  for (final r in minusculo.runes) {
-    final ch = String.fromCharCode(r);
-    final i = de.indexOf(ch);
-    saida.write(i >= 0 ? para[i] : ch);
-  }
-  return saida.toString();
-}
+String _normalizar(String texto) => semAcento(texto);
 
 String _tempo(int? dias) {
   if (dias == null) return '';
@@ -274,11 +286,11 @@ class _LinhaCliente extends StatelessWidget {
         ),
       ),
       child: Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 16),
         child: Row(
           children: [
             AvatarIniciais(nome: item.cliente.nome, fundo: fundo, cor: cor),
-            const SizedBox(width: 12),
+            const SizedBox(width: 16),
             Expanded(
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
@@ -289,7 +301,7 @@ class _LinhaCliente extends StatelessWidget {
                     overflow: TextOverflow.ellipsis,
                     style: const TextStyle(
                       fontSize: 15,
-                      fontWeight: FontWeight.w600,
+                      fontWeight: FontWeight.w700,
                     ),
                   ),
                   const SizedBox(height: 2),
@@ -297,13 +309,13 @@ class _LinhaCliente extends StatelessWidget {
                     analise.textoPagouHa,
                     style: TextStyle(
                       fontSize: 12,
-                      fontWeight: FontWeight.w600,
+                      fontWeight: FontWeight.w700,
                       color: analise.diasDesdeUltimoPagamento == null
                           ? VertexColors.textoSecundario
                           : cor,
                     ),
                   ),
-                  const SizedBox(height: 6),
+                  const SizedBox(height: 8),
                   Row(
                     children: [
                       if (uso != null) ...[
@@ -330,7 +342,7 @@ class _LinhaCliente extends StatelessWidget {
                 ],
               ),
             ),
-            const SizedBox(width: 12),
+            const SizedBox(width: 16),
             Column(
               crossAxisAlignment: CrossAxisAlignment.end,
               children: [
@@ -342,10 +354,6 @@ class _LinhaCliente extends StatelessWidget {
                     fontFeatures: tabular,
                   ),
                 ),
-                const SizedBox(height: 4),
-                // bom pagador nao ganha selo: os dias de "Pagou ha' N dias" ja' dizem
-                if (analise.status != StatusCliente.bomPagador)
-                  SeloStatusCliente(analise.status, texto: analise.textoSelo),
               ],
             ),
           ],

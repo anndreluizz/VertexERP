@@ -11,9 +11,8 @@ final aprovacoesPendentesProvider =
 
       return (resposta.data as List<dynamic>)
           .map(
-            (json) => SolicitacaoAprovacao.fromJson(
-              json as Map<String, dynamic>,
-            ),
+            (json) =>
+                SolicitacaoAprovacao.fromJson(json as Map<String, dynamic>),
           )
           .toList();
     });

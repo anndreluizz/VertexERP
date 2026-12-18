@@ -1,6 +1,7 @@
 import 'dart:convert';
 
 import 'package:flutter/material.dart';
+import '../../theme/avisos.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:image_picker/image_picker.dart';
 
@@ -59,13 +60,13 @@ class VitrineScreen extends ConsumerWidget {
       body: Column(
         children: [
           Padding(
-            padding: const EdgeInsets.fromLTRB(16, 12, 16, 0),
+            padding: const EdgeInsets.fromLTRB(16, 16, 16, 0),
             child: TextField(
               onChanged: (texto) =>
                   ref.read(buscaVitrineProvider.notifier).state = texto,
               decoration: const InputDecoration(
                 hintText: 'Buscar por nome ou código',
-                prefixIcon: Icon(Icons.search),
+                prefixIcon: Icon(Icons.search_outlined),
                 border: OutlineInputBorder(),
                 isDense: true,
               ),
@@ -99,7 +100,9 @@ class VitrineScreen extends ConsumerWidget {
                   children: const [
                     SizedBox(height: 80),
                     Center(
-                      child: Text('Não foi possível carregar os produtos.'),
+                      child: Text(
+                        'Não foi possível carregar os produtos. Puxe a tela para baixo para tentar de novo.',
+                      ),
                     ),
                   ],
                 ),
@@ -238,6 +241,7 @@ class _LinhaVitrineState extends ConsumerState<_LinhaVitrine> {
             data: {'imagem_base64': base64Encode(bytes), 'principal': true},
           );
       ref.invalidate(produtosProvider);
+      ref.invalidate(fotoProdutoProvider(widget.produto.id));
       _avisar('Foto salva. Ela aparece no site em até 5 minutos.');
     } catch (e) {
       _avisar(mensagemDeErro(e, fallback: 'Não foi possível salvar a foto.'));
@@ -248,7 +252,7 @@ class _LinhaVitrineState extends ConsumerState<_LinhaVitrine> {
 
   void _avisar(String texto) {
     if (!mounted) return;
-    ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(texto)));
+    toast(context, texto);
   }
 
   @override
@@ -260,7 +264,7 @@ class _LinhaVitrineState extends ConsumerState<_LinhaVitrine> {
         : const <String>[];
 
     return Padding(
-      padding: const EdgeInsets.fromLTRB(16, 10, 8, 10),
+      padding: const EdgeInsets.fromLTRB(16, 8, 8, 8),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
@@ -315,7 +319,7 @@ class _LinhaVitrineState extends ConsumerState<_LinhaVitrine> {
                     : (v) => _alterar(publicar: true, destaque: v),
               ),
               if (_salvando) ...[
-                const SizedBox(width: 12),
+                const SizedBox(width: 16),
                 const SizedBox(
                   width: 16,
                   height: 16,

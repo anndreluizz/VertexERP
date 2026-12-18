@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../../theme/skeleton.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../core/formatadores.dart';
@@ -7,6 +8,7 @@ import '../../theme/componentes.dart';
 import '../../models/caixa.dart';
 import '../../theme/lista_agrupada.dart';
 import '../../theme/vertex_colors.dart';
+import 'caixa_acoes.dart';
 import 'caixas_provider.dart';
 
 String _formatarDuracao(Duration duracao) {
@@ -33,11 +35,15 @@ class CaixasScreen extends ConsumerWidget {
       body: RefreshIndicator(
         onRefresh: () => ref.refresh(caixasProvider.future),
         child: caixasAsync.when(
-          loading: () => const Center(child: CircularProgressIndicator()),
+          loading: () => const SkeletonList(),
           error: (erro, _) => ListView(
             children: const [
               SizedBox(height: 80),
-              Center(child: Text('Não foi possível carregar os caixas.')),
+              Center(
+                child: Text(
+                  'Não foi possível carregar os caixas. Puxe a tela para baixo para tentar de novo.',
+                ),
+              ),
             ],
           ),
           data: (caixas) {
@@ -48,9 +54,14 @@ class CaixasScreen extends ConsumerWidget {
 
             if (caixas.isEmpty) {
               return ListView(
-                children: const [
-                  SizedBox(height: 80),
-                  Center(child: Text('Nenhum caixa registrado ainda.')),
+                children: [
+                  EstadoVazio(
+                    icone: Icons.point_of_sale_outlined,
+                    titulo: 'Nenhum caixa ainda',
+                    dica: 'Abra o caixa para começar a vender.',
+                    rotuloBotao: 'Abrir caixa',
+                    aoTocar: () => gerenciarCaixa(context, ref),
+                  ),
                 ],
               );
             }
@@ -114,7 +125,7 @@ class _LinhaCaixa extends StatelessWidget {
     final tema = Theme.of(context).textTheme;
 
     return Padding(
-      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 16),
       child: Row(
         children: [
           // ponto verde = aberto agora (mesmo sinal do Desktop)
@@ -130,7 +141,7 @@ class _LinhaCaixa extends StatelessWidget {
               shape: BoxShape.circle,
             ),
           ),
-          const SizedBox(width: 14),
+          const SizedBox(width: 16),
           Expanded(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
@@ -151,7 +162,7 @@ class _LinhaCaixa extends StatelessWidget {
               ],
             ),
           ),
-          const SizedBox(width: 12),
+          const SizedBox(width: 16),
           Column(
             crossAxisAlignment: CrossAxisAlignment.end,
             children: [

@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../../theme/skeleton.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../core/formatadores.dart';
@@ -23,9 +24,11 @@ class HistoricoContaScreen extends ConsumerWidget {
       appBar: AppBar(title: const Text('Histórico')),
       body: SafeArea(
         child: eventosAsync.when(
-          loading: () => const Center(child: CircularProgressIndicator()),
+          loading: () => const SkeletonList(),
           error: (erro, _) => const Center(
-            child: Text('Não foi possível carregar o histórico.'),
+            child: Text(
+              'Não foi possível carregar o histórico. Puxe a tela para baixo para tentar de novo.',
+            ),
           ),
           data: (eventos) {
             if (eventos.isEmpty) {
@@ -35,7 +38,7 @@ class HistoricoContaScreen extends ConsumerWidget {
             }
 
             return ListView.builder(
-              padding: const EdgeInsets.all(20),
+              padding: const EdgeInsets.all(24),
               itemCount: eventos.length,
               itemBuilder: (context, indice) {
                 final evento = eventos[indice];
@@ -59,11 +62,11 @@ Color _corDoEvento(String tipo) => switch (tipo) {
 };
 
 IconData _iconeDoEvento(String tipo) => switch (tipo) {
-  'CRIADA' => Icons.add_circle_outline,
+  'CRIADA' => Icons.add_circle_outline_outlined,
   'DOCUMENTO_ANEXADO' => Icons.description_outlined,
-  'PAGA' => Icons.check_circle_outline,
+  'PAGA' => Icons.check_circle_outline_outlined,
   'COMPROVANTE_ANEXADO' || 'COMPROVANTE_TROCADO' => Icons.receipt_long_outlined,
-  'CANCELAMENTO_SOLICITADO' => Icons.hourglass_empty,
+  'CANCELAMENTO_SOLICITADO' => Icons.hourglass_empty_outlined,
   'CANCELADA' => Icons.cancel_outlined,
   _ => Icons.circle_outlined,
 };
@@ -100,7 +103,7 @@ class _LinhaEvento extends StatelessWidget {
                 ),
             ],
           ),
-          const SizedBox(width: 14),
+          const SizedBox(width: 16),
           Expanded(
             child: Padding(
               padding: EdgeInsets.only(bottom: ultimo ? 0 : 22, top: 4),
@@ -116,7 +119,7 @@ class _LinhaEvento extends StatelessWidget {
                   ),
                   const SizedBox(height: 2),
                   Text(
-                    '${formatarDataHora(evento.data)}'
+                    '${formatarQuando(evento.data)}'
                     '${evento.usuarioNome != null ? ' · ${evento.usuarioNome}' : ''}'
                     '${evento.dispositivo != null ? ' · ${evento.dispositivo}' : ''}',
                     style: TextStyle(

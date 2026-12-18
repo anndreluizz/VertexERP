@@ -35,6 +35,13 @@ class VertexStorage {
   Future<void> salvarUltimoEmail(String email) =>
       _storage.write(key: _chaveUltimoEmail, value: email);
 
+  /// Ultima aba aberta (o app volta onde parou).
+  Future<int?> lerAba() async =>
+      int.tryParse(await _storage.read(key: 'ultima_aba') ?? '');
+
+  Future<void> salvarAba(int aba) =>
+      _storage.write(key: 'ultima_aba', value: '$aba');
+
   /// Remove os dois juntos -- em todo lugar que a sessao acaba
   /// (logout, token invalido, troca de servidor) as duas pontas da
   /// sessao lembrada precisam sumir, nunca so uma.

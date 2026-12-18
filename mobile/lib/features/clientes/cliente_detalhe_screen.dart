@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../../theme/avisos.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:url_launcher/url_launcher.dart';
@@ -6,6 +7,8 @@ import 'package:url_launcher/url_launcher.dart';
 import '../../core/cliente_analise.dart';
 import '../../core/providers.dart';
 import '../../core/formatadores.dart';
+import '../../core/valor_digitado.dart';
+import '../../core/mensagem_lembrete.dart';
 import '../../core/privacidade.dart';
 import '../../models/cliente.dart';
 import '../../models/movimento_fiado.dart';
@@ -14,6 +17,7 @@ import '../../theme/lista_agrupada.dart';
 import '../../theme/skeleton.dart';
 import '../../theme/vertex_colors.dart';
 import '../../theme/vertex_theme.dart';
+import '../vender/venda_logica.dart' show Forma;
 import 'clientes_provider.dart';
 
 class ClienteDetalheScreen extends ConsumerWidget {
@@ -26,21 +30,20 @@ class ClienteDetalheScreen extends ConsumerWidget {
     final clienteAsync = ref.watch(clienteProvider(clienteId));
 
     return clienteAsync.when(
-      loading: () => Scaffold(
-        appBar: AppBar(),
-        body: const Center(child: CircularProgressIndicator()),
-      ),
+      loading: () => Scaffold(appBar: AppBar(), body: const SkeletonList()),
       error: (erro, _) => Scaffold(
         appBar: AppBar(),
         body: Center(
           child: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
-              const Text('Não foi possível carregar o cliente.'),
-              const SizedBox(height: 12),
+              const Text(
+                'Não foi possível carregar o cliente. Puxe a tela para baixo para tentar de novo.',
+              ),
+              const SizedBox(height: 16),
               FilledButton.icon(
                 onPressed: () => ref.invalidate(clienteProvider(clienteId)),
-                icon: const Icon(Icons.refresh, size: 18),
+                icon: const Icon(Icons.refresh_outlined, size: 18),
                 label: const Text('Tentar de novo'),
               ),
             ],
@@ -87,15 +90,26 @@ class _Ficha extends ConsumerWidget {
       ),
       bottomNavigationBar: SafeArea(
         child: Container(
-          padding: const EdgeInsets.fromLTRB(16, 12, 16, 12),
+          padding: const EdgeInsets.fromLTRB(16, 16, 16, 16),
           decoration: BoxDecoration(
             color: VertexColors.card,
             border: Border(top: BorderSide(color: VertexColors.borda)),
           ),
           child: Row(
             children: [
+              Expanded(
+                child: OutlinedButton.icon(
+                  style: OutlinedButton.styleFrom(
+                    minimumSize: const Size(64, 52),
+                  ),
+                  onPressed: () => _abrirAnotar(context, ref),
+                  icon: const Icon(Icons.edit_note_outlined, size: 22),
+                  label: const Text('Anotar'),
+                ),
+              ),
+              const SizedBox(width: 8),
               Expanded(child: _botaoMenuWhatsapp(context, ref)),
-              const SizedBox(width: 10),
+              const SizedBox(width: 8),
               Expanded(
                 child: FilledButton.icon(
                   style: FilledButton.styleFrom(
@@ -119,26 +133,26 @@ class _Ficha extends ConsumerWidget {
         child: ListView(
           padding: const EdgeInsets.fromLTRB(16, 0, 16, 24),
           children: [
-            _Cabecalho(
-              cliente: cliente,
-              status: analise?.status,
-              textoStatus: analise?.textoSelo,
-              fundo: fundoStatus,
-              cor: corStatus,
-            ),
+            _Cabecalho(cliente: cliente, fundo: fundoStatus, cor: corStatus),
             const SizedBox(height: 16),
             saldoAsync.isLoading && analise == null
                 ? const SkeletonBox(height: 132, borderRadius: 20)
-                : _PainelSaldo(saldo: saldo, limite: cliente.limiteCredito),
-            const SizedBox(height: 12),
+                : _PainelSaldo(
+                    saldo: saldo,
+                    limite: cliente.limiteCredito,
+                    dias: analise?.diasEmAtraso,
+                  ),
+            const SizedBox(height: 16),
             if (analise != null) _Indicadores(analise: analise),
-            const SizedBox(height: 22),
+            const SizedBox(height: 24),
             const TituloSecao('Histórico'),
             historicoAsync.when(
               loading: () => const SkeletonListCard(),
               error: (erro, _) => const Padding(
                 padding: EdgeInsets.all(16),
-                child: Text('Não foi possível carregar o histórico.'),
+                child: Text(
+                  'Não foi possível carregar o histórico. Puxe a tela para baixo para tentar de novo.',
+                ),
               ),
               data: (movimentos) {
                 if (movimentos.isEmpty) {
@@ -155,7 +169,20 @@ class _Ficha extends ConsumerWidget {
                   recuo: 62,
                   linhas: [
                     for (final movimento in movimentos)
-                      _linhaMovimento(context, movimento),
+                      // lançamento de venda só se corrige pela venda
+                      if (movimento.vendaId == null &&
+                          (ref
+                                  .watch(sessaoControllerProvider)
+                                  .usuario
+                                  ?.podeCorrigirFiado ??
+                              false))
+                        InkWell(
+                          onLongPress: () =>
+                              _corrigirMovimento(context, ref, movimento),
+                          child: _linhaMovimento(context, movimento),
+                        )
+                      else
+                        _linhaMovimento(context, movimento),
                   ],
                 );
               },
@@ -163,6 +190,24 @@ class _Ficha extends ConsumerWidget {
           ],
         ),
       ),
+    );
+  }
+
+  Future<void> _abrirAnotar(BuildContext context, WidgetRef ref) async {
+    final r = await showModalBottomSheet<(double, String)>(
+      context: context,
+      isScrollControlled: true,
+      showDragHandle: true,
+      builder: (_) => _AnotarSheet(nome: cliente.nome),
+    );
+    if (r == null || !context.mounted) return;
+    final erro = await ref
+        .read(clientesActionsProvider)
+        .anotar(cliente.id, r.$1, descricao: r.$2.isEmpty ? null : r.$2);
+    if (!context.mounted) return;
+    _mostrarSnack(
+      context,
+      erro ?? 'Anotado no caderno: ${formatarMoeda(r.$1)}.',
     );
   }
 
@@ -180,11 +225,11 @@ class _Ficha extends ConsumerWidget {
       itemBuilder: (context) => const [
         PopupMenuItem(
           value: _AcaoWhatsapp.cobranca,
-          child: Text('Enviar cobrança'),
+          child: Text('Enviar lembrete'),
         ),
         PopupMenuItem(
           value: _AcaoWhatsapp.saldo,
-          child: Text('Enviar saldo devedor'),
+          child: Text('Enviar saldo em aberto'),
         ),
         PopupMenuItem(
           value: _AcaoWhatsapp.extrato,
@@ -211,9 +256,9 @@ class _Ficha extends ConsumerWidget {
           icon: Icon(
             Icons.chat_outlined,
             size: 20,
-            color: temTelefone ? VertexColors.secundaria : null,
+            color: temTelefone ? const Color(0xFF25D366) : null,
           ),
-          label: const Text('Cobrar'),
+          label: const Text('WhatsApp'),
         ),
       ),
     );
@@ -242,10 +287,11 @@ class _Ficha extends ConsumerWidget {
         break;
       case _AcaoWhatsapp.cobranca:
         if (saldo <= 0) {
-          _mostrarSnack(context, 'Este cliente não tem saldo devedor.');
+          _mostrarSnack(context, 'Este cliente não tem saldo em aberto.');
           return;
         }
-        texto = _textoCobranca(saldo);
+        final loja = ref.read(sessaoControllerProvider).nomeLoja ?? '';
+        texto = _textoCobranca(saldo, await MensagemLembrete.ler(), loja);
         break;
       case _AcaoWhatsapp.saldo:
         texto = _textoSaldoDevedor(saldo);
@@ -278,14 +324,11 @@ class _Ficha extends ConsumerWidget {
           );
           return;
         }
-        texto = _textoAgradecimento(
-          ref,
-          pagamento: ultimo.valor,
-          saldo: saldo,
-        );
+        texto = _textoAgradecimento(ref, pagamento: ultimo.valor, saldo: saldo);
         break;
     }
 
+    if (!context.mounted) return;
     await _enviarTexto(context, ref, texto);
   }
 
@@ -385,22 +428,24 @@ class _Ficha extends ConsumerWidget {
         '$movimentacoes\n\n'
         'Total Comprado: ${formatarMoeda(totalComprado)}\n'
         'Total Pago: ${formatarMoeda(totalPago)}\n'
-        'Saldo Devedor: ${formatarMoeda(saldo)}\n\n'
+        'Saldo em aberto: ${formatarMoeda(saldo)}\n\n'
         'Muito obrigado pela preferência!';
   }
 
-  String _textoCobranca(double saldo) {
-    return '${_cabecalho('COBRANÇA')}\n\n'
-        'Olá, ${cliente.nome}! 👋\n\n'
-        'Passando pra lembrar que você tem um saldo em aberto no valor '
-        'de ${formatarMoeda(saldo)}.\n\n'
-        'Qualquer dúvida, é só chamar. Obrigado!';
+  String _textoCobranca(double saldo, String modelo, String loja) {
+    final corpo = MensagemLembrete.preencher(
+      modelo,
+      nome: cliente.nome,
+      saldo: saldo,
+      loja: loja,
+    );
+    return '${_cabecalho('COBRANÇA')}\n\n$corpo';
   }
 
   String _textoSaldoDevedor(double saldo) {
     return '${_cabecalho('SALDO DEVEDOR')}\n\n'
         'Olá, ${cliente.nome}!\n'
-        'Seu saldo devedor atual é de ${formatarMoeda(saldo)}.';
+        'Seu saldo em aberto atual é de ${formatarMoeda(saldo)}.';
   }
 
   String _textoHaver(MovimentoFiado haver, List<MovimentoFiado> cronologico) {
@@ -416,7 +461,7 @@ class _Ficha extends ConsumerWidget {
         'Você recebeu um crédito de ${formatarMoeda(haver.valor)} em '
         '${formatarDataHora(haver.data)}.\n'
         'Motivo: ${haver.descricao ?? "—"}\n\n'
-        'Seu saldo devedor atualizado é de ${formatarMoeda(saldoCorrido)}.';
+        'Seu saldo em aberto atualizado é de ${formatarMoeda(saldoCorrido)}.';
   }
 
   String _textoCadastro(double saldo) {
@@ -459,9 +504,7 @@ class _Ficha extends ConsumerWidget {
     final abriu = await launchUrl(uri, mode: LaunchMode.externalApplication);
 
     if (!abriu && context.mounted) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Não foi possível abrir o WhatsApp.')),
-      );
+      toast(context, 'Não foi possível abrir o WhatsApp.');
     }
   }
 
@@ -470,27 +513,123 @@ class _Ficha extends ConsumerWidget {
     WidgetRef ref,
     double saldo,
   ) async {
-    final valor = await showModalBottomSheet<double>(
+    final recebido = await showModalBottomSheet<(double, Forma)>(
       context: context,
       isScrollControlled: true,
       builder: (context) => _ReceberSheet(nome: cliente.nome, saldo: saldo),
     );
 
-    if (valor == null || valor <= 0 || !context.mounted) return;
+    if (recebido == null || recebido.$1 <= 0 || !context.mounted) return;
+    final (valor, forma) = recebido;
 
     final erro = await ref
         .read(clientesActionsProvider)
-        .receberPagamento(cliente.id, valor);
+        .receberPagamento(cliente.id, valor, forma: forma.codigo);
 
     if (!context.mounted) return;
 
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(
-        content: Text(
-          erro ?? 'Recebimento de ${formatarMoeda(valor)} registrado.',
+    toast(
+      context,
+      erro ??
+          'Recebimento de ${formatarMoeda(valor)} '
+              '(${forma.rotulo}) registrado.',
+    );
+  }
+
+  /// Segurar a linha: corrigir o valor ou excluir o lançamento.
+  Future<void> _corrigirMovimento(
+    BuildContext context,
+    WidgetRef ref,
+    MovimentoFiado movimento,
+  ) async {
+    final acao = await showModalBottomSheet<String>(
+      context: context,
+      builder: (context) => SafeArea(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            ListTile(
+              leading: const Icon(Icons.edit_outlined),
+              title: const Text('Corrigir valor'),
+              onTap: () => Navigator.pop(context, 'corrigir'),
+            ),
+            ListTile(
+              leading: Icon(
+                Icons.delete_outline_outlined,
+                color: VertexColors.erro,
+              ),
+              title: const Text('Excluir lançamento'),
+              onTap: () => Navigator.pop(context, 'excluir'),
+            ),
+          ],
         ),
       ),
     );
+    if (acao == null || !context.mounted) return;
+
+    double? novoValor;
+    if (acao == 'corrigir') {
+      novoValor = await showDialog<double>(
+        context: context,
+        builder: (context) => _CorrigirValorDialog(inicial: movimento.valor),
+      );
+      if (novoValor == null) return;
+    } else {
+      if (!context.mounted) return;
+      final ok = await confirmarModal(
+        context,
+        titulo: 'Excluir lançamento?',
+        texto:
+            '${formatarMoeda(movimento.valor)} em '
+            '${formatarDataHora(movimento.data)} será apagado.',
+        rotuloConfirmar: 'Excluir',
+      );
+      if (!ok) return;
+    }
+
+    if (!context.mounted) return;
+    final acoes = ref.read(clientesActionsProvider);
+    final mensageiro = ScaffoldMessenger.of(context);
+
+    // Excluir: espera uns segundos antes de apagar de verdade -- "Desfazer"
+    // cancela e nada acontece no servidor.
+    if (novoValor == null) {
+      final fechou = await mensageiro
+          .showSnackBar(
+            SnackBar(
+              content: const Text('Lançamento excluído.'),
+              duration: const Duration(seconds: 5),
+              action: SnackBarAction(label: 'Desfazer', onPressed: () {}),
+            ),
+          )
+          .closed;
+      if (fechou == SnackBarClosedReason.action) return;
+    }
+
+    final erro = await acoes.corrigirMovimento(
+      cliente.id,
+      movimento.id,
+      valor: novoValor,
+    );
+    if (erro != null) {
+      mensageiro.showSnackBar(SnackBar(content: Text(erro)));
+    } else if (novoValor != null) {
+      // Corrigir: "Desfazer" volta o valor antigo
+      mensageiro.showSnackBar(
+        SnackBar(
+          content: const Text('Valor corrigido.'),
+          duration: const Duration(seconds: 6),
+          action: SnackBarAction(
+            label: 'Desfazer',
+            onPressed: () => acoes.corrigirMovimento(
+              cliente.id,
+              movimento.id,
+              valor: movimento.valor,
+            ),
+          ),
+        ),
+      );
+    }
   }
 
   Widget _linhaMovimento(BuildContext context, MovimentoFiado movimento) {
@@ -521,12 +660,12 @@ class _Ficha extends ConsumerWidget {
       cor = VertexColors.alertaTexto;
       titulo = movimento.descricao ?? 'Crédito (haver)';
     } else if (movimento.tipo == 'PERDA') {
-      icone = Icons.lock_outline;
+      icone = Icons.lock_outlined;
       fundo = VertexColors.erroClaro;
       cor = VertexColors.erro;
       titulo = movimento.descricao ?? 'Dívida baixada como perda';
     } else {
-      icone = Icons.check_rounded;
+      icone = Icons.check_outlined;
       fundo = VertexColors.sucessoClaro;
       cor = VertexColors.sucesso;
       final forma = formatarFormaPagamento(movimento.formaPagamento);
@@ -534,19 +673,19 @@ class _Ficha extends ConsumerWidget {
     }
 
     return Padding(
-      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 16),
       child: Row(
         children: [
           Container(
             width: 36,
-            height: 36,
+            height: 44,
             decoration: BoxDecoration(
               color: fundo,
-              borderRadius: BorderRadius.circular(10),
+              borderRadius: BorderRadius.circular(16),
             ),
             child: Icon(icone, size: 18, color: cor),
           ),
-          const SizedBox(width: 12),
+          const SizedBox(width: 16),
           Expanded(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
@@ -557,12 +696,12 @@ class _Ficha extends ConsumerWidget {
                   overflow: TextOverflow.ellipsis,
                   style: const TextStyle(
                     fontSize: 14.5,
-                    fontWeight: FontWeight.w600,
+                    fontWeight: FontWeight.w700,
                   ),
                 ),
                 const SizedBox(height: 2),
                 Text(
-                  formatarDataHora(movimento.data),
+                  formatarQuando(movimento.data),
                   style: TextStyle(
                     fontSize: 12.5,
                     color: VertexColors.textoSecundario,
@@ -571,7 +710,7 @@ class _Ficha extends ConsumerWidget {
               ],
             ),
           ),
-          const SizedBox(width: 10),
+          const SizedBox(width: 8),
           Text(
             '${compra ? '+' : '−'} ${moedaTela(movimento.valor)}',
             style: TextStyle(
@@ -600,15 +739,11 @@ enum _AcaoWhatsapp {
 class _Cabecalho extends StatelessWidget {
   const _Cabecalho({
     required this.cliente,
-    required this.status,
-    this.textoStatus,
     required this.fundo,
     required this.cor,
   });
 
   final Cliente cliente;
-  final StatusCliente? status;
-  final String? textoStatus;
   final Color fundo;
   final Color cor;
 
@@ -629,7 +764,7 @@ class _Cabecalho extends StatelessWidget {
             cor: cor,
             tamanho: 60,
           ),
-          const SizedBox(width: 14),
+          const SizedBox(width: 16),
           Expanded(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
@@ -652,10 +787,6 @@ class _Cabecalho extends StatelessWidget {
                     color: VertexColors.textoSecundario,
                   ),
                 ),
-                if (status != null) ...[
-                  const SizedBox(height: 6),
-                  SeloStatusCliente(status!, texto: textoStatus),
-                ],
               ],
             ),
           ),
@@ -669,10 +800,13 @@ class _Cabecalho extends StatelessWidget {
 /// pergunta que o dono faz ao abrir a ficha ("quanto ele me deve, e
 /// ainda pode comprar fiado?").
 class _PainelSaldo extends StatelessWidget {
-  const _PainelSaldo({required this.saldo, required this.limite});
+  const _PainelSaldo({required this.saldo, required this.limite, this.dias});
 
   final double? saldo;
   final double? limite;
+
+  /// Há quantos dias o saldo está no caderno (tom neutro, sem alarme).
+  final int? dias;
 
   @override
   Widget build(BuildContext context) {
@@ -681,88 +815,117 @@ class _PainelSaldo extends StatelessWidget {
     final uso = temLimite ? valor / limite! : 0.0;
     final estourou = temLimite && valor > limite!;
     final corBarra = estourou
-        ? VertexPaletaEscuraSobreAzul.erro
+        ? VertexColors.erro
         : uso > 0.8
-        ? VertexPaletaEscuraSobreAzul.alerta
-        : VertexPaletaEscuraSobreAzul.ok;
-    const textoClaro = Color(0xFFC7D2E3);
+        ? VertexColors.alerta
+        : VertexColors.primaria;
+    final etiqueta = valor <= 0
+        ? 'Nada no caderno'
+        : (dias == null || dias! <= 0)
+        ? 'anotado hoje'
+        : 'há $dias ${dias == 1 ? 'dia' : 'dias'} no caderno';
 
     return Container(
-      padding: const EdgeInsets.all(18),
       decoration: BoxDecoration(
-        color: VertexColors.escuro
-            ? VertexColors.primariaClara
-            : VertexColors.sidebar,
-        borderRadius: BorderRadius.circular(20),
+        color: VertexColors.card,
+        borderRadius: BorderRadius.circular(16),
+        border: Border.all(color: VertexColors.borda),
       ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          const Text(
-            'SALDO DEVEDOR',
-            style: TextStyle(
-              fontSize: 12,
-              fontWeight: FontWeight.w600,
-              letterSpacing: 0.6,
-              color: textoClaro,
-            ),
-          ),
-          const SizedBox(height: 8),
-          Text(
-            saldo == null ? '—' : moedaTela(valor),
-            style: const TextStyle(
-              fontFamily: VertexTheme.fonteDisplay,
-              fontSize: 36,
-              fontWeight: FontWeight.w700,
-              height: 1,
-              color: Colors.white,
-              fontFeatures: tabular,
-            ),
-          ),
-          const SizedBox(height: 14),
-          if (temLimite) ...[
-            BarraProgresso(
-              fracao: uso,
-              cor: corBarra,
-              fundo: const Color(0xFF24406B),
-              altura: 8,
-            ),
-            const SizedBox(height: 8),
-            Row(
-              children: [
-                Expanded(
-                  child: Text(
-                    estourou
-                        ? 'Acima do limite!'
-                        : '${(uso * 100).round()}% do limite usado',
-                    style: TextStyle(
-                      fontSize: 13,
-                      color: estourou
-                          ? VertexPaletaEscuraSobreAzul.erro
-                          : textoClaro,
-                      fontWeight: estourou ? FontWeight.w700 : null,
-                    ),
-                  ),
+      clipBehavior: Clip.antiAlias,
+      child: CustomPaint(
+        painter: _PautaCaderno(VertexColors.primaria.withValues(alpha: 0.10)),
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(48, 16, 16, 16),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                'No caderno',
+                style: TextStyle(
+                  fontFamily: VertexTheme.fonteDisplay,
+                  fontSize: 18,
+                  color: VertexColors.textoSecundario,
                 ),
+              ),
+              const SizedBox(height: 4),
+              Text(
+                saldo == null ? '—' : moedaTela(valor),
+                style: TextStyle(
+                  fontFamily: VertexTheme.fonteDisplay,
+                  fontSize: 42,
+                  fontWeight: FontWeight.w700,
+                  height: 1.05,
+                  color: VertexColors.primaria,
+                  fontFeatures: tabular,
+                ),
+              ),
+              Container(
+                height: 3,
+                width: 120,
+                margin: const EdgeInsets.only(top: 2, bottom: 8),
+                decoration: BoxDecoration(
+                  color: VertexColors.primaria.withValues(alpha: 0.35),
+                  borderRadius: BorderRadius.circular(2),
+                ),
+              ),
+              Text(
+                etiqueta,
+                style: TextStyle(
+                  fontSize: 13.5,
+                  color: VertexColors.textoSecundario,
+                ),
+              ),
+              if (temLimite) ...[
+                const SizedBox(height: 16),
+                BarraProgresso(fracao: uso, cor: corBarra, altura: 8),
+                const SizedBox(height: 8),
                 Text(
-                  'Limite ${moedaTela(limite!)}',
-                  style: const TextStyle(
-                    fontSize: 13,
-                    color: textoClaro,
-                    fontFeatures: tabular,
+                  estourou
+                      ? 'Acima do limite de ${moedaTela(limite!)}!'
+                      : '${(uso * 100).round()}% do limite de '
+                            '${moedaTela(limite!)}',
+                  style: TextStyle(
+                    fontSize: 12.5,
+                    color: estourou
+                        ? VertexColors.erro
+                        : VertexColors.textoSecundario,
+                    fontWeight: estourou ? FontWeight.w700 : null,
                   ),
                 ),
               ],
-            ),
-          ] else
-            const Text(
-              'Sem limite de crédito definido',
-              style: TextStyle(fontSize: 13, color: textoClaro),
-            ),
-        ],
+            ],
+          ),
+        ),
       ),
     );
   }
+}
+
+/// Folha pautada com margem à esquerda (azul clara, igual ao protótipo).
+class _PautaCaderno extends CustomPainter {
+  _PautaCaderno(this.cor);
+
+  final Color cor;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final linha = Paint()
+      ..color = cor
+      ..strokeWidth = 1;
+    for (double y = 28; y < size.height; y += 28) {
+      canvas.drawLine(Offset(0, y), Offset(size.width, y), linha);
+    }
+    canvas.drawLine(
+      const Offset(32, 0),
+      Offset(32, size.height),
+      Paint()
+        ..color = cor.withValues(alpha: 0.35)
+        ..strokeWidth = 1.5,
+    );
+  }
+
+  @override
+  bool shouldRepaint(_PautaCaderno antigo) => antigo.cor != cor;
 }
 
 /// Cores legiveis sobre o cartao azul-marinho do saldo (as do tema sao
@@ -801,7 +964,14 @@ class _Indicadores extends StatelessWidget {
         ),
         const SizedBox(width: 8),
         Expanded(
-          child: _Indicador(rotulo: 'Último pagamento', valor: ultPag == null ? 'Nunca pagou' : ultPag == 0 ? 'Pagou hoje' : 'Pagou há ${dias(ultPag)}'),
+          child: _Indicador(
+            rotulo: 'Último pagamento',
+            valor: ultPag == null
+                ? 'Nunca pagou'
+                : ultPag == 0
+                ? 'Pagou hoje'
+                : 'Pagou há ${dias(ultPag)}',
+          ),
         ),
         const SizedBox(width: 8),
         Expanded(
@@ -825,10 +995,10 @@ class _Indicador extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Container(
-      padding: const EdgeInsets.fromLTRB(10, 12, 10, 12),
+      padding: const EdgeInsets.fromLTRB(8, 16, 8, 16),
       decoration: BoxDecoration(
         color: VertexColors.card,
-        borderRadius: BorderRadius.circular(14),
+        borderRadius: BorderRadius.circular(16),
         border: Border.all(color: VertexColors.borda),
       ),
       child: Column(
@@ -866,6 +1036,56 @@ class _Indicador extends StatelessWidget {
   }
 }
 
+class _CorrigirValorDialog extends StatefulWidget {
+  const _CorrigirValorDialog({required this.inicial});
+
+  final double inicial;
+
+  @override
+  State<_CorrigirValorDialog> createState() => _CorrigirValorDialogState();
+}
+
+class _CorrigirValorDialogState extends State<_CorrigirValorDialog> {
+  late final _controller = TextEditingController(
+    text: widget.inicial.toStringAsFixed(2).replaceAll('.', ','),
+  );
+
+  @override
+  void dispose() {
+    _controller.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return AlertDialog(
+      title: const Text('Corrigir valor'),
+      content: TextField(
+        controller: _controller,
+        autofocus: true,
+        keyboardType: const TextInputType.numberWithOptions(decimal: true),
+        inputFormatters: [
+          FilteringTextInputFormatter.allow(RegExp(r'[0-9.,]')),
+        ],
+        decoration: const InputDecoration(prefixText: 'R\$ '),
+      ),
+      actions: [
+        TextButton(
+          onPressed: () => Navigator.pop(context),
+          child: const Text('Cancelar'),
+        ),
+        FilledButton(
+          onPressed: () {
+            final v = lerValor(_controller.text);
+            if (v != null && v > 0) Navigator.pop(context, v);
+          },
+          child: const Text('Salvar valor'),
+        ),
+      ],
+    );
+  }
+}
+
 /// Folha de recebimento: valor ja sugerido (o saldo todo) e atalhos de
 /// valor, pra receber com 2 toques no caso mais comum.
 class _ReceberSheet extends StatefulWidget {
@@ -885,6 +1105,7 @@ class _ReceberSheetState extends State<_ReceberSheet> {
         : '',
   );
   String? _erro;
+  Forma _forma = Forma.dinheiro;
 
   @override
   void dispose() {
@@ -892,9 +1113,7 @@ class _ReceberSheetState extends State<_ReceberSheet> {
     super.dispose();
   }
 
-  double? get _valor => double.tryParse(
-    _controller.text.trim().replaceAll('.', '').replaceAll(',', '.'),
-  );
+  double? get _valor => lerValor(_controller.text);
 
   void _usar(double v) {
     _controller.text = v.toStringAsFixed(2).replaceAll('.', ',');
@@ -910,12 +1129,12 @@ class _ReceberSheetState extends State<_ReceberSheet> {
     if (widget.saldo > 0 && v > widget.saldo + 0.009) {
       setState(
         () => _erro =
-            'O valor é maior que o saldo devedor '
+            'O valor é maior que o saldo em aberto '
             '(${formatarMoeda(widget.saldo)}).',
       );
       return;
     }
-    Navigator.of(context).pop(v);
+    Navigator.of(context).pop((v, _forma));
   }
 
   @override
@@ -930,9 +1149,9 @@ class _ReceberSheetState extends State<_ReceberSheet> {
 
     return Padding(
       padding: EdgeInsets.fromLTRB(
-        20,
+        24,
         0,
-        20,
+        24,
         20 + MediaQuery.of(context).viewInsets.bottom,
       ),
       child: Column(
@@ -970,7 +1189,7 @@ class _ReceberSheetState extends State<_ReceberSheet> {
             ),
           ),
           if (atalhos.isNotEmpty) ...[
-            const SizedBox(height: 12),
+            const SizedBox(height: 16),
             Wrap(
               spacing: 8,
               runSpacing: 8,
@@ -980,11 +1199,118 @@ class _ReceberSheetState extends State<_ReceberSheet> {
               ],
             ),
           ],
-          const SizedBox(height: 20),
+          const SizedBox(height: 16),
+          Text(
+            'Como pagou?',
+            style: TextStyle(color: VertexColors.textoSecundario),
+          ),
+          const SizedBox(height: 8),
+          Wrap(
+            spacing: 8,
+            runSpacing: 8,
+            children: [
+              for (final f in Forma.values)
+                if (f != Forma.crediario)
+                  ChoiceChip(
+                    label: Text(f.rotulo),
+                    selected: _forma == f,
+                    onSelected: (_) => setState(() => _forma = f),
+                  ),
+            ],
+          ),
+          const SizedBox(height: 24),
           FilledButton(
             style: FilledButton.styleFrom(minimumSize: const Size(64, 52)),
             onPressed: _confirmar,
             child: const Text('Registrar recebimento'),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+/// Anotar uma compra no caderno: valor + o que foi (opcional).
+class _AnotarSheet extends StatefulWidget {
+  const _AnotarSheet({required this.nome});
+
+  final String nome;
+
+  @override
+  State<_AnotarSheet> createState() => _AnotarSheetState();
+}
+
+class _AnotarSheetState extends State<_AnotarSheet> {
+  final _valor = TextEditingController();
+  final _descricao = TextEditingController();
+  String? _erro;
+
+  @override
+  void dispose() {
+    _valor.dispose();
+    _descricao.dispose();
+    super.dispose();
+  }
+
+  void _confirmar() {
+    final v = lerValor(_valor.text);
+    if (v == null || v <= 0) {
+      setState(() => _erro = 'Digite um valor maior que zero.');
+      return;
+    }
+    Navigator.of(context).pop((v, _descricao.text.trim()));
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Padding(
+      padding: EdgeInsets.fromLTRB(
+        24,
+        0,
+        24,
+        20 + MediaQuery.of(context).viewInsets.bottom,
+      ),
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Text(
+            'Anotar no caderno de ${widget.nome}',
+            style: Theme.of(context).textTheme.titleLarge,
+          ),
+          const SizedBox(height: 16),
+          TextField(
+            controller: _valor,
+            autofocus: true,
+            keyboardType: const TextInputType.numberWithOptions(decimal: true),
+            inputFormatters: [
+              FilteringTextInputFormatter.allow(RegExp(r'[0-9.,]')),
+            ],
+            onChanged: (_) => setState(() => _erro = null),
+            style: const TextStyle(
+              fontSize: 24,
+              fontWeight: FontWeight.w700,
+              fontFeatures: tabular,
+            ),
+            decoration: InputDecoration(
+              labelText: 'Valor',
+              prefixText: 'R\$ ',
+              errorText: _erro,
+            ),
+          ),
+          const SizedBox(height: 16),
+          TextField(
+            controller: _descricao,
+            textCapitalization: TextCapitalization.sentences,
+            decoration: const InputDecoration(
+              labelText: 'O que foi (opcional)',
+            ),
+          ),
+          const SizedBox(height: 24),
+          FilledButton(
+            style: FilledButton.styleFrom(minimumSize: const Size(64, 52)),
+            onPressed: _confirmar,
+            child: const Text('Anotar'),
           ),
         ],
       ),

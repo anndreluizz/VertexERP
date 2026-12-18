@@ -38,6 +38,10 @@ class VertexManagerApp extends StatelessWidget {
       darkTheme: VertexTheme.escuro,
       themeMode: ThemeMode.system,
       routerConfig: _router,
+      // efeito elastico no fim da lista (em todas as telas)
+      scrollBehavior: const MaterialScrollBehavior().copyWith(
+        physics: const BouncingScrollPhysics(),
+      ),
       builder: (context, child) {
         final escuro =
             MediaQuery.platformBrightnessOf(context) == Brightness.dark;
@@ -47,7 +51,11 @@ class VertexManagerApp extends StatelessWidget {
         // Theme), entao ao trocar claro/escuro a arvore toda e' remontada
         // pela key -- perde estado de rolagem/abas nessa hora, o que e'
         // raro; migrar pra ThemeExtension se isso incomodar.
-        return KeyedSubtree(key: ValueKey(escuro), child: child!);
+        return DefaultTextStyle.merge(
+          // todos os numeros com a mesma largura (colunas alinhadas)
+          style: const TextStyle(fontFeatures: [FontFeature.tabularFigures()]),
+          child: KeyedSubtree(key: ValueKey(escuro), child: child!),
+        );
       },
     );
   }

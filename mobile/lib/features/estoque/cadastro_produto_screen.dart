@@ -2,11 +2,15 @@ import 'dart:convert';
 
 import 'package:dio/dio.dart';
 import 'package:flutter/material.dart';
+import '../../theme/avisos.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:mobile_scanner/mobile_scanner.dart';
 
 import '../../core/api_client.dart';
 import '../../core/providers.dart';
+import '../../core/valor_digitado.dart';
+import '../../models/produto.dart';
 import '../../theme/vertex_colors.dart';
 import '../financeiro/escolher_anexo.dart';
 import '../financeiro/financeiro_provider.dart' show AnexoEscolhido;
@@ -18,7 +22,11 @@ import 'somar_estoque.dart';
 /// lido pela camera; codigo que ja existe vira entrada de estoque,
 /// mesma regra do Desktop.
 class CadastroProdutoScreen extends ConsumerStatefulWidget {
-  const CadastroProdutoScreen({super.key});
+  const CadastroProdutoScreen({super.key, this.voltarComProduto = false});
+
+  /// Aberta pelo PDV: ao salvar, fecha a tela devolvendo o [Produto]
+  /// criado pra ele ja entrar no carrinho.
+  final bool voltarComProduto;
 
   @override
   ConsumerState<CadastroProdutoScreen> createState() =>
@@ -45,6 +53,9 @@ class _CadastroProdutoScreenState extends ConsumerState<CadastroProdutoScreen> {
   @override
   void initState() {
     super.initState();
+    // no PDV o produto cadastrado vai direto pro carrinho, e o app nao
+    // vende item com estoque 0: sugere 1 (o campo continua editavel)
+    if (widget.voltarComProduto) _estoque.text = '1';
     _carregarCategorias();
   }
 
@@ -81,12 +92,12 @@ class _CadastroProdutoScreenState extends ConsumerState<CadastroProdutoScreen> {
   }
 
   void _avisar(String texto) {
-    ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(texto)));
+    toast(context, texto);
   }
 
   Future<void> _lerCodigo() async {
     final codigo = await Navigator.of(context).push<String>(
-      MaterialPageRoute(builder: (_) => const _LeitorCodigoScreen()),
+      MaterialPageRoute(builder: (_) => const LeitorCodigoScreen()),
     );
     if (codigo == null || !mounted) return;
     _codigo.text = codigo;
@@ -158,7 +169,7 @@ class _CadastroProdutoScreenState extends ConsumerState<CadastroProdutoScreen> {
     final codigoBarras = _codigo.text.trim();
     setState(() => _enviando = true);
     try {
-      await ref
+      final resposta = await ref
           .read(apiClientProvider)
           .dio
           .post(
@@ -180,6 +191,12 @@ class _CadastroProdutoScreenState extends ConsumerState<CadastroProdutoScreen> {
           );
       ref.invalidate(produtosProvider);
       if (!mounted) return;
+      if (widget.voltarComProduto && resposta.data is Map<String, dynamic>) {
+        Navigator.of(
+          context,
+        ).pop(Produto.fromJson(resposta.data as Map<String, dynamic>));
+        return;
+      }
       _avisar('$nome cadastrado.');
       // pronto pro proximo produto
       for (final c in [_codigo, _nome, _precoVenda, _precoCusto, _estoque]) {
@@ -211,7 +228,7 @@ class _CadastroProdutoScreenState extends ConsumerState<CadastroProdutoScreen> {
       appBar: AppBar(title: const Text('Novo produto')),
       body: SafeArea(
         child: ListView(
-          padding: const EdgeInsets.all(20),
+          padding: const EdgeInsets.all(24),
           children: [
             Focus(
               // quem digita o codigo e vai direto pro nome nao aperta
@@ -227,20 +244,20 @@ class _CadastroProdutoScreenState extends ConsumerState<CadastroProdutoScreen> {
                   helperText: 'Vazio = o sistema gera um código interno',
                   suffixIcon: IconButton(
                     tooltip: 'Ler com a câmera',
-                    icon: const Icon(Icons.qr_code_scanner),
+                    icon: const Icon(Icons.qr_code_scanner_outlined),
                     onPressed: _lerCodigo,
                   ),
                 ),
               ),
             ),
-            const SizedBox(height: 14),
+            const SizedBox(height: 16),
             TextField(
               controller: _nome,
               textCapitalization: TextCapitalization.characters,
               textInputAction: TextInputAction.next,
               decoration: _campo('Nome'),
             ),
-            const SizedBox(height: 14),
+            const SizedBox(height: 16),
             DropdownMenu<String>(
               controller: _categoria,
               expandedInsets: EdgeInsets.zero,
@@ -252,33 +269,36 @@ class _CadastroProdutoScreenState extends ConsumerState<CadastroProdutoScreen> {
                   DropdownMenuEntry(value: c, label: c),
               ],
             ),
-            const SizedBox(height: 14),
+            const SizedBox(height: 16),
             Row(
               children: [
                 Expanded(
                   child: TextField(
                     controller: _precoVenda,
                     keyboardType: numero,
+                    inputFormatters: soNumeros,
                     decoration: _campo('Preço de venda', prefixo: 'R\$ '),
                   ),
                 ),
-                const SizedBox(width: 12),
+                const SizedBox(width: 16),
                 Expanded(
                   child: TextField(
                     controller: _precoCusto,
                     keyboardType: numero,
+                    inputFormatters: soNumeros,
                     decoration: _campo('Custo', prefixo: 'R\$ '),
                   ),
                 ),
               ],
             ),
-            const SizedBox(height: 14),
+            const SizedBox(height: 16),
             TextField(
               controller: _estoque,
               keyboardType: TextInputType.number,
+              inputFormatters: [FilteringTextInputFormatter.digitsOnly],
               decoration: _campo('Estoque inicial'),
             ),
-            const SizedBox(height: 14),
+            const SizedBox(height: 16),
             OutlinedButton.icon(
               onPressed: () async {
                 final foto = await escolherAnexoComprovante(context);
@@ -287,16 +307,16 @@ class _CadastroProdutoScreenState extends ConsumerState<CadastroProdutoScreen> {
               icon: Icon(
                 _foto == null
                     ? Icons.photo_camera_outlined
-                    : Icons.check_circle_outline,
+                    : Icons.check_circle_outline_outlined,
               ),
               label: Text(_foto == null ? 'Foto (opcional)' : 'Foto escolhida'),
             ),
-            const SizedBox(height: 28),
+            const SizedBox(height: 32),
             FilledButton(
               onPressed: _enviando ? null : _salvar,
               style: FilledButton.styleFrom(
                 backgroundColor: VertexColors.secundaria,
-                padding: const EdgeInsets.symmetric(vertical: 14),
+                padding: const EdgeInsets.symmetric(vertical: 16),
               ),
               child: _enviando
                   ? const SizedBox(
@@ -316,14 +336,14 @@ class _CadastroProdutoScreenState extends ConsumerState<CadastroProdutoScreen> {
   }
 }
 
-class _LeitorCodigoScreen extends StatefulWidget {
-  const _LeitorCodigoScreen();
+class LeitorCodigoScreen extends StatefulWidget {
+  const LeitorCodigoScreen({super.key});
 
   @override
-  State<_LeitorCodigoScreen> createState() => _LeitorCodigoScreenState();
+  State<LeitorCodigoScreen> createState() => LeitorCodigoScreenState();
 }
 
-class _LeitorCodigoScreenState extends State<_LeitorCodigoScreen> {
+class LeitorCodigoScreenState extends State<LeitorCodigoScreen> {
   bool _lido = false;
 
   @override

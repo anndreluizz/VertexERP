@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../core/abas.dart';
 import '../../core/cliente_analise.dart';
 import '../../core/formatadores.dart';
 import '../../core/privacidade.dart';
@@ -17,10 +18,12 @@ import '../../theme/vertex_theme.dart';
 import '../aprovacoes/aprovacoes_provider.dart';
 import '../aprovacoes/aprovacoes_screen.dart';
 import '../clientes/clientes_provider.dart';
+import '../financeiro/financeiro_screen.dart';
 import '../notificacoes/notificacoes_provider.dart';
 import '../notificacoes/notificacoes_screen.dart';
 import '../relatorios/relatorios_screen.dart';
 import '../vendas/vendas_provider.dart';
+import '../vendas/movimento_screen.dart';
 import 'dashboard_provider.dart';
 
 /// Recorte simples de "tempo real": sem WebSocket, so re-busca os
@@ -30,10 +33,6 @@ import 'dashboard_provider.dart';
 const _intervaloAutoAtualizacao = Duration(seconds: 20);
 
 const _textoSobreAzul = Color(0xFFC7D2E3);
-
-const _abaVendas = 1;
-const _abaClientes = 2;
-const _abaFinanceiro = 3;
 
 class DashboardScreen extends ConsumerStatefulWidget {
   const DashboardScreen({super.key});
@@ -94,33 +93,51 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen> {
               atualizadoEm: resumoAsync.valueOrNull?.atualizadoEm,
               aoAbrirNotificacoes: () => _abrir(const NotificacoesScreen()),
             ),
-            Transform.translate(
-              offset: const Offset(0, -76),
-              child: Padding(
-                padding: const EdgeInsets.symmetric(horizontal: 16),
-                child: resumoAsync.when(
-                  loading: () =>
-                      const SkeletonBox(height: 220, borderRadius: 20),
-                  error: (erro, _) => _ErroCarregar(
-                    aoTentar: () => ref.invalidate(dashboardProvider),
+            // Sem Transform: parte deslocada para fora da caixa perde o toque
+            // (o olho ficava morto). A faixa azul vai atrás do cartão.
+            Stack(
+              children: [
+                Positioned(
+                  top: 0,
+                  left: 0,
+                  right: 0,
+                  height: 76,
+                  child: ColoredBox(
+                    color: VertexColors.escuro
+                        ? VertexColors.card
+                        : VertexColors.sidebar,
                   ),
-                  data: (carregado) =>
-                      _CartaoVendasHoje(resumo: carregado.resumo),
                 ),
-              ),
+                Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: 16),
+                  child: resumoAsync.when(
+                    loading: () =>
+                        const SkeletonBox(height: 220, borderRadius: 20),
+                    error: (erro, _) => _ErroCarregar(
+                      aoTentar: () => ref.invalidate(dashboardProvider),
+                    ),
+                    data: (carregado) =>
+                        _CartaoVendasHoje(resumo: carregado.resumo),
+                  ),
+                ),
+              ],
             ),
-            Transform.translate(
-              offset: const Offset(0, -58),
+            Padding(
+              padding: const EdgeInsets.only(top: 16),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: entradaEscalonada([
                   _AtalhosRapidos(
-                    aoReceber: () => _irPara(_abaClientes),
-                    aoCobrar: () => _irPara(
-                      _abaClientes,
+                    aoVender: () => _irPara(abaVender),
+                    aoReceber: () => _irPara(abaClientes),
+                    aoLembrar: () => _irPara(
+                      abaClientes,
                       filtro: FiltroClientes.inadimplentes,
                     ),
-                    aoPagar: financeiro ? () => _irPara(_abaFinanceiro) : null,
+                    aoProdutos: () => _irPara(abaEstoque),
+                    aoPagar: financeiro
+                        ? () => _abrir(const FinanceiroScreen())
+                        : null,
                     aoRelatorio: financeiro
                         ? () => _abrir(const RelatoriosScreen())
                         : null,
@@ -129,17 +146,17 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen> {
                     _Atencao(
                       resumo: resumo,
                       aoInadimplentes: () => _irPara(
-                        _abaClientes,
+                        abaClientes,
                         filtro: FiltroClientes.inadimplentes,
                       ),
-                      aoContas: () => _irPara(_abaFinanceiro),
+                      aoContas: () => _abrir(const FinanceiroScreen()),
                       aoAprovacoes: () => _abrir(const AprovacoesScreen()),
                     ),
                   if (financeiro)
                     _FiadoDaLoja(
                       recebidoHoje:
                           resumoAsync.valueOrNull?.resumo.fiadoRecebidoHoje,
-                      aoTocar: () => _irPara(_abaClientes),
+                      aoTocar: () => _irPara(abaClientes),
                     ),
                 ]),
               ),
@@ -203,16 +220,16 @@ class _Topo extends ConsumerWidget {
         '${_diasSemana[hoje.weekday - 1]}, ${hoje.day} de ${_meses[hoje.month - 1]}';
 
     final status = deCache && atualizadoEm != null
-        ? 'Sem conexão · dados de ${formatarDataHora(atualizadoEm!)}'
+        ? 'Sem conexão · dados atualizados ${formatarQuando(atualizadoEm!)}'
         : '${sessao.nomeLoja ?? 'Loja'} conectada';
 
     return Container(
       color: VertexColors.escuro ? VertexColors.card : VertexColors.sidebar,
       padding: EdgeInsets.fromLTRB(
-        20,
+        24,
         MediaQuery.of(context).padding.top + 18,
         16,
-        96,
+        20,
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -225,7 +242,7 @@ class _Topo extends ConsumerWidget {
                 alignment: Alignment.center,
                 decoration: BoxDecoration(
                   color: VertexPaleta.claro.primaria,
-                  borderRadius: BorderRadius.circular(12),
+                  borderRadius: BorderRadius.circular(16),
                 ),
                 child: const Text(
                   'V',
@@ -237,7 +254,7 @@ class _Topo extends ConsumerWidget {
                   ),
                 ),
               ),
-              const SizedBox(width: 12),
+              const SizedBox(width: 16),
               Expanded(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
@@ -268,11 +285,11 @@ class _Topo extends ConsumerWidget {
               Material(
                 color: const Color(0xFF1C3357),
                 shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(12),
+                  borderRadius: BorderRadius.circular(16),
                   side: const BorderSide(color: Color(0xFF24406B)),
                 ),
                 child: InkWell(
-                  borderRadius: BorderRadius.circular(12),
+                  borderRadius: BorderRadius.circular(16),
                   onTap: aoAbrirNotificacoes,
                   child: SizedBox(
                     width: 44,
@@ -283,7 +300,7 @@ class _Topo extends ConsumerWidget {
                       offset: const Offset(-4, 4),
                       child: const Center(
                         child: Icon(
-                          Icons.notifications_none_rounded,
+                          Icons.notifications_none_outlined,
                           color: Colors.white,
                           size: 22,
                           semanticLabel: 'Notificações',
@@ -357,7 +374,7 @@ class _SeletorLoja extends ConsumerWidget {
                 ListTile(
                   title: Text(loja.nome),
                   trailing: loja.id == escolhida
-                      ? Icon(Icons.check_rounded, color: VertexColors.primaria)
+                      ? Icon(Icons.check_outlined, color: VertexColors.primaria)
                       : null,
                   // -1 = todas (pop(null) e' o mesmo que fechar sem escolher)
                   onTap: () => Navigator.of(context).pop(loja.id ?? -1),
@@ -373,26 +390,30 @@ class _SeletorLoja extends ConsumerWidget {
     }
 
     return InkWell(
-      borderRadius: BorderRadius.circular(10),
+      borderRadius: BorderRadius.circular(16),
       onTap: escolher,
       child: Container(
-        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+        padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 8),
         decoration: BoxDecoration(
           color: const Color(0xFF1C3357),
-          borderRadius: BorderRadius.circular(10),
+          borderRadius: BorderRadius.circular(16),
           border: Border.all(color: const Color(0xFF24406B)),
         ),
         child: Row(
           mainAxisSize: MainAxisSize.min,
           children: [
-            const Icon(Icons.storefront_rounded, size: 16, color: Colors.white),
-            const SizedBox(width: 6),
+            const Icon(
+              Icons.storefront_outlined,
+              size: 16,
+              color: Colors.white,
+            ),
+            const SizedBox(width: 8),
             Text(
               nome,
               style: const TextStyle(fontSize: 12.5, color: Colors.white),
             ),
             const Icon(
-              Icons.expand_more_rounded,
+              Icons.expand_more_outlined,
               size: 18,
               color: Colors.white,
             ),
@@ -418,12 +439,12 @@ class _ErroCarregar extends StatelessWidget {
             size: 32,
             color: VertexColors.textoTerciario,
           ),
-          const SizedBox(height: 10),
+          const SizedBox(height: 8),
           const Text(
-            'Não foi possível carregar os dados agora.',
+            'Não foi possível carregar os dados agora. Puxe a tela para baixo para tentar de novo.',
             textAlign: TextAlign.center,
           ),
-          const SizedBox(height: 12),
+          const SizedBox(height: 16),
           OutlinedButton(
             onPressed: aoTentar,
             child: const Text('Tentar de novo'),
@@ -442,10 +463,10 @@ class _Cartao extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Container(
-      padding: const EdgeInsets.all(18),
+      padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
         color: VertexColors.card,
-        borderRadius: BorderRadius.circular(20),
+        borderRadius: BorderRadius.circular(16),
         border: VertexColors.escuro
             ? Border.all(color: VertexColors.borda)
             : null,
@@ -505,8 +526,9 @@ class _CartaoVendasHoje extends ConsumerWidget {
     return Semantics(
       button: true,
       child: GestureDetector(
-        onTap: () =>
-            ref.read(abaSelecionadaProvider.notifier).state = _abaVendas,
+        onTap: () => Navigator.of(
+          context,
+        ).push(MaterialPageRoute(builder: (_) => const MovimentoScreen())),
         child: _Cartao(
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
@@ -524,7 +546,7 @@ class _CartaoVendasHoje extends ConsumerWidget {
                               'VENDIDO HOJE',
                               style: TextStyle(
                                 fontSize: 12,
-                                fontWeight: FontWeight.w600,
+                                fontWeight: FontWeight.w700,
                                 letterSpacing: 0.6,
                                 color: VertexColors.textoSecundario,
                               ),
@@ -535,15 +557,18 @@ class _CartaoVendasHoje extends ConsumerWidget {
                         FittedBox(
                           fit: BoxFit.scaleDown,
                           alignment: Alignment.centerLeft,
-                          child: Text(
-                            moedaTela(resumo.vendasHoje),
-                            style: TextStyle(
-                              fontFamily: VertexTheme.fonteDisplay,
-                              fontSize: 34,
-                              fontWeight: FontWeight.w700,
-                              height: 1.1,
-                              color: VertexColors.texto,
-                              fontFeatures: tabular,
+                          child: ValorContando(
+                            valor: resumo.vendasHoje,
+                            builder: (context, v) => Text(
+                              moedaTela(v),
+                              style: TextStyle(
+                                fontFamily: VertexTheme.fonteDisplay,
+                                fontSize: 34,
+                                fontWeight: FontWeight.w700,
+                                height: 1.1,
+                                color: VertexColors.texto,
+                                fontFeatures: tabular,
+                              ),
                             ),
                           ),
                         ),
@@ -560,19 +585,27 @@ class _CartaoVendasHoje extends ConsumerWidget {
                     ),
                 ],
               ),
-              const SizedBox(height: 14),
-              _BarrasSemana(dias: dias),
-              const SizedBox(height: 12),
+              const SizedBox(height: 16),
+              const SizedBox(height: 4),
               Divider(color: VertexColors.borda, height: 1),
-              const SizedBox(height: 12),
+              const SizedBox(height: 16),
               Row(
                 children: [
-                  _Numero(rotulo: 'Vendas', valor: '${resumo.vendasHojeQtd}'),
+                  _Numero(
+                    rotulo: 'Vendas',
+                    valor: '${resumo.vendasHojeQtd}',
+                    numero: resumo.vendasHojeQtd.toDouble(),
+                  ),
                   _Numero(
                     rotulo: 'Ticket médio',
                     valor: moedaTela(resumo.ticketMedio),
+                    numero: resumo.ticketMedio.toDouble(),
                   ),
-                  _Numero(rotulo: 'No mês', valor: moedaTela(resumo.vendasMes)),
+                  _Numero(
+                    rotulo: 'No mês',
+                    valor: moedaTela(resumo.vendasMes),
+                    numero: resumo.vendasMes.toDouble(),
+                  ),
                 ],
               ),
             ],
@@ -583,77 +616,14 @@ class _CartaoVendasHoje extends ConsumerWidget {
   }
 }
 
-class _BarrasSemana extends StatelessWidget {
-  const _BarrasSemana({required this.dias});
-
-  final List<double>? dias;
-
-  @override
-  Widget build(BuildContext context) {
-    const rotulos = ['D', 'S', 'T', 'Q', 'Q', 'S', 'S'];
-    final hoje = DateTime.now();
-    final valores = dias ?? List<double>.filled(7, 0);
-    final maior = valores.fold<double>(0, (m, v) => v > m ? v : m);
-
-    return Semantics(
-      label: 'Vendas dos últimos 7 dias',
-      child: SizedBox(
-        height: 72,
-        child: Row(
-          crossAxisAlignment: CrossAxisAlignment.end,
-          children: [
-            for (var i = 0; i < 7; i++) ...[
-              if (i > 0) const SizedBox(width: 6),
-              Expanded(
-                child: Column(
-                  mainAxisAlignment: MainAxisAlignment.end,
-                  children: [
-                    Expanded(
-                      child: Align(
-                        alignment: Alignment.bottomCenter,
-                        child: FractionallySizedBox(
-                          heightFactor: maior <= 0
-                              ? 0.06
-                              : (valores[i] / maior).clamp(0.06, 1.0),
-                          child: Container(
-                            decoration: BoxDecoration(
-                              color: i == 6
-                                  ? VertexColors.primaria
-                                  : VertexColors.primariaClara,
-                              borderRadius: BorderRadius.circular(5),
-                            ),
-                          ),
-                        ),
-                      ),
-                    ),
-                    const SizedBox(height: 4),
-                    Text(
-                      // rotulo do dia da semana de cada barra (hoje = ultima)
-                      rotulos[hoje.subtract(Duration(days: 6 - i)).weekday % 7],
-                      style: TextStyle(
-                        fontSize: 10.5,
-                        fontWeight: i == 6 ? FontWeight.w700 : FontWeight.w500,
-                        color: i == 6
-                            ? VertexColors.texto
-                            : VertexColors.textoSecundario,
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-            ],
-          ],
-        ),
-      ),
-    );
-  }
-}
-
 class _Numero extends StatelessWidget {
-  const _Numero({required this.rotulo, required this.valor});
+  const _Numero({required this.rotulo, required this.valor, this.numero});
 
   final String rotulo;
   final String valor;
+
+  /// Se vier, o texto conta de 0 ate o numero (formatado por [valor]).
+  final double? numero;
 
   @override
   Widget build(BuildContext context) {
@@ -668,12 +638,19 @@ class _Numero extends StatelessWidget {
           FittedBox(
             fit: BoxFit.scaleDown,
             alignment: Alignment.centerLeft,
-            child: Text(
-              valor,
-              style: const TextStyle(
-                fontSize: 16,
-                fontWeight: FontWeight.w700,
-                fontFeatures: tabular,
+            child: ValorContando(
+              valor: numero ?? 0,
+              builder: (context, v) => Text(
+                numero == null
+                    ? valor
+                    : valor.contains('R\$') || valor == mascaraValor
+                    ? moedaTela(v)
+                    : '${v.round()}',
+                style: const TextStyle(
+                  fontSize: 16,
+                  fontWeight: FontWeight.w700,
+                  fontFeatures: tabular,
+                ),
               ),
             ),
           ),
@@ -685,61 +662,87 @@ class _Numero extends StatelessWidget {
 
 class _AtalhosRapidos extends StatelessWidget {
   const _AtalhosRapidos({
+    required this.aoVender,
     required this.aoReceber,
-    required this.aoCobrar,
+    required this.aoLembrar,
+    required this.aoProdutos,
     this.aoPagar,
     this.aoRelatorio,
   });
 
+  final VoidCallback aoVender;
   final VoidCallback aoReceber;
-  final VoidCallback aoCobrar;
+  final VoidCallback aoLembrar;
+  final VoidCallback aoProdutos;
   // null = Vendedor (sem financeiro.ver): o atalho some
   final VoidCallback? aoPagar;
   final VoidCallback? aoRelatorio;
 
   @override
   Widget build(BuildContext context) {
-    return Padding(
-      padding: const EdgeInsets.fromLTRB(16, 18, 16, 0),
-      child: Row(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          _Atalho(
-            icone: Icons.payments_outlined,
-            rotulo: 'Receber fiado',
-            fundo: VertexColors.sucessoClaro,
-            cor: VertexColors.escuro
-                ? VertexColors.sucesso
-                : VertexColors.secundaria,
-            aoTocar: aoReceber,
-          ),
-          _Atalho(
-            icone: Icons.chat_outlined,
-            rotulo: 'Cobrar',
-            fundo: VertexColors.primariaClara,
-            cor: VertexColors.escuro
-                ? VertexColors.texto
-                : VertexColors.primaria,
-            aoTocar: aoCobrar,
-          ),
-          if (aoPagar case final aoPagar?)
-            _Atalho(
-              icone: Icons.receipt_long_outlined,
-              rotulo: 'Pagar conta',
-              fundo: VertexColors.alertaClaro,
-              cor: VertexColors.alertaTexto,
-              aoTocar: aoPagar,
-            ),
-          if (aoRelatorio case final aoRelatorio?)
-            _Atalho(
-              icone: Icons.bar_chart_rounded,
-              rotulo: 'Relatório',
-              fundo: VertexColors.card,
-              cor: VertexColors.texto,
-              borda: true,
-              aoTocar: aoRelatorio,
-            ),
-        ],
+    final claro = !VertexColors.escuro;
+    final itens = <Widget>[
+      _Atalho(
+        icone: Icons.shopping_cart_outlined,
+        rotulo: 'Nova venda',
+        fundo: VertexColors.primaria,
+        cor: Colors.white,
+        destaque: true,
+        aoTocar: aoVender,
+      ),
+      _Atalho(
+        icone: Icons.payments_outlined,
+        rotulo: 'Receber fiado',
+        fundo: VertexColors.sucessoClaro,
+        cor: claro ? VertexColors.secundaria : VertexColors.sucesso,
+        aoTocar: aoReceber,
+      ),
+      _Atalho(
+        icone: Icons.chat_outlined,
+        rotulo: 'Lembretes',
+        fundo: VertexColors.primariaClara,
+        cor: claro ? VertexColors.primaria : VertexColors.texto,
+        aoTocar: aoLembrar,
+      ),
+      if (aoPagar case final aoPagar?)
+        _Atalho(
+          icone: Icons.receipt_long_outlined,
+          rotulo: 'Pagar conta',
+          fundo: VertexColors.alertaClaro,
+          cor: VertexColors.alertaTexto,
+          aoTocar: aoPagar,
+        ),
+      if (aoRelatorio case final aoRelatorio?)
+        _Atalho(
+          icone: Icons.bar_chart_outlined,
+          rotulo: 'Relatórios',
+          fundo: VertexColors.card,
+          cor: VertexColors.texto,
+          borda: true,
+          aoTocar: aoRelatorio,
+        ),
+      _Atalho(
+        icone: Icons.inventory_2_outlined,
+        rotulo: 'Produtos',
+        fundo: VertexColors.card,
+        cor: VertexColors.texto,
+        borda: true,
+        aoTocar: aoProdutos,
+      ),
+    ];
+
+    return SizedBox(
+      height: 104,
+      child: ListView.separated(
+        scrollDirection: Axis.horizontal,
+        padding: const EdgeInsets.fromLTRB(16, 16, 16, 0),
+        itemCount: itens.length,
+        separatorBuilder: (_, _) => const SizedBox(width: 8),
+        // cada atalho "pula" um depois do outro
+        itemBuilder: (_, i) => EntradaSuave(
+          atraso: Duration(milliseconds: 80 * i),
+          child: itens[i],
+        ),
       ),
     );
   }
@@ -753,6 +756,7 @@ class _Atalho extends StatelessWidget {
     required this.cor,
     required this.aoTocar,
     this.borda = false,
+    this.destaque = false,
   });
 
   final IconData icone;
@@ -761,12 +765,14 @@ class _Atalho extends StatelessWidget {
   final Color cor;
   final VoidCallback aoTocar;
   final bool borda;
+  final bool destaque;
 
   @override
   Widget build(BuildContext context) {
-    return Expanded(
+    return SizedBox(
+      width: 76,
       child: InkWell(
-        borderRadius: BorderRadius.circular(18),
+        borderRadius: BorderRadius.circular(16),
         onTap: aoTocar,
         child: Padding(
           padding: const EdgeInsets.symmetric(vertical: 4),
@@ -777,18 +783,28 @@ class _Atalho extends StatelessWidget {
                 height: 56,
                 decoration: BoxDecoration(
                   color: fundo,
-                  borderRadius: BorderRadius.circular(18),
+                  borderRadius: BorderRadius.circular(16),
                   border: borda ? Border.all(color: VertexColors.borda) : null,
+                  boxShadow: destaque
+                      ? [
+                          BoxShadow(
+                            color: fundo.withValues(alpha: 0.35),
+                            blurRadius: 10,
+                            offset: const Offset(0, 4),
+                          ),
+                        ]
+                      : null,
                 ),
                 child: Icon(icone, color: cor, size: 24),
               ),
-              const SizedBox(height: 6),
+              const SizedBox(height: 8),
               Text(
                 rotulo,
                 textAlign: TextAlign.center,
-                style: const TextStyle(
+                maxLines: 2,
+                style: TextStyle(
                   fontSize: 12,
-                  fontWeight: FontWeight.w600,
+                  fontWeight: destaque ? FontWeight.w700 : FontWeight.w700,
                 ),
               ),
             ],
@@ -845,11 +861,11 @@ class _Atencao extends ConsumerWidget {
     final itens = <_ItemAtencao>[
       if (inadimplentes.isNotEmpty)
         _ItemAtencao(
-          icone: Icons.schedule_rounded,
+          icone: Icons.schedule_outlined,
           fundo: VertexColors.erroClaro,
           cor: VertexColors.erro,
           titulo:
-              '${inadimplentes.length} ${inadimplentes.length == 1 ? 'cliente inadimplente' : 'clientes inadimplentes'}',
+              '${inadimplentes.length} ${inadimplentes.length == 1 ? 'cliente' : 'clientes'} em aberto há muito tempo',
           detalhe:
               'Mais de $prazoInadimplenciaDias dias sem pagar · '
               '${moedaTela(valorInadimplente)}',
@@ -892,12 +908,9 @@ class _Atencao extends ConsumerWidget {
           cor: VertexColors.alertaTexto,
           titulo:
               '${resumo.estoqueBaixo} ${resumo.estoqueBaixo == 1 ? 'produto com estoque baixo' : 'produtos com estoque baixo'}',
-          detalhe: 'Veja em Mais › Estoque',
-          // aba Mais: 4, ou 3 pro Vendedor (sem a aba Financeiro)
-          aoTocar: () => ref.read(abaSelecionadaProvider.notifier).state =
-              (ref.read(sessaoControllerProvider).usuario?.financeiro ?? true)
-              ? 4
-              : 3,
+          detalhe: 'Veja em Estoque',
+          aoTocar: () =>
+              ref.read(abaSelecionadaProvider.notifier).state = abaEstoque,
         ),
     ];
 
@@ -914,15 +927,18 @@ class _Atencao extends ConsumerWidget {
           ),
           if (itens.isEmpty)
             Container(
-              padding: const EdgeInsets.all(14),
+              padding: const EdgeInsets.all(16),
               decoration: BoxDecoration(
                 color: VertexColors.sucessoClaro,
-                borderRadius: BorderRadius.circular(14),
+                borderRadius: BorderRadius.circular(16),
               ),
               child: Row(
                 children: [
-                  Icon(Icons.check_circle_outline, color: VertexColors.sucesso),
-                  const SizedBox(width: 10),
+                  Icon(
+                    Icons.check_circle_outline_outlined,
+                    color: VertexColors.sucesso,
+                  ),
+                  const SizedBox(width: 8),
                   const Expanded(
                     child: Text('Tudo em dia por aqui. Nada pendente agora.'),
                   ),
@@ -957,7 +973,7 @@ class _LinhaAtencao extends StatelessWidget {
     return InkWell(
       onTap: item.aoTocar,
       child: Padding(
-        padding: const EdgeInsets.all(14),
+        padding: const EdgeInsets.all(16),
         child: Row(
           children: [
             Container(
@@ -965,11 +981,11 @@ class _LinhaAtencao extends StatelessWidget {
               height: 40,
               decoration: BoxDecoration(
                 color: item.fundo,
-                borderRadius: BorderRadius.circular(12),
+                borderRadius: BorderRadius.circular(16),
               ),
               child: Icon(item.icone, color: item.cor, size: 20),
             ),
-            const SizedBox(width: 12),
+            const SizedBox(width: 16),
             Expanded(
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
@@ -978,7 +994,7 @@ class _LinhaAtencao extends StatelessWidget {
                     item.titulo,
                     style: const TextStyle(
                       fontSize: 14.5,
-                      fontWeight: FontWeight.w600,
+                      fontWeight: FontWeight.w700,
                     ),
                   ),
                   Text(
@@ -994,7 +1010,7 @@ class _LinhaAtencao extends StatelessWidget {
               ),
             ),
             Icon(
-              Icons.chevron_right_rounded,
+              Icons.chevron_right_outlined,
               color: VertexColors.textoSecundario,
             ),
           ],
@@ -1049,7 +1065,7 @@ class _FiadoDaLoja extends ConsumerWidget {
               final partes = [
                 (emDia, VertexColors.sucesso, 'Em dia'),
                 (atraso, VertexColors.alerta, 'Pagam com atraso'),
-                (inad, VertexColors.erro, 'Inadimplentes'),
+                (inad, VertexColors.erro, 'Há muito tempo em aberto'),
               ];
 
               return Card(
@@ -1117,7 +1133,7 @@ class _FiadoDaLoja extends ConsumerWidget {
                           ],
                         ),
                         if (devendo.isNotEmpty) ...[
-                          const SizedBox(height: 12),
+                          const SizedBox(height: 16),
                           ClipRRect(
                             borderRadius: BorderRadius.circular(6),
                             child: SizedBox(
@@ -1140,7 +1156,7 @@ class _FiadoDaLoja extends ConsumerWidget {
                               ),
                             ),
                           ),
-                          const SizedBox(height: 10),
+                          const SizedBox(height: 8),
                           Wrap(
                             spacing: 14,
                             runSpacing: 6,
@@ -1157,7 +1173,7 @@ class _FiadoDaLoja extends ConsumerWidget {
                                         borderRadius: BorderRadius.circular(2),
                                       ),
                                     ),
-                                    const SizedBox(width: 6),
+                                    const SizedBox(width: 8),
                                     Text(
                                       '$rotulo · $qtd',
                                       style: TextStyle(
@@ -1171,7 +1187,7 @@ class _FiadoDaLoja extends ConsumerWidget {
                           ),
                         ],
                         if (recebidoHoje != null && recebidoHoje! > 0) ...[
-                          const SizedBox(height: 10),
+                          const SizedBox(height: 8),
                           Text(
                             'Hoje entraram ${moedaTela(recebidoHoje!)} de fiado.',
                             style: TextStyle(

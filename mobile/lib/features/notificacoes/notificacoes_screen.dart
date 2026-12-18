@@ -42,7 +42,11 @@ class _NotificacoesScreenState extends ConsumerState<NotificacoesScreen> {
           error: (erro, _) => ListView(
             children: const [
               SizedBox(height: 80),
-              Center(child: Text('Não foi possível carregar as notificações.')),
+              Center(
+                child: Text(
+                  'Não foi possível carregar as notificações. Puxe a tela para baixo para tentar de novo.',
+                ),
+              ),
             ],
           ),
           data: (notificacoes) {
@@ -95,9 +99,9 @@ class _NotificacoesScreenState extends ConsumerState<NotificacoesScreen> {
       t.contains('inadimplente') ||
       t.contains('venc') ||
       t.contains('acabando')) {
-    return (Icons.warning_amber_rounded, VertexColors.erro);
+    return (Icons.warning_amber_outlined, VertexColors.erro);
   }
-  return (Icons.notifications_none_rounded, VertexColors.textoSecundario);
+  return (Icons.notifications_none_outlined, VertexColors.textoSecundario);
 }
 
 class _LinhaNotificacao extends StatelessWidget {
@@ -114,7 +118,7 @@ class _LinhaNotificacao extends StatelessWidget {
         '${d.hour.toString().padLeft(2, '0')}:${d.minute.toString().padLeft(2, '0')}';
 
     return Padding(
-      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 16),
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
@@ -134,7 +138,7 @@ class _LinhaNotificacao extends StatelessWidget {
                         notificacao.titulo,
                         style: tema.titleSmall?.copyWith(
                           fontWeight: notificacao.lida
-                              ? FontWeight.w600
+                              ? FontWeight.w700
                               : FontWeight.w700,
                         ),
                       ),
@@ -175,19 +179,19 @@ class _Vazio extends StatelessWidget {
     return ListView(
       padding: const EdgeInsets.all(32),
       children: [
-        const SizedBox(height: 60),
+        const SizedBox(height: 64),
         Icon(
-          Icons.notifications_none_rounded,
+          Icons.notifications_none_outlined,
           size: 40,
           color: VertexColors.textoTerciario,
         ),
-        const SizedBox(height: 12),
+        const SizedBox(height: 16),
         Text(
           'Nenhuma notificação ainda.',
           textAlign: TextAlign.center,
           style: tema.titleSmall,
         ),
-        const SizedBox(height: 6),
+        const SizedBox(height: 8),
         Text(
           'Vendas, compras e pagamentos no fiado e contas recebidas '
           'aparecem aqui enquanto o app estiver aberto.',

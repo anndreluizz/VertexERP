@@ -212,10 +212,7 @@ class FinanceiroActions {
     } catch (e) {
       return (
         caminho: null,
-        erro: mensagemDeErro(
-          e,
-          fallback: 'Não foi possível baixar o arquivo.',
-        ),
+        erro: mensagemDeErro(e, fallback: 'Não foi possível baixar o arquivo.'),
       );
     }
   }
@@ -223,7 +220,10 @@ class FinanceiroActions {
   /// Navegador nao tem pasta temporaria nem "abrir com": baixa os bytes
   /// e entrega pro compartilhar do sistema (no iPhone abre a folha de
   /// compartilhamento, que tambem tem "Salvar em Arquivos" e visualizar).
-  Future<String?> _compartilharNaWeb(String endpoint, String nomeArquivo) async {
+  Future<String?> _compartilharNaWeb(
+    String endpoint,
+    String nomeArquivo,
+  ) async {
     try {
       final api = _ref.read(apiClientProvider);
       final resposta = await api.dio.get<List<int>>(
@@ -231,9 +231,14 @@ class FinanceiroActions {
         options: Options(responseType: ResponseType.bytes),
       );
       await SharePlus.instance.share(
-        ShareParams(files: [
-          XFile.fromData(Uint8List.fromList(resposta.data!), name: nomeArquivo),
-        ]),
+        ShareParams(
+          files: [
+            XFile.fromData(
+              Uint8List.fromList(resposta.data!),
+              name: nomeArquivo,
+            ),
+          ],
+        ),
       );
       return null;
     } catch (e) {
@@ -263,9 +268,7 @@ class FinanceiroActions {
     final (:caminho, :erro) = await _baixar(endpoint, nomeArquivo);
     if (erro != null) return erro;
 
-    await SharePlus.instance.share(
-      ShareParams(files: [XFile(caminho!)]),
-    );
+    await SharePlus.instance.share(ShareParams(files: [XFile(caminho!)]));
 
     return null;
   }
@@ -299,6 +302,4 @@ class FinanceiroActions {
   }
 }
 
-final financeiroActionsProvider = Provider(
-  (ref) => FinanceiroActions(ref),
-);
+final financeiroActionsProvider = Provider((ref) => FinanceiroActions(ref));

@@ -41,7 +41,13 @@ void main() {
       final status = a.status == StatusCliente.quitado
           ? StatusCliente.emDia.rotulo
           : a.status.rotulo;
-      expect(status.toLowerCase(), (caso['status'] as String).toLowerCase());
+      // o celular mostra 'Inadimplente' do Desktop como 'Em aberto há muito
+      // tempo' (tom de lembrete); a classificacao e' a mesma, so o rotulo muda
+      final esperado = (caso['status'] as String).toLowerCase();
+      expect(
+        status.toLowerCase(),
+        esperado == 'inadimplente' ? 'em aberto há muito tempo' : esperado,
+      );
     });
   }
 }

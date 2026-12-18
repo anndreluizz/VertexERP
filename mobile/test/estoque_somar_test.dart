@@ -104,8 +104,11 @@ void main() {
   ) async {
     final servidor = await _abrir(tester, permissoes: ['estoque.ajustar']);
 
-    // filtro padrao e' "Criticos": nenhum dos dois aparece
-    expect(find.text('BOLSA AZUL'), findsNothing);
+    // filtro padrao e' "Todos": os dois aparecem
+    expect(find.text('BOLSA AZUL'), findsOneWidget);
+    expect(find.text('CADERNO'), findsOneWidget);
+    await tester.tap(find.byTooltip('Buscar'));
+    await tester.pumpAndSettle();
     await tester.enterText(find.byType(TextField), 'bolsa');
     await tester.pumpAndSettle();
     expect(find.text('CADERNO'), findsNothing);
@@ -126,6 +129,8 @@ void main() {
   testWidgets('sem estoque.ajustar o toque nao abre nada', (tester) async {
     await _abrir(tester, permissoes: const []);
 
+    await tester.tap(find.byTooltip('Buscar'));
+    await tester.pumpAndSettle();
     await tester.enterText(find.byType(TextField), '7891');
     await tester.pumpAndSettle();
     await tester.tap(find.text('CADERNO'));
@@ -139,7 +144,7 @@ void main() {
   ) async {
     await _abrir(tester, permissoes: const [], extras: 250);
 
-    await tester.tap(find.text('Todos'));
+    await tester.tap(find.textContaining('Todos'));
     await tester.pumpAndSettle();
 
     expect(find.text('252 PRODUTOS'), findsOneWidget);

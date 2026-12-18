@@ -17,7 +17,7 @@ enum StatusCliente { inadimplente, pagaComAtraso, bomPagador, emDia, quitado }
 
 extension StatusClienteInfo on StatusCliente {
   String get rotulo => switch (this) {
-    StatusCliente.inadimplente => 'Inadimplente',
+    StatusCliente.inadimplente => 'Em aberto há muito tempo',
     StatusCliente.pagaComAtraso => 'Paga com atraso',
     StatusCliente.bomPagador => 'Bom pagador',
     StatusCliente.emDia => 'Em dia',
@@ -86,10 +86,9 @@ class AnaliseCliente {
 
   /// texto do selo: o rotulo do status, ou "Atrasado · N dias" quando a
   /// divida esta velha agora (e nao so' o historico de pagar devagar)
-  String get textoSelo {
-    if (atrasadoSemSerInadimplente) return 'Atrasado · $diasEmAtraso dias';
-    return status.rotulo;
-  }
+  String get textoSelo => atrasadoSemSerInadimplente
+      ? 'Em aberto · $diasEmAtraso dias'
+      : status.rotulo;
 
   /// "Pagou há N dias" de todo cliente na lista (pedido do dono, 14/12)
   String get textoPagouHa {
@@ -198,7 +197,8 @@ AnaliseCliente analisarCliente(
     // pagou qualquer valor: a contagem recomeca no dia do pagamento
     diasEmAtraso: saldo > _epsilon && maisAntigaAberta != null
         ? _diasAte(
-            pagamentoRecente != null && pagamentoRecente.isAfter(maisAntigaAberta)
+            pagamentoRecente != null &&
+                    pagamentoRecente.isAfter(maisAntigaAberta)
                 ? pagamentoRecente
                 : maisAntigaAberta,
             hoje,

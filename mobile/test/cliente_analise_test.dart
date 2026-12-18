@@ -111,7 +111,7 @@ void main() {
     // sem pagar ha mais de 60 dias, mas ainda nao e' inadimplente
     final atrasado = _agr([_mov('COMPRA', 450.96, 75)]);
     expect(atrasado.atrasadoSemSerInadimplente, isTrue);
-    expect(atrasado.textoSelo, 'Atrasado · 75 dias');
+    expect(atrasado.textoSelo, 'Em aberto · 75 dias');
 
     // so' paga devagar no historico, divida atual recente: rotulo normal
     final devagar = _agr([
@@ -125,6 +125,6 @@ void main() {
     // inadimplente fica com o proprio rotulo (vermelho)
     final inad = _agr([_mov('COMPRA', 100, 120)]);
     expect(inad.atrasadoSemSerInadimplente, isFalse);
-    expect(inad.textoSelo, 'Inadimplente');
+    expect(inad.textoSelo, 'Em aberto há muito tempo');
   });
 }

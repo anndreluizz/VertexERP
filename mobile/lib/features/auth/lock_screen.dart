@@ -70,7 +70,7 @@ class _LockScreenState extends ConsumerState<LockScreen> {
                   nomeLoja ?? 'Vertex ERP',
                   style: Theme.of(context).textTheme.titleLarge,
                 ),
-                const SizedBox(height: 20),
+                const SizedBox(height: 24),
                 if (_entrando) const CircularProgressIndicator(),
                 if (_aviso != null) ...[
                   Text(
@@ -81,7 +81,7 @@ class _LockScreenState extends ConsumerState<LockScreen> {
                       fontSize: 13.5,
                     ),
                   ),
-                  const SizedBox(height: 20),
+                  const SizedBox(height: 24),
                   ElevatedButton(
                     onPressed: _entrando ? null : _entrar,
                     child: const Text('Tentar de novo'),

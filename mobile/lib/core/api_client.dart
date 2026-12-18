@@ -3,7 +3,7 @@ import 'dart:io';
 
 import 'package:dio/dio.dart';
 import 'package:dio/io.dart';
-import 'package:flutter/foundation.dart' show kIsWeb;
+import 'package:flutter/foundation.dart' show ValueNotifier, kIsWeb;
 
 import 'tls_confianca.dart';
 
@@ -53,13 +53,19 @@ class ApiClient {
     // e' rede e nao repete.
     _dio.interceptors.add(
       InterceptorsWrapper(
+        onResponse: (resposta, handler) {
+          semInternet.value = false;
+          handler.next(resposta);
+        },
         onError: (erro, handler) async {
           final req = erro.requestOptions;
           final tentativas = (req.extra['tentativasRede'] as int?) ?? 0;
-          final redeRuim = erro.type == DioExceptionType.connectionTimeout ||
+          final redeRuim =
+              erro.type == DioExceptionType.connectionTimeout ||
               erro.type == DioExceptionType.receiveTimeout ||
               erro.type == DioExceptionType.sendTimeout ||
               erro.type == DioExceptionType.connectionError;
+          if (redeRuim) semInternet.value = true;
 
           if (req.method != 'GET' || !redeRuim || tentativas >= 2) {
             handler.next(erro);
@@ -275,6 +281,10 @@ class ApiClient {
   }
 }
 
+/// true quando a ultima chamada falhou por rede (some na primeira que der
+/// certo). A casca do app mostra o aviso "Sem internet".
+final semInternet = ValueNotifier<bool>(false);
+
 /// Extrai o motivo real de uma falha de API pra mostrar ao usuario --
 /// um "detail" vindo do backend (permissao negada, regra de negocio
 /// violada, sessao expirada etc.) sempre diz mais que um texto fixo
@@ -283,10 +293,31 @@ class ApiClient {
 String mensagemDeErro(Object erro, {required String fallback}) {
   if (erro is DioException) {
     final dados = erro.response?.data;
+    // motivo dado pelo servidor ja explica (regra de negocio, permissao...)
     if (dados is Map && dados['detail'] is String) {
       return dados['detail'] as String;
     }
+
+    // sem motivo do servidor: diz o que o usuario pode fazer
+    switch (erro.type) {
+      case DioExceptionType.connectionTimeout:
+      case DioExceptionType.receiveTimeout:
+      case DioExceptionType.sendTimeout:
+      case DioExceptionType.connectionError:
+        return 'Sem conexão com o servidor. Confira o Wi-Fi ou a internet '
+            'e tente de novo.';
+      default:
+    }
+    switch (erro.response?.statusCode) {
+      case 401:
+        return 'Sua sessão expirou. Saia e entre de novo.';
+      case 403:
+        return 'Você não tem permissão para isso. Peça a um administrador.';
+      case final c? when c >= 500:
+        return 'O servidor teve um problema. Espere um minuto e tente de '
+            'novo; se repetir, avise o suporte.';
+    }
   }
 
-  return fallback;
+  return '$fallback Tente de novo; se continuar, feche e abra o app.';
 }

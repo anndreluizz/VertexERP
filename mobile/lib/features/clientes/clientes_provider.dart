@@ -5,6 +5,7 @@ import '../../core/cliente_analise.dart';
 import '../../core/providers.dart';
 import '../../models/cliente.dart';
 import '../../models/movimento_fiado.dart';
+import '../dashboard/dashboard_provider.dart';
 import '../vendas/vendas_provider.dart';
 
 final buscaClientesProvider = StateProvider<String>((ref) => '');
@@ -75,7 +76,7 @@ enum FiltroClientes {
 extension FiltroClientesInfo on FiltroClientes {
   String get rotulo => switch (this) {
     FiltroClientes.todos => 'Todos',
-    FiltroClientes.inadimplentes => 'Inadimplentes',
+    FiltroClientes.inadimplentes => 'Há muito tempo',
     FiltroClientes.pagaComAtraso => 'Pagam com atraso',
     FiltroClientes.bonsPagadores => 'Bons pagadores',
     FiltroClientes.emDia => 'Em dia',
@@ -184,6 +185,7 @@ class ClientesActions {
     int clienteId,
     double valor, {
     String? descricao,
+    String? forma,
   }) async {
     try {
       final api = _ref.read(apiClientProvider);
@@ -194,6 +196,7 @@ class ClientesActions {
           'tipo': 'PAGAMENTO',
           'valor': valor,
           'descricao': descricao,
+          'forma_pagamento': ?forma,
         },
       );
       _ref.invalidate(saldoFiadoProvider(clienteId));
@@ -204,6 +207,65 @@ class ClientesActions {
       return mensagemDeErro(
         e,
         fallback: 'Não foi possível registrar o recebimento.',
+      );
+    }
+  }
+
+  /// Anota uma compra no caderno (COMPRA a prazo, vira venda a prazo
+  /// no servidor). Devolve a mensagem de erro, ou null se deu certo.
+  Future<String?> anotar(
+    int clienteId,
+    double valor, {
+    String? descricao,
+  }) async {
+    try {
+      await _ref
+          .read(apiClientProvider)
+          .dio
+          .post(
+            '/fiado/movimentos',
+            data: {
+              'cliente_id': clienteId,
+              'tipo': 'COMPRA',
+              'valor': valor,
+              'descricao': descricao,
+              'registrar_venda': true,
+            },
+          );
+      _ref.invalidate(saldoFiadoProvider(clienteId));
+      _ref.invalidate(historicoFiadoProvider(clienteId));
+      _ref.invalidate(movimentosFiadoProvider);
+      _ref.invalidate(clientesProvider);
+      _ref.invalidate(dashboardProvider);
+      return null;
+    } catch (e) {
+      return mensagemDeErro(e, fallback: 'Não foi possível anotar.');
+    }
+  }
+
+  /// Corrige o valor (valor != null) ou exclui (valor == null) um
+  /// lançamento errado. Devolve a mensagem de erro, ou null se deu certo.
+  Future<String?> corrigirMovimento(
+    int clienteId,
+    int movimentoId, {
+    double? valor,
+  }) async {
+    try {
+      final dio = _ref.read(apiClientProvider).dio;
+      final url = '/fiado/movimentos/$movimentoId';
+      if (valor == null) {
+        await dio.delete(url);
+      } else {
+        await dio.put(url, data: {'valor': valor});
+      }
+      _ref.invalidate(saldoFiadoProvider(clienteId));
+      _ref.invalidate(historicoFiadoProvider(clienteId));
+      _ref.invalidate(movimentosFiadoProvider);
+      return null;
+    } catch (e) {
+      return mensagemDeErro(
+        e,
+        fallback: 'Não foi possível corrigir o lançamento.',
       );
     }
   }

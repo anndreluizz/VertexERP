@@ -1,3 +1,4 @@
+import 'package:flutter/cupertino.dart' show CupertinoPageTransitionsBuilder;
 import 'package:flutter/material.dart';
 
 import 'vertex_colors.dart';
@@ -8,8 +9,8 @@ import 'vertex_colors.dart';
 class VertexTheme {
   VertexTheme._();
 
-  static const radiusSm = 8.0;
-  static const radiusMd = 12.0;
+  static const radiusSm = 16.0;
+  static const radiusMd = 16.0;
   static const radiusLg = 16.0;
 
   static ThemeData get claro => _tema(VertexPaleta.claro, Brightness.light);
@@ -65,6 +66,15 @@ class VertexTheme {
     final estiloRotuloBotao = texto.labelLarge;
 
     return ThemeData(
+      pageTransitionsTheme: const PageTransitionsTheme(
+        builders: {
+          TargetPlatform.android: CupertinoPageTransitionsBuilder(),
+          TargetPlatform.iOS: CupertinoPageTransitionsBuilder(),
+          TargetPlatform.windows: CupertinoPageTransitionsBuilder(),
+          TargetPlatform.linux: CupertinoPageTransitionsBuilder(),
+          TargetPlatform.macOS: CupertinoPageTransitionsBuilder(),
+        },
+      ),
       useMaterial3: true,
       brightness: brilho,
       colorScheme: esquema,
@@ -90,7 +100,7 @@ class VertexTheme {
 
       cardTheme: CardThemeData(
         color: c.card,
-        elevation: 0,
+        elevation: 0, // a sombra em camadas vem de VertexSombra
         margin: EdgeInsets.zero,
         surfaceTintColor: Colors.transparent,
         shape: RoundedRectangleBorder(
@@ -137,6 +147,7 @@ class VertexTheme {
           disabledForegroundColor: c.textoTerciario,
           elevation: 0,
           minimumSize: alturaBotao,
+          animationDuration: Duration.zero, // reage no toque, sem atraso
           shape: forma(radiusMd),
           textStyle: estiloRotuloBotao,
         ),
@@ -148,6 +159,7 @@ class VertexTheme {
           disabledBackgroundColor: c.borda,
           disabledForegroundColor: c.textoTerciario,
           minimumSize: alturaBotao,
+          animationDuration: Duration.zero, // reage no toque, sem atraso
           shape: forma(radiusMd),
           textStyle: estiloRotuloBotao,
         ),
@@ -158,6 +170,7 @@ class VertexTheme {
           backgroundColor: c.card,
           side: BorderSide(color: c.bordaForte),
           minimumSize: alturaBotao,
+          animationDuration: Duration.zero, // reage no toque, sem atraso
           shape: forma(radiusMd),
           textStyle: estiloRotuloBotao,
         ),
@@ -183,13 +196,13 @@ class VertexTheme {
         filled: true,
         fillColor: c.card,
         contentPadding: const EdgeInsets.symmetric(
-          horizontal: 14,
-          vertical: 14,
+          horizontal: 16,
+          vertical: 16,
         ),
         labelStyle: TextStyle(color: c.textoSecundario),
         floatingLabelStyle: TextStyle(
           color: c.primaria,
-          fontWeight: FontWeight.w600,
+          fontWeight: FontWeight.w700,
         ),
         hintStyle: TextStyle(color: c.textoTerciario),
         prefixIconColor: c.textoSecundario,
@@ -213,7 +226,7 @@ class VertexTheme {
         labelStyle: TextStyle(
           fontFamily: 'Figtree',
           fontSize: 13,
-          fontWeight: FontWeight.w600,
+          fontWeight: FontWeight.w700,
           color: c.textoSecundario,
         ),
         secondaryLabelStyle: TextStyle(
@@ -222,7 +235,7 @@ class VertexTheme {
           fontWeight: FontWeight.w700,
           color: escuro ? c.texto : c.primaria,
         ),
-        padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+        padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
       ),
 
       tabBarTheme: TabBarThemeData(
@@ -240,7 +253,7 @@ class VertexTheme {
       listTileTheme: ListTileThemeData(
         iconColor: c.textoSecundario,
         textColor: c.texto,
-        titleTextStyle: texto.bodyLarge?.copyWith(fontWeight: FontWeight.w600),
+        titleTextStyle: texto.bodyLarge?.copyWith(fontWeight: FontWeight.w700),
         subtitleTextStyle: texto.bodySmall,
         contentPadding: const EdgeInsets.symmetric(horizontal: 16),
         shape: forma(radiusMd),
@@ -275,6 +288,9 @@ class VertexTheme {
 
       snackBarTheme: SnackBarThemeData(
         behavior: SnackBarBehavior.floating,
+        // toast: curto, flutua acima da barra e some sozinho
+        insetPadding: const EdgeInsets.fromLTRB(16, 0, 16, 104),
+        showCloseIcon: false,
         backgroundColor: escuro ? c.texto : c.sidebar,
         contentTextStyle: TextStyle(
           fontFamily: 'Figtree',
@@ -367,14 +383,14 @@ class VertexTheme {
       ),
       titleMedium: TextStyle(
         fontSize: 16,
-        fontWeight: FontWeight.w600,
+        fontWeight: FontWeight.w700,
         letterSpacing: -0.1,
         color: c.texto,
         fontFeatures: tabular,
       ),
       titleSmall: TextStyle(
         fontSize: 14,
-        fontWeight: FontWeight.w600,
+        fontWeight: FontWeight.w700,
         color: c.texto,
       ),
       bodyLarge: TextStyle(fontSize: 15, height: 1.4, color: c.texto),
@@ -387,17 +403,17 @@ class VertexTheme {
       labelLarge: const TextStyle(
         fontFamily: 'Figtree',
         fontSize: 14.5,
-        fontWeight: FontWeight.w600,
+        fontWeight: FontWeight.w700,
         letterSpacing: 0,
       ),
       labelMedium: TextStyle(
         fontSize: 12,
-        fontWeight: FontWeight.w600,
+        fontWeight: FontWeight.w700,
         color: c.textoSecundario,
       ),
       labelSmall: TextStyle(
         fontSize: 11,
-        fontWeight: FontWeight.w600,
+        fontWeight: FontWeight.w700,
         letterSpacing: 0.4,
         color: c.textoSecundario,
       ),

@@ -78,7 +78,7 @@ class _ServerSetupScreenState extends ConsumerState<ServerSetupScreen> {
         actions: [
           TextButton(
             onPressed: () => Navigator.of(context).pop(false),
-            child: const Text('Não'),
+            child: const Text('Não confiar'),
           ),
           FilledButton(
             onPressed: () => Navigator.of(context).pop(true),
@@ -129,7 +129,7 @@ class _ServerSetupScreenState extends ConsumerState<ServerSetupScreen> {
       body: SafeArea(
         child: Center(
           child: SingleChildScrollView(
-            padding: const EdgeInsets.symmetric(horizontal: 28),
+            padding: const EdgeInsets.symmetric(horizontal: 32),
             child: Column(
               mainAxisSize: MainAxisSize.min,
               crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -143,19 +143,19 @@ class _ServerSetupScreenState extends ConsumerState<ServerSetupScreen> {
                     alignment: Alignment.center,
                     decoration: BoxDecoration(
                       color: VertexColors.primaria,
-                      borderRadius: BorderRadius.circular(15),
+                      borderRadius: BorderRadius.circular(16),
                     ),
                     child: const Text(
                       'V',
                       style: TextStyle(
                         color: Colors.white,
                         fontSize: 23,
-                        fontWeight: FontWeight.w800,
+                        fontWeight: FontWeight.w700,
                       ),
                     ),
                   ),
                 ),
-                const SizedBox(height: 20),
+                const SizedBox(height: 24),
                 Text(
                   'Conectar à loja',
                   textAlign: TextAlign.center,
@@ -168,7 +168,7 @@ class _ServerSetupScreenState extends ConsumerState<ServerSetupScreen> {
                   textAlign: TextAlign.center,
                   style: TextStyle(color: VertexColors.textoSecundario),
                 ),
-                const SizedBox(height: 28),
+                const SizedBox(height: 32),
                 TextField(
                   controller: _controlador,
                   keyboardType: TextInputType.url,
@@ -178,20 +178,20 @@ class _ServerSetupScreenState extends ConsumerState<ServerSetupScreen> {
                   ),
                 ),
                 if (_mensagem != null) ...[
-                  const SizedBox(height: 14),
+                  const SizedBox(height: 16),
                   Text(
                     _mensagem!,
                     textAlign: TextAlign.center,
                     style: TextStyle(color: _corMensagem, fontSize: 13.5),
                   ),
                 ],
-                const SizedBox(height: 22),
+                const SizedBox(height: 24),
                 OutlinedButton(
                   onPressed: _testando ? null : _testar,
                   style: OutlinedButton.styleFrom(
                     minimumSize: const Size.fromHeight(52),
                     shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(12),
+                      borderRadius: BorderRadius.circular(16),
                     ),
                   ),
                   child: _testando
@@ -202,7 +202,7 @@ class _ServerSetupScreenState extends ConsumerState<ServerSetupScreen> {
                         )
                       : const Text('Testar conexão'),
                 ),
-                const SizedBox(height: 10),
+                const SizedBox(height: 8),
                 ElevatedButton(
                   onPressed: _salvando ? null : _salvar,
                   child: _salvando

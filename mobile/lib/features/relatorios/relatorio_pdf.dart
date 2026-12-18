@@ -50,7 +50,7 @@ Future<Uint8List> gerarPdfRelatorio({
             _linha('Valor total', formatarMoeda(dados.valorVendas)),
             _linha('Ticket médio', formatarMoeda(dados.ticketMedio)),
 
-            pw.SizedBox(height: 18),
+            pw.SizedBox(height: 16),
             _secao('Mix de pagamento'),
             if (dados.mixPagamento.isEmpty)
               pw.Text(
@@ -64,7 +64,7 @@ Future<Uint8List> gerarPdfRelatorio({
                   formatarMoeda(entrada.value),
                 ),
 
-            pw.SizedBox(height: 18),
+            pw.SizedBox(height: 16),
             _secao('Financeiro'),
             _linha(
               'Contas a pagar pendentes',
@@ -75,7 +75,7 @@ Future<Uint8List> gerarPdfRelatorio({
               formatarMoeda(dados.contasReceberPendente),
             ),
 
-            pw.SizedBox(height: 18),
+            pw.SizedBox(height: 16),
             _secao('Estoque'),
             _linha('Produtos em alerta', '${dados.produtosCriticos}'),
             _linha('Produtos sem estoque', '${dados.produtosSemEstoque}'),

@@ -11,6 +11,22 @@ String formatarData(DateTime data) => _formatadorData.format(data);
 
 String formatarDataHora(DateTime data) => _formatadorDataHora.format(data);
 
+/// "agora", "há 5 min", "há 3 h", "ontem 14:30" ou "12/12/2026 14:30" --
+/// sem segundos. Pra tela; exportacao/PDF continua com [formatarDataHora].
+String formatarQuando(DateTime data, {DateTime? agora}) {
+  final ref = agora ?? DateTime.now();
+  final diff = ref.difference(data);
+  if (diff.isNegative || diff.inMinutes < 1) return 'agora';
+  if (diff.inMinutes < 60) return 'há ${diff.inMinutes} min';
+  final hora = DateFormat('HH:mm').format(data);
+  final hoje = DateTime(ref.year, ref.month, ref.day);
+  final dia = DateTime(data.year, data.month, data.day);
+  final dias = hoje.difference(dia).inDays;
+  if (dias == 0) return 'há ${diff.inHours} h';
+  if (dias == 1) return 'ontem $hora';
+  return formatarDataHora(data);
+}
+
 /// backend/app/enums/forma_pagamento.py — mesmos valores em texto que
 /// o Desktop ja usa.
 String formatarFormaPagamento(String? valor) {

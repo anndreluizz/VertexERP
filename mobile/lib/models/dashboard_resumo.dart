@@ -16,8 +16,18 @@ class SerieMensalPonto {
   /// 'ago' a partir de '2026-08' -- rotulo curto pro eixo do grafico.
   String get rotuloCurto {
     const nomes = [
-      'jan', 'fev', 'mar', 'abr', 'mai', 'jun',
-      'jul', 'ago', 'set', 'out', 'nov', 'dez',
+      'jan',
+      'fev',
+      'mar',
+      'abr',
+      'mai',
+      'jun',
+      'jul',
+      'ago',
+      'set',
+      'out',
+      'nov',
+      'dez',
     ];
     final partes = mes.split('-');
     final indice = int.parse(partes[1]) - 1;
@@ -77,20 +87,22 @@ class DashboardResumo {
       contasPagasHojeQtd: json['contas_pagas_hoje_qtd'] as int? ?? 0,
       contasPagasHojeValor:
           (json['contas_pagas_hoje_valor'] as num?)?.toDouble() ?? 0,
-      fiadoRecebidoHoje:
-          (json['fiado_recebido_hoje'] as num?)?.toDouble() ?? 0,
+      fiadoRecebidoHoje: (json['fiado_recebido_hoje'] as num?)?.toDouble() ?? 0,
       contasMesPago: (json['contas_mes_pago'] as num?)?.toDouble() ?? 0,
-      contasMesPendente:
-          (json['contas_mes_pendente'] as num?)?.toDouble() ?? 0,
+      contasMesPendente: (json['contas_mes_pendente'] as num?)?.toDouble() ?? 0,
       serieRecebimentosMensal:
           (json['serie_recebimentos_mensal'] as List<dynamic>? ?? [])
-              .map((item) =>
-                  SerieMensalPonto.fromJson(item as Map<String, dynamic>))
+              .map(
+                (item) =>
+                    SerieMensalPonto.fromJson(item as Map<String, dynamic>),
+              )
               .toList(),
       seriePagamentosMensal:
           (json['serie_pagamentos_mensal'] as List<dynamic>? ?? [])
-              .map((item) =>
-                  SerieMensalPonto.fromJson(item as Map<String, dynamic>))
+              .map(
+                (item) =>
+                    SerieMensalPonto.fromJson(item as Map<String, dynamic>),
+              )
               .toList(),
     );
   }
@@ -149,9 +161,11 @@ class DashboardResumo {
     'fiado_recebido_hoje': fiadoRecebidoHoje,
     'contas_mes_pago': contasMesPago,
     'contas_mes_pendente': contasMesPendente,
-    'serie_recebimentos_mensal':
-        serieRecebimentosMensal.map((item) => item.toJson()).toList(),
-    'serie_pagamentos_mensal':
-        seriePagamentosMensal.map((item) => item.toJson()).toList(),
+    'serie_recebimentos_mensal': serieRecebimentosMensal
+        .map((item) => item.toJson())
+        .toList(),
+    'serie_pagamentos_mensal': seriePagamentosMensal
+        .map((item) => item.toJson())
+        .toList(),
   };
 }

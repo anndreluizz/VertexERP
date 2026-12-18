@@ -80,16 +80,16 @@ class SkeletonResumoHoje extends StatelessWidget {
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         const SkeletonBox(height: 176, borderRadius: 16),
-        const SizedBox(height: 28),
+        const SizedBox(height: 32),
         const SkeletonBox(width: 90, height: 15),
-        const SizedBox(height: 12),
+        const SizedBox(height: 16),
         Card(
           child: Padding(
             padding: const EdgeInsets.all(16),
             child: Column(
               children: [
                 for (var i = 0; i < 6; i++) ...[
-                  if (i > 0) const SizedBox(height: 22),
+                  if (i > 0) const SizedBox(height: 24),
                   const Row(
                     children: [
                       SkeletonBox(width: 110),
@@ -127,7 +127,7 @@ class SkeletonListCard extends StatelessWidget {
                 const SkeletonBox(width: 60, height: 15),
               ],
             ),
-            const SizedBox(height: 10),
+            const SizedBox(height: 8),
             const SkeletonBox(width: 90, height: 11),
           ],
         ),
@@ -146,7 +146,7 @@ class SkeletonList extends StatelessWidget {
     return ListView.separated(
       padding: const EdgeInsets.all(16),
       itemCount: itens,
-      separatorBuilder: (_, _) => const SizedBox(height: 10),
+      separatorBuilder: (_, _) => const SizedBox(height: 8),
       itemBuilder: (_, _) => const SkeletonListCard(),
     );
   }

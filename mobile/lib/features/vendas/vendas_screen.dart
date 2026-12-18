@@ -1,8 +1,10 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../core/abas.dart';
 import '../../core/formatadores.dart';
 import '../../core/privacidade.dart';
+import '../../core/providers.dart';
 import '../../models/movimento_fiado.dart';
 import '../../models/venda.dart';
 import '../../theme/componentes.dart';
@@ -55,7 +57,7 @@ class VendasScreen extends ConsumerWidget {
           children: [
             const CabecalhoTela(titulo: 'Vendas'),
             Padding(
-              padding: const EdgeInsets.fromLTRB(16, 0, 16, 12),
+              padding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
               child: _SeletorPeriodo(
                 atual: _periodos.contains(periodo)
                     ? periodo
@@ -73,7 +75,9 @@ class VendasScreen extends ConsumerWidget {
                     children: const [
                       SizedBox(height: 80),
                       Center(
-                        child: Text('Não foi possível carregar as vendas.'),
+                        child: Text(
+                          'Não foi possível carregar as vendas. Puxe a tela para baixo para tentar de novo.',
+                        ),
                       ),
                     ],
                   ),
@@ -107,7 +111,7 @@ class _SeletorPeriodo extends StatelessWidget {
         color: VertexColors.escuro
             ? VertexColors.card
             : const Color(0xFFEAE6DE),
-        borderRadius: BorderRadius.circular(12),
+        borderRadius: BorderRadius.circular(16),
       ),
       child: Row(
         children: [
@@ -128,7 +132,7 @@ class _SeletorPeriodo extends StatelessWidget {
                                 ? VertexColors.primariaClara
                                 : VertexColors.card)
                           : Colors.transparent,
-                      borderRadius: BorderRadius.circular(9),
+                      borderRadius: BorderRadius.circular(16),
                       boxShadow: p == atual && !VertexColors.escuro
                           ? const [
                               BoxShadow(
@@ -145,7 +149,7 @@ class _SeletorPeriodo extends StatelessWidget {
                         fontSize: 14,
                         fontWeight: p == atual
                             ? FontWeight.w700
-                            : FontWeight.w600,
+                            : FontWeight.w700,
                         color: p == atual
                             ? VertexColors.texto
                             : VertexColors.textoSecundario,
@@ -202,9 +206,17 @@ class _Conteudo extends StatelessWidget {
         () => Padding(
           padding: const EdgeInsets.only(top: 48),
           child: Center(
-            child: Text(
-              'Nenhuma venda nesse período.',
-              style: TextStyle(color: VertexColors.textoSecundario),
+            child: EstadoVazio(
+              icone: Icons.receipt_long_outlined,
+              titulo: 'Nenhuma venda nesse período',
+              dica: 'Faça uma venda ou escolha outro período.',
+              rotuloBotao: 'Ir para Vender',
+              aoTocar: () {
+                Navigator.of(context).popUntil((r) => r.isFirst);
+                ProviderScope.containerOf(
+                  context,
+                ).read(abaSelecionadaProvider.notifier).state = abaVender;
+              },
             ),
           ),
         )
@@ -320,7 +332,7 @@ class _Resumo extends StatelessWidget {
       padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
         color: VertexColors.card,
-        borderRadius: BorderRadius.circular(18),
+        borderRadius: BorderRadius.circular(16),
         border: Border.all(color: VertexColors.borda),
       ),
       child: Column(
@@ -368,7 +380,7 @@ class _Resumo extends StatelessWidget {
             ],
           ),
           if (formas.isNotEmpty && total > 0) ...[
-            const SizedBox(height: 12),
+            const SizedBox(height: 16),
             ClipRRect(
               borderRadius: BorderRadius.circular(6),
               child: SizedBox(
@@ -392,7 +404,7 @@ class _Resumo extends StatelessWidget {
                 ),
               ),
             ),
-            const SizedBox(height: 12),
+            const SizedBox(height: 16),
             Wrap(
               runSpacing: 8,
               children: [
@@ -400,7 +412,7 @@ class _Resumo extends StatelessWidget {
                   FractionallySizedBox(
                     widthFactor: 1,
                     child: Padding(
-                      padding: const EdgeInsets.only(right: 12),
+                      padding: const EdgeInsets.only(right: 16),
                       child: Row(
                         children: [
                           Container(
@@ -469,18 +481,18 @@ class _Linha extends StatelessWidget {
     return InkWell(
       onTap: aoTocar,
       child: Padding(
-        padding: const EdgeInsets.fromLTRB(14, 12, 14, 12),
+        padding: const EdgeInsets.fromLTRB(16, 16, 16, 16),
         child: Row(
           children: [
             Container(
               width: 4,
-              height: 36,
+              height: 44,
               decoration: BoxDecoration(
                 color: corFaixa,
                 borderRadius: BorderRadius.circular(2),
               ),
             ),
-            const SizedBox(width: 12),
+            const SizedBox(width: 16),
             Expanded(
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
@@ -491,7 +503,7 @@ class _Linha extends StatelessWidget {
                     overflow: TextOverflow.ellipsis,
                     style: TextStyle(
                       fontSize: 14.5,
-                      fontWeight: FontWeight.w600,
+                      fontWeight: FontWeight.w700,
                       color: riscado ? VertexColors.textoSecundario : null,
                       decoration: riscado ? TextDecoration.lineThrough : null,
                     ),
@@ -509,7 +521,7 @@ class _Linha extends StatelessWidget {
                 ],
               ),
             ),
-            const SizedBox(width: 12),
+            const SizedBox(width: 16),
             Text(
               valor,
               style: TextStyle(

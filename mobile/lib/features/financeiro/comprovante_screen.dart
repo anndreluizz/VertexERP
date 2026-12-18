@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../../theme/avisos.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../core/formatadores.dart';
@@ -33,7 +34,7 @@ class _ComprovanteScreenState extends ConsumerState<ComprovanteScreen> {
     setState(() => _carregando = false);
 
     if (erro != null) {
-      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(erro)));
+      toast(context, erro);
     }
   }
 
@@ -51,7 +52,7 @@ class _ComprovanteScreenState extends ConsumerState<ComprovanteScreen> {
     setState(() => _carregando = false);
 
     if (erro != null) {
-      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(erro)));
+      toast(context, erro);
       return;
     }
 
@@ -69,13 +70,13 @@ class _ComprovanteScreenState extends ConsumerState<ComprovanteScreen> {
       appBar: AppBar(title: const Text('Comprovante')),
       body: SafeArea(
         child: ListView(
-          padding: const EdgeInsets.all(20),
+          padding: const EdgeInsets.all(24),
           children: [
             Container(
-              padding: const EdgeInsets.all(18),
+              padding: const EdgeInsets.all(16),
               decoration: BoxDecoration(
                 color: VertexColors.sucessoClaro,
-                borderRadius: BorderRadius.circular(14),
+                borderRadius: BorderRadius.circular(16),
                 border: Border.all(
                   color: VertexColors.secundaria.withValues(alpha: 0.3),
                 ),
@@ -86,7 +87,7 @@ class _ComprovanteScreenState extends ConsumerState<ComprovanteScreen> {
                   Row(
                     children: [
                       Icon(
-                        Icons.check_circle,
+                        Icons.check_circle_outlined,
                         color: VertexColors.secundaria,
                         size: 22,
                       ),
@@ -115,7 +116,7 @@ class _ComprovanteScreenState extends ConsumerState<ComprovanteScreen> {
                 ],
               ),
             ),
-            const SizedBox(height: 20),
+            const SizedBox(height: 24),
             _LinhaInfo(
               'Forma de pagamento',
               conta.formaPagamento != null
@@ -128,18 +129,18 @@ class _ComprovanteScreenState extends ConsumerState<ComprovanteScreen> {
               'Arquivo',
               conta.comprovantePagamentoNome ?? 'Nenhum anexado',
             ),
-            const SizedBox(height: 28),
+            const SizedBox(height: 32),
             SizedBox(
               width: double.infinity,
               child: OutlinedButton.icon(
                 onPressed: conta.temComprovantePagamento && !_carregando
                     ? _abrir
                     : null,
-                icon: const Icon(Icons.open_in_new, size: 18),
+                icon: const Icon(Icons.open_in_new_outlined, size: 18),
                 label: const Text('Abrir / baixar comprovante'),
               ),
             ),
-            const SizedBox(height: 10),
+            const SizedBox(height: 8),
             SizedBox(
               width: double.infinity,
               child: FilledButton.icon(
@@ -153,7 +154,7 @@ class _ComprovanteScreenState extends ConsumerState<ComprovanteScreen> {
                           color: Colors.white,
                         ),
                       )
-                    : const Icon(Icons.sync, size: 18),
+                    : const Icon(Icons.sync_outlined, size: 18),
                 label: const Text('Trocar comprovante'),
               ),
             ),
@@ -173,7 +174,7 @@ class _LinhaInfo extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Padding(
-      padding: const EdgeInsets.symmetric(vertical: 7),
+      padding: const EdgeInsets.symmetric(vertical: 8),
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
@@ -192,7 +193,7 @@ class _LinhaInfo extends StatelessWidget {
               valor,
               style: const TextStyle(
                 fontSize: 13.5,
-                fontWeight: FontWeight.w600,
+                fontWeight: FontWeight.w700,
               ),
             ),
           ),

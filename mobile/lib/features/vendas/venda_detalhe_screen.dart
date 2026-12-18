@@ -23,7 +23,7 @@ class VendaDetalheScreen extends ConsumerWidget {
         children: [
           Card(
             child: Padding(
-              padding: const EdgeInsets.all(18),
+              padding: const EdgeInsets.all(16),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
@@ -33,7 +33,7 @@ class VendaDetalheScreen extends ConsumerWidget {
                   ),
                   const SizedBox(height: 4),
                   Text(
-                    formatarDataHora(venda.data),
+                    formatarQuando(venda.data),
                     style: TextStyle(color: VertexColors.textoSecundario),
                   ),
                   const Divider(height: 28),
@@ -60,11 +60,7 @@ class VendaDetalheScreen extends ConsumerWidget {
                   if (venda.observacao != null && venda.observacao!.isNotEmpty)
                     _linha(context, 'Observação', venda.observacao!),
                   if (venda.lucro != null)
-                    _linha(
-                      context,
-                      'Lucro estimado',
-                      moedaTela(venda.lucro!),
-                    ),
+                    _linha(context, 'Lucro estimado', moedaTela(venda.lucro!)),
                 ],
               ),
             ),
@@ -106,7 +102,7 @@ class VendaDetalheScreen extends ConsumerWidget {
             child: Text(
               valor,
               textAlign: TextAlign.right,
-              style: const TextStyle(fontWeight: FontWeight.w600),
+              style: const TextStyle(fontWeight: FontWeight.w700),
             ),
           ),
         ],
@@ -122,14 +118,14 @@ class VendaDetalheScreen extends ConsumerWidget {
     final nome = nomes?[item.produtoId] ?? 'Produto #${item.produtoId}';
 
     return Padding(
-      padding: const EdgeInsets.all(14),
+      padding: const EdgeInsets.all(16),
       child: Row(
         children: [
           Expanded(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text(nome, style: const TextStyle(fontWeight: FontWeight.w600)),
+                Text(nome, style: const TextStyle(fontWeight: FontWeight.w700)),
                 Text(
                   '${item.quantidade}x ${moedaTela(item.valorUnitario)}',
                   style: TextStyle(

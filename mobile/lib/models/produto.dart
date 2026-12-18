@@ -12,7 +12,8 @@ class Produto {
     this.vitrinePublicar = false,
     this.vitrineDestaque = false,
     this.temFoto = false,
-  });
+    double? precoEfetivo,
+  }) : precoEfetivo = precoEfetivo ?? precoVenda;
 
   factory Produto.fromJson(Map<String, dynamic> json) {
     return Produto(
@@ -27,6 +28,7 @@ class Produto {
       vitrinePublicar: json['vitrine_publicar'] as bool? ?? false,
       vitrineDestaque: json['vitrine_destaque'] as bool? ?? false,
       temFoto: json['tem_foto'] as bool? ?? false,
+      precoEfetivo: (json['preco_efetivo'] as num?)?.toDouble(),
     );
   }
 
@@ -35,6 +37,9 @@ class Produto {
   final String nome;
   final String? categoria;
   final double precoVenda;
+
+  /// Preco de hoje (considera promocao): o servidor so aceita vender por ele.
+  final double precoEfetivo;
   final num estoque;
   final num estoqueMinimo;
   final bool ativo;

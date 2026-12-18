@@ -31,7 +31,7 @@ void main() {
 
       final resultado = mensagemDeErro(erro, fallback: 'erro generico');
 
-      expect(resultado, 'erro generico');
+      expect(resultado, contains('servidor teve um problema'));
     });
 
     test('cai pro fallback quando nao ha response nenhuma (rede fora)', () {
@@ -42,7 +42,7 @@ void main() {
 
       final resultado = mensagemDeErro(erro, fallback: 'erro generico');
 
-      expect(resultado, 'erro generico');
+      expect(resultado, contains('Sem conexão'));
     });
 
     test('cai pro fallback pra erro que nao e DioException', () {
@@ -51,7 +51,7 @@ void main() {
         fallback: 'erro generico',
       );
 
-      expect(resultado, 'erro generico');
+      expect(resultado, startsWith('erro generico'));
     });
   });
 }

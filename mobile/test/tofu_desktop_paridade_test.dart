@@ -118,9 +118,7 @@ void main() {
         final apiRemoto = ApiClient();
         // primeiro contato em "127.0.0.2" -- TOFU confia no certificado
         // atual (é a primeira vez que esse host:porta é visto)
-        final okRemoto1 = await apiRemoto.testarConexao(
-          '127.0.0.2:$_porta',
-        );
+        final okRemoto1 = await apiRemoto.testarConexao('127.0.0.2:$_porta');
         expect(okRemoto1, isTrue);
 
         await servidor.derrubar();
@@ -130,9 +128,7 @@ void main() {
         // reinstalado
         servidor = await ServidorTeste.subir(_porta);
 
-        final okRemoto2 = await apiRemoto.testarConexao(
-          '127.0.0.2:$_porta',
-        );
+        final okRemoto2 = await apiRemoto.testarConexao('127.0.0.2:$_porta');
 
         expect(
           okRemoto2,
@@ -152,9 +148,7 @@ void main() {
         await apiRemoto.confiarNoCertificadoQueFalhou();
         expect(apiRemoto.ultimaFalhaCertificado, isNull);
 
-        final okRemoto3 = await apiRemoto.testarConexao(
-          '127.0.0.2:$_porta',
-        );
+        final okRemoto3 = await apiRemoto.testarConexao('127.0.0.2:$_porta');
         expect(
           okRemoto3,
           isTrue,

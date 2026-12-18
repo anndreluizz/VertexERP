@@ -3,11 +3,11 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../core/providers.dart';
 import '../../models/conta_pagar.dart';
 import '../../models/produto.dart';
-import '../vendas/vendas_provider.dart';
+import 'relatorio_periodo.dart';
 import 'relatorio_dados.dart';
 
-final relatorioPeriodoProvider = StateProvider<PeriodoVendas>(
-  (ref) => PeriodoVendas.mes,
+final relatorioPeriodoProvider = StateProvider<PeriodoRel>(
+  (ref) => const PeriodoRel(TipoPeriodo.mes),
 );
 
 final relatorioProvider = FutureProvider.autoDispose<RelatorioDados>((
@@ -22,22 +22,15 @@ final relatorioProvider = FutureProvider.autoDispose<RelatorioDados>((
   // finalizadas, sem limite de 100, e devolucao/troca ja descontada.
   // Antes somava a lista /vendas/ (vinham canceladas e suspensas, e so
   // as ultimas 100)
-  final agora = DateTime.now();
-  final hoje = DateTime(agora.year, agora.month, agora.day);
-  final DateTime? inicio = switch (periodo) {
-    PeriodoVendas.hoje => hoje,
-    PeriodoVendas.semana => hoje.subtract(const Duration(days: 6)),
-    PeriodoVendas.mes => DateTime(hoje.year, hoje.month),
-    PeriodoVendas.ano => DateTime(hoje.year),
-    PeriodoVendas.todos => null,
-  };
+  final inicio = periodo.inicio;
+  final fim = periodo.fim;
   String dia(DateTime d) => d.toIso8601String().substring(0, 10);
 
   final relResp = await api.dio.get(
     '/relatorios/vendas',
     queryParameters: {
-      'data_inicio': ?(inicio == null ? null : dia(inicio)),
-      'data_fim': dia(hoje),
+      'data_inicio': dia(inicio),
+      'data_fim': dia(fim),
       'limit': 1,
       'top_produtos_limite': 1,
       ...?filtroLoja,

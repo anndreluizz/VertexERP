@@ -1,7 +1,10 @@
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 
 import '../core/cliente_analise.dart';
 import '../core/privacidade.dart';
+import 'animacoes.dart';
+import 'esmagar_esticar.dart';
 import 'vertex_colors.dart';
 import 'vertex_theme.dart';
 
@@ -108,11 +111,7 @@ class SeloStatusCliente extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final (fundo, cor, _) = coresStatusCliente(status);
-    return Selo(
-      texto ?? status.rotulo,
-      fundo: fundo,
-      cor: cor,
-    );
+    return Selo(texto ?? status.rotulo, fundo: fundo, cor: cor);
   }
 }
 
@@ -174,10 +173,17 @@ class BarraProgresso extends StatelessWidget {
           fit: StackFit.expand,
           children: [
             ColoredBox(color: fundo ?? VertexColors.fundo),
-            FractionallySizedBox(
-              alignment: Alignment.centerLeft,
-              widthFactor: fracao.clamp(0.0, 1.0),
-              child: ColoredBox(color: cor),
+            TweenAnimationBuilder<double>(
+              tween: Tween(begin: 0, end: fracao.clamp(0.0, 1.0)),
+              duration: movimentoReduzido(context)
+                  ? Duration.zero
+                  : const Duration(milliseconds: 700),
+              curve: Curves.easeOutCubic,
+              builder: (_, v, _) => FractionallySizedBox(
+                alignment: Alignment.centerLeft,
+                widthFactor: v,
+                child: ColoredBox(color: cor),
+              ),
             ),
           ],
         ),
@@ -210,21 +216,23 @@ class ChipFiltro extends StatelessWidget {
         shape: StadiumBorder(
           side: BorderSide(color: ligado ? fundo : VertexColors.borda),
         ),
-        child: InkWell(
-          customBorder: const StadiumBorder(),
-          onTap: aoTocar,
-          child: Container(
-            height: 36,
-            padding: const EdgeInsets.symmetric(horizontal: 14),
-            alignment: Alignment.center,
-            child: Text(
-              rotulo,
-              style: TextStyle(
-                fontSize: 13.5,
-                fontWeight: FontWeight.w600,
-                color: ligado
-                    ? VertexColors.fundo
-                    : VertexColors.textoSecundario,
+        child: EsmagarEsticar(
+          child: InkWell(
+            customBorder: const StadiumBorder(),
+            onTap: aoTocar,
+            child: Container(
+              height: 44,
+              padding: const EdgeInsets.symmetric(horizontal: 16),
+              alignment: Alignment.center,
+              child: Text(
+                rotulo,
+                style: TextStyle(
+                  fontSize: 13.5,
+                  fontWeight: FontWeight.w700,
+                  color: ligado
+                      ? VertexColors.fundo
+                      : VertexColors.textoSecundario,
+                ),
               ),
             ),
           ),
@@ -235,6 +243,22 @@ class ChipFiltro extends StatelessWidget {
 }
 
 /// Titulo grande da aba (Bricolage) + linha de resumo embaixo.
+/// Quanto a lista da aba ja rolou (px). Cada aba da HomeShell fornece o seu;
+/// fora dela (telas empilhadas) o cabecalho fica sempre expandido.
+class RolagemAba extends InheritedWidget {
+  const RolagemAba({super.key, required this.offset, required super.child});
+
+  final ValueListenable<double> offset;
+
+  static ValueListenable<double>? of(BuildContext context) =>
+      context.dependOnInheritedWidgetOfExactType<RolagemAba>()?.offset;
+
+  @override
+  bool updateShouldNotify(RolagemAba old) => offset != old.offset;
+}
+
+/// Titulo da aba: ao rolar a lista ele ENCOLHE (fonte menor, sem subtitulo),
+/// mas nunca some -- o nome da tela e o botao de acao seguem visiveis.
 class CabecalhoTela extends StatelessWidget {
   const CabecalhoTela({
     super.key,
@@ -249,8 +273,18 @@ class CabecalhoTela extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final rolagem = RolagemAba.of(context);
+    if (rolagem == null) return _montar(0);
+    return ValueListenableBuilder<double>(
+      valueListenable: rolagem,
+      builder: (_, px, _) => _montar((px / 60).clamp(0.0, 1.0)),
+    );
+  }
+
+  /// [t]: 0 = expandido, 1 = encolhido.
+  Widget _montar(double t) {
     return Padding(
-      padding: const EdgeInsets.fromLTRB(20, 16, 16, 12),
+      padding: EdgeInsets.fromLTRB(24, 16 - 10 * t, 16, 12 - 8 * t),
       child: Row(
         children: [
           Expanded(
@@ -259,20 +293,29 @@ class CabecalhoTela extends StatelessWidget {
               children: [
                 Text(
                   titulo,
-                  style: const TextStyle(
+                  style: TextStyle(
                     fontFamily: VertexTheme.fonteDisplay,
-                    fontSize: 26,
+                    fontSize: 26 - 7 * t,
                     fontWeight: FontWeight.w700,
                     height: 1.15,
                   ).copyWith(color: VertexColors.texto),
                 ),
                 if (subtitulo != null)
-                  Text(
-                    subtitulo!,
-                    style: TextStyle(
-                      fontSize: 13,
-                      color: VertexColors.textoSecundario,
-                      fontFeatures: tabular,
+                  ClipRect(
+                    child: Align(
+                      alignment: Alignment.topLeft,
+                      heightFactor: 1 - t,
+                      child: Opacity(
+                        opacity: 1 - t,
+                        child: Text(
+                          subtitulo!,
+                          style: TextStyle(
+                            fontSize: 13,
+                            color: VertexColors.textoSecundario,
+                            fontFeatures: tabular,
+                          ),
+                        ),
+                      ),
                     ),
                   ),
               ],
@@ -331,16 +374,16 @@ class BotaoIcone extends StatelessWidget {
       child: Material(
         color: VertexColors.card,
         shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(12),
+          borderRadius: BorderRadius.circular(16),
           side: BorderSide(color: VertexColors.borda),
         ),
         child: InkWell(
-          borderRadius: BorderRadius.circular(12),
+          borderRadius: BorderRadius.circular(16),
           onTap: aoTocar,
           child: SizedBox(
-            width: 44,
-            height: 44,
-            child: Icon(icone, size: 20, color: VertexColors.texto),
+            width: 48,
+            height: 48,
+            child: Icon(icone, size: 22, color: VertexColors.texto),
           ),
         ),
       ),
@@ -358,7 +401,7 @@ class TituloSecao extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Padding(
-      padding: const EdgeInsets.only(bottom: 10),
+      padding: const EdgeInsets.only(bottom: 8),
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.baseline,
         textBaseline: TextBaseline.alphabetic,
@@ -382,6 +425,48 @@ class TituloSecao extends StatelessWidget {
                 color: VertexColors.textoSecundario,
               ),
             ),
+        ],
+      ),
+    );
+  }
+}
+
+/// Tela/lista vazia: diz o que fazer a seguir, com um botao -- nunca so'
+/// "nenhum item".
+class EstadoVazio extends StatelessWidget {
+  const EstadoVazio({
+    super.key,
+    required this.icone,
+    required this.titulo,
+    this.dica,
+    this.rotuloBotao,
+    this.aoTocar,
+  });
+
+  final IconData icone;
+  final String titulo;
+  final String? dica;
+  final String? rotuloBotao;
+  final VoidCallback? aoTocar;
+
+  @override
+  Widget build(BuildContext context) {
+    final tema = Theme.of(context).textTheme;
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(32, 56, 32, 24),
+      child: Column(
+        children: [
+          Icon(icone, size: 44, color: VertexColors.textoTerciario),
+          const SizedBox(height: 16),
+          Text(titulo, textAlign: TextAlign.center, style: tema.titleSmall),
+          if (dica != null) ...[
+            const SizedBox(height: 8),
+            Text(dica!, textAlign: TextAlign.center, style: tema.bodySmall),
+          ],
+          if (rotuloBotao != null && aoTocar != null) ...[
+            const SizedBox(height: 16),
+            FilledButton(onPressed: aoTocar, child: Text(rotuloBotao!)),
+          ],
         ],
       ),
     );

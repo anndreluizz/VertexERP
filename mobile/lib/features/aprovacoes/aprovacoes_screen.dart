@@ -1,4 +1,6 @@
 import 'package:flutter/material.dart';
+import '../../theme/avisos.dart';
+import '../../theme/skeleton.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../core/formatadores.dart';
@@ -18,11 +20,15 @@ class AprovacoesScreen extends ConsumerWidget {
       body: RefreshIndicator(
         onRefresh: () => ref.refresh(aprovacoesPendentesProvider.future),
         child: pendentesAsync.when(
-          loading: () => const Center(child: CircularProgressIndicator()),
+          loading: () => const SkeletonList(),
           error: (erro, _) => ListView(
             children: const [
               SizedBox(height: 80),
-              Center(child: Text('Não foi possível carregar as aprovações.')),
+              Center(
+                child: Text(
+                  'Não foi possível carregar as aprovações. Puxe a tela para baixo para tentar de novo.',
+                ),
+              ),
             ],
           ),
           data: (pendentes) {
@@ -32,12 +38,12 @@ class AprovacoesScreen extends ConsumerWidget {
                   SizedBox(height: 80),
                   Center(
                     child: Icon(
-                      Icons.check_circle_outline,
+                      Icons.check_circle_outline_outlined,
                       size: 36,
                       color: VertexColors.textoTerciario,
                     ),
                   ),
-                  SizedBox(height: 12),
+                  SizedBox(height: 16),
                   Center(child: Text('Nenhuma aprovação pendente.')),
                 ],
               );
@@ -46,7 +52,7 @@ class AprovacoesScreen extends ConsumerWidget {
             return ListView.separated(
               padding: const EdgeInsets.all(16),
               itemCount: pendentes.length,
-              separatorBuilder: (_, _) => const SizedBox(height: 10),
+              separatorBuilder: (_, _) => const SizedBox(height: 8),
               itemBuilder: (context, indice) =>
                   _CartaoAprovacao(solicitacao: pendentes[indice]),
             );
@@ -83,7 +89,7 @@ class _CartaoAprovacaoState extends ConsumerState<_CartaoAprovacao> {
     setState(() => _processando = false);
 
     if (erro != null) {
-      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(erro)));
+      toast(context, erro);
     }
   }
 
@@ -100,22 +106,22 @@ class _CartaoAprovacaoState extends ConsumerState<_CartaoAprovacao> {
               children: [
                 Container(
                   width: 36,
-                  height: 36,
+                  height: 44,
                   alignment: Alignment.center,
                   decoration: BoxDecoration(
                     color: VertexColors.alertaClaro,
-                    borderRadius: BorderRadius.circular(10),
+                    borderRadius: BorderRadius.circular(16),
                   ),
                   child: Icon(
-                    Icons.help_outline,
+                    Icons.help_outline_outlined,
                     size: 18,
                     color: VertexColors.alerta,
                   ),
                 ),
-                const SizedBox(width: 10),
+                const SizedBox(width: 8),
                 Expanded(
                   child: Text(
-                    formatarDataHora(widget.solicitacao.criadoEm),
+                    formatarQuando(widget.solicitacao.criadoEm),
                     style: TextStyle(
                       fontSize: 11.5,
                       color: VertexColors.textoTerciario,
@@ -124,9 +130,9 @@ class _CartaoAprovacaoState extends ConsumerState<_CartaoAprovacao> {
                 ),
               ],
             ),
-            const SizedBox(height: 10),
+            const SizedBox(height: 8),
             Text(widget.solicitacao.descricao),
-            const SizedBox(height: 14),
+            const SizedBox(height: 16),
             if (_processando)
               const Center(
                 child: Padding(
@@ -151,7 +157,7 @@ class _CartaoAprovacaoState extends ConsumerState<_CartaoAprovacao> {
                       child: const Text('Rejeitar'),
                     ),
                   ),
-                  const SizedBox(width: 10),
+                  const SizedBox(width: 8),
                   Expanded(
                     child: ElevatedButton(
                       onPressed: () => _responder(true),

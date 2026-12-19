@@ -35,9 +35,9 @@ class EstoqueMixin:
         filtro_layout = QHBoxLayout()
         filtro_layout.setSpacing(8)
 
-        self.bt_estoque_todos = self._botao_filtro_estoque("Todos os Itens")
+        self.bt_estoque_todos = self._botao_filtro_estoque("Todos os itens")
         self.bt_estoque_critico = self._botao_filtro_estoque(
-            "Estoque Crítico"
+            "Estoque crítico"
         )
         self.bt_estoque_esgotado = self._botao_filtro_estoque("Esgotados")
 
@@ -66,7 +66,7 @@ class EstoqueMixin:
             "Produto",
             "Categoria",
             "Preço Unit.",
-            "Em Estoque",
+            "Em estoque",
             "Status",
         ])
         self._estilizar_tabela(self.tabela_estoque)
@@ -77,7 +77,7 @@ class EstoqueMixin:
         # ==========================================
         # CURVA ABC
         # ==========================================
-        painel_abc = PainelSecao("📈", "Curva ABC de Produtos")
+        painel_abc = PainelSecao("📈", "Curva ABC de produtos")
 
         filtro_abc = QHBoxLayout()
         filtro_abc.setSpacing(8)
@@ -131,13 +131,13 @@ class EstoqueMixin:
         # COMPARATIVO DE ESTOQUE ENTRE LOJAS
         # ==========================================
         painel_comparativo_estoque = PainelSecao(
-            "🏬", "Comparativo de Estoque entre Lojas"
+            "🏬", "Comparativo de estoque entre lojas"
         )
 
         self.tabela_comparativo_estoque = QTableWidget()
         self.tabela_comparativo_estoque.setColumnCount(4)
         self.tabela_comparativo_estoque.setHorizontalHeaderLabels(
-            ["Loja", "Quantidade Total", "Valor em Estoque", "Abaixo do Mínimo"]
+            ["Loja", "Quantidade total", "Valor em estoque", "Abaixo do mínimo"]
         )
         self._estilizar_tabela(self.tabela_comparativo_estoque)
         self.tabela_comparativo_estoque.setMinimumHeight(150)
@@ -148,7 +148,7 @@ class EstoqueMixin:
         # ==========================================
         # SUGESTÃO DE REPOSIÇÃO
         # ==========================================
-        painel_reposicao = PainelSecao("🔄", "Sugestão de Reposição")
+        painel_reposicao = PainelSecao("🔄", "Sugestão de reposição")
 
         subtitulo_reposicao = QLabel(
             "Esboço v1: lista quem está no mínimo ou abaixo e sugere "

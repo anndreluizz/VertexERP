@@ -4,7 +4,6 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'core/abas.dart';
 import 'core/api_client.dart';
 import 'core/providers.dart';
-import 'features/caixas/caixa_acoes.dart';
 import 'features/clientes/clientes_screen.dart';
 import 'features/dashboard/dashboard_screen.dart';
 import 'features/estoque/estoque_screen.dart';
@@ -16,9 +15,9 @@ import 'theme/componentes.dart';
 import 'theme/vertex_colors.dart';
 
 /// Casca do app depois do login: Inicio, Clientes, Vender (botao do
-/// meio), Estoque e Mais. Cada aba mantem seu proprio estado
-/// (IndexedStack). "Mais" concentra o resto (Financeiro, Caixas,
-/// Relatorios, Notificacoes...).
+/// meio) e Estoque. O botao "Menu" da barra (ou deslizar da borda
+/// esquerda) abre o menu lateral com o resto (Financeiro, Caixas,
+/// Relatorios, Notificacoes...). Cada aba mantem seu proprio estado.
 class HomeShell extends ConsumerStatefulWidget {
   const HomeShell({super.key});
 
@@ -29,7 +28,7 @@ class HomeShell extends ConsumerStatefulWidget {
 class _HomeShellState extends ConsumerState<HomeShell>
     with SingleTickerProviderStateMixin {
   static const _largura =
-      270.0; // quanto a tela anda pro lado com o menu aberto
+      330.0; // quanto a tela anda pro lado com o menu aberto
   late final _paginas = PageController(
     initialPage: abaValida(ref.read(abaSelecionadaProvider)),
   );
@@ -121,7 +120,6 @@ class _HomeShellState extends ConsumerState<HomeShell>
       ClientesScreen(),
       VenderScreen(),
       EstoqueScreen(),
-      MaisScreen(),
     ];
 
     final conteudo = Scaffold(
@@ -176,6 +174,7 @@ class _HomeShellState extends ConsumerState<HomeShell>
           posicao: _paginas.hasClients ? _paginas.page : null,
           aoSelecionar: (novo) =>
               ref.read(abaSelecionadaProvider.notifier).state = novo,
+          aoMenu: () => _menu.fling(velocity: 2.5),
           naoLidas: naoLidas,
         ),
       ),
@@ -185,16 +184,7 @@ class _HomeShellState extends ConsumerState<HomeShell>
       color: VertexColors.fundo,
       child: Stack(
         children: [
-          _MenuLateral(
-            aoEscolher: (aba) {
-              ref.read(abaSelecionadaProvider.notifier).state = aba;
-              _fecharMenu();
-            },
-            aoCaixa: () {
-              _fecharMenu();
-              gerenciarCaixa(context, ref);
-            },
-          ),
+          _MenuLateral(aoFechar: _fecharMenu),
           // a tela inteira encolhe e e' empurrada pro lado/baixo
           AnimatedBuilder(
             animation: _menu,
@@ -284,69 +274,15 @@ class _MantemVivoState extends State<_MantemVivo>
   }
 }
 
-class _MenuLateral extends ConsumerWidget {
-  const _MenuLateral({required this.aoEscolher, required this.aoCaixa});
+class _MenuLateral extends StatelessWidget {
+  const _MenuLateral({required this.aoFechar});
 
-  final ValueChanged<int> aoEscolher;
-  final VoidCallback aoCaixa;
+  final VoidCallback aoFechar;
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final sessao = ref.watch(sessaoControllerProvider);
-
-    Widget item(IconData icone, String texto, VoidCallback aoTocar) => ListTile(
-      leading: Icon(icone, color: VertexColors.primaria),
-      title: Text(texto, style: const TextStyle(fontWeight: FontWeight.w700)),
-      onTap: aoTocar,
-    );
-
+  Widget build(BuildContext context) {
     return SafeArea(
-      child: SizedBox(
-        width: 270,
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Padding(
-              padding: const EdgeInsets.fromLTRB(24, 24, 24, 16),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    sessao.usuario?.nome ?? '',
-                    style: const TextStyle(
-                      fontSize: 20,
-                      fontWeight: FontWeight.w700,
-                    ),
-                  ),
-                  Text(
-                    sessao.nomeLoja ?? '',
-                    style: TextStyle(color: VertexColors.textoSecundario),
-                  ),
-                ],
-              ),
-            ),
-            item(Icons.home_outlined, 'Início', () => aoEscolher(abaInicio)),
-            item(
-              Icons.people_outline_outlined,
-              'Clientes',
-              () => aoEscolher(abaClientes),
-            ),
-            item(
-              Icons.shopping_cart_outlined,
-              'Vender',
-              () => aoEscolher(abaVender),
-            ),
-            item(
-              Icons.inventory_2_outlined,
-              'Estoque',
-              () => aoEscolher(abaEstoque),
-            ),
-            item(Icons.more_horiz_outlined, 'Mais', () => aoEscolher(abaMais)),
-            const Divider(),
-            item(Icons.point_of_sale_outlined, 'Abrir / fechar caixa', aoCaixa),
-          ],
-        ),
-      ),
+      child: SizedBox(width: 330, child: MaisScreen(aoNavegar: aoFechar)),
     );
   }
 }

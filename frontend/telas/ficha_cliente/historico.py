@@ -92,7 +92,7 @@ class HistoricoMixin:
 
         novo_valor, ok = QInputDialog.getDouble(
             self,
-            "Corrigir Lançamento",
+            "Corrigir lançamento",
             "Valor correto:",
             valor_atual,
             0.0,
@@ -113,7 +113,7 @@ class HistoricoMixin:
             atual = valores.index(forma_atual) if forma_atual in valores else 0
             rotulo, ok = QInputDialog.getItem(
                 self,
-                "Corrigir Lançamento",
+                "Corrigir lançamento",
                 "Forma de pagamento:",
                 rotulos,
                 atual,

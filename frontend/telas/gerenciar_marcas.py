@@ -26,7 +26,7 @@ class GerenciarMarcasDialog(DialogoGerenciar):
 
     def __init__(self, parent=None):
         super().__init__(
-            "Marcas de Produto", "Marcas usadas no cadastro de produtos", "star",
+            "Marcas de produto", "Marcas usadas no cadastro de produtos", "star",
             "Nova marca...", "marca", "marcas",
             maiusculas=True, parent=parent,
         )

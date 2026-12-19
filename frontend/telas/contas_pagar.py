@@ -36,6 +36,7 @@ from telas.parcelamento import copiar_codigo_boleto
 
 from design.seletor import Seletor
 from design import tokens
+from design.fonts import familia_titulo
 from design.icons import icone, icone_pixmap
 from design.lista import BarraProgresso, FaixaAtencao, PainelFixo, pagina_rolavel, _limpar as _limpar_layout
 from design.privacidade import privacidade
@@ -445,20 +446,12 @@ class ContasPagar(QWidget):
         """)
         self.bt_voltar.clicked.connect(self.voltar.emit)
 
-        icone_titulo = QLabel()
-        icone_titulo.setFixedSize(36, 36)
-        icone_titulo.setAlignment(Qt.AlignCenter)
-        icone_titulo.setStyleSheet(f"""
-            background:{tokens.ALERTA_CLARO}; border-radius:{tokens.RADIUS_SM}px;
-        """)
-        icone_titulo.setPixmap(icone_pixmap("wallet", cor=tokens.ALERTA, tamanho=18))
-
         col_titulo = QVBoxLayout()
         col_titulo.setSpacing(0)
 
         titulo = QLabel("Contas a pagar")
         titulo.setStyleSheet(f"""
-            background:transparent; font-size:{tokens.TAMANHO_LG}px;
+            background:transparent; font-size:{tokens.TAMANHO_XXL}px; font-family:'{familia_titulo()}';
             font-weight:700; color:{tokens.TEXTO};
         """)
 
@@ -466,15 +459,14 @@ class ContasPagar(QWidget):
             "Boletos, despesas e vencimentos da loja"
         )
         subtitulo.setStyleSheet(f"""
-            background:transparent; font-size:{tokens.TAMANHO_XS}px;
-            color:{tokens.TEXTO_TERCIARIO};
+            background:transparent; font-size:{tokens.TAMANHO_MD}px;
+            color:{tokens.TEXTO_SECUNDARIO};
         """)
 
         col_titulo.addWidget(titulo)
         col_titulo.addWidget(subtitulo)
 
         cabecalho.addWidget(self.bt_voltar)
-        cabecalho.addWidget(icone_titulo)
         cabecalho.addLayout(col_titulo)
         cabecalho.addStretch()
 
@@ -664,6 +656,7 @@ class ContasPagar(QWidget):
         sub_mes.setText("Quanto já foi pago do que vence no mês")
         lm.addWidget(sub_mes)
         self.lbl_mes_valores = texto(tokens.TAMANHO_LG, tokens.TEXTO, 800)
+        self.lbl_mes_valores.setWordWrap(True)  # valores grandes quebram em vez de cortar
         lm.addWidget(self.lbl_mes_valores)
         self.barra_mes = BarraProgresso(0, tokens.SUCESSO, altura=8)
         lm.addWidget(self.barra_mes)

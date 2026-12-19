@@ -122,7 +122,7 @@ class GerenciarPlanoContasDialog(DialogoPadrao):
 
     def __init__(self, parent=None):
         super().__init__(
-            "Plano de Contas", "Receitas e despesas organizadas em grupos e subcontas",
+            "Plano de contas", "Receitas e despesas organizadas em grupos e subcontas",
             "trending-up", largura=DialogoPadrao.MEDIO, parent=parent,
         )
         self.resize(DialogoPadrao.MEDIO, 680)

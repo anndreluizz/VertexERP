@@ -13,6 +13,7 @@ from PySide6.QtWidgets import (
 
 from services.worker import rodar_em_thread
 from design import tokens
+from design.fonts import familia_titulo
 from design.icons import icone
 from design.widgets import BotaoSecundario
 from widgets.dialogs.message_dialog import Mensagem
@@ -84,13 +85,13 @@ class Relatorios(FinanceiroMixin, CaixaMixin, EstoqueMixin, IndicadoresMixin, Me
 
         titulo = QLabel("Relatórios")
         titulo.setStyleSheet(f"""
-            background:transparent; font-size:{tokens.TAMANHO_XXL}px;
+            background:transparent; font-size:{tokens.TAMANHO_XXL}px; font-family:'{familia_titulo()}';
             font-weight:700; color:{tokens.TEXTO};
         """)
 
         subtitulo = QLabel("Números da loja para decidir e para o contador")
         subtitulo.setStyleSheet(f"""
-            background:transparent; font-size:{tokens.TAMANHO_SM}px;
+            background:transparent; font-size:{tokens.TAMANHO_MD}px;
             color:{tokens.TEXTO_SECUNDARIO};
         """)
 
@@ -102,7 +103,7 @@ class Relatorios(FinanceiroMixin, CaixaMixin, EstoqueMixin, IndicadoresMixin, Me
         cabecalho.addLayout(col_titulo)
         cabecalho.addStretch()
 
-        self.bt_imprimir = BotaoSecundario("Imprimir Relatório", icone_nome="printer")
+        self.bt_imprimir = BotaoSecundario("Imprimir relatório", icone_nome="printer")
         self.bt_imprimir.clicked.connect(self.imprimir_relatorio_financeiro)
         cabecalho.addWidget(self.bt_imprimir)
 

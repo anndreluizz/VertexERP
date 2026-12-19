@@ -90,12 +90,12 @@ class BackupMixin:
         botoes = QHBoxLayout()
         botoes.setSpacing(8)
 
-        self.bt_backup_manual = BotaoPrimario("Fazer Backup Agora")
+        self.bt_backup_manual = BotaoPrimario("Fazer backup agora")
         self.bt_backup_manual.setMinimumHeight(44)
         self.bt_backup_manual.clicked.connect(self._fazer_backup_manual)
         botoes.addWidget(self.bt_backup_manual)
 
-        bt_abrir_pasta = BotaoSecundario("Abrir Pasta de Backups")
+        bt_abrir_pasta = BotaoSecundario("Abrir pasta de backups")
         bt_abrir_pasta.setMinimumHeight(44)
         bt_abrir_pasta.clicked.connect(self._abrir_pasta_backups)
         botoes.addWidget(bt_abrir_pasta)

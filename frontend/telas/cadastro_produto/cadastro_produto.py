@@ -29,6 +29,7 @@ from widgets.tables.standard_table import StandardTable
 from design.seletor import Seletor
 from design.alteracoes import ProtegeAlteracoes
 from design import tokens
+from design.painel_lateral import ExecEmPainel
 from design.icons import icone, icone_pixmap
 from design.responsive import tamanho_fixo_seguro
 from design.widgets import (
@@ -44,7 +45,7 @@ from telas.cadastro_produto.fotos import FotosMixin
 from telas.cadastro_produto.kit_variacoes import KitVariacoesMixin
 
 
-class CadastroProdutoWindow(FormularioMixin, CategoriasMarcasMixin, KitVariacoesMixin, BuscaExternaMixin, FotosMixin, ProtegeAlteracoes, QDialog):
+class CadastroProdutoWindow(ExecEmPainel, FormularioMixin, CategoriasMarcasMixin, KitVariacoesMixin, BuscaExternaMixin, FotosMixin, ProtegeAlteracoes, QDialog):
     """Cadastro de produto em duas colunas: à esquerda os dados
     (Identificação, Preço e estoque, Promoção e -- editando -- Kit e
     Variações), à direita a foto e um resumo ao vivo de preço, custo,
@@ -386,7 +387,7 @@ class CadastroProdutoWindow(FormularioMixin, CategoriasMarcasMixin, KitVariacoes
         self.eh_kit_check.toggled.connect(self._alternar_kit)
 
         self.secao_kit = SecaoRecolhivel(
-            "Kit / Combo", self._RESUMO_KIT, "package", tokens.ALERTA,
+            "Kit / combo", self._RESUMO_KIT, "package", tokens.ALERTA,
             interruptor=self.eh_kit_check,
         )
         cartao_kit, corpo_kit = self.secao_kit, self.secao_kit.corpo
@@ -477,7 +478,8 @@ class CadastroProdutoWindow(FormularioMixin, CategoriasMarcasMixin, KitVariacoes
         self.lbl_foto.setPixmap(icone_pixmap("package", cor=tokens.TEXTO_TERCIARIO, tamanho=44))
         corpo_foto.addWidget(self.lbl_foto, 0, Qt.AlignHCenter)
 
-        self.bt_adicionar_imagem = QPushButton("Escolher imagem  ·  PNG, JPG ou WEBP")
+        self.bt_adicionar_imagem = QPushButton("Escolher imagem")
+        self.bt_adicionar_imagem.setToolTip("PNG, JPG ou WEBP")
         self.bt_adicionar_imagem.setCursor(Qt.PointingHandCursor)
         self.bt_adicionar_imagem.setMinimumHeight(40)
         self.bt_adicionar_imagem.setIcon(icone("plus", cor=tokens.PRIMARIA, tamanho=15))
@@ -485,7 +487,7 @@ class CadastroProdutoWindow(FormularioMixin, CategoriasMarcasMixin, KitVariacoes
             QPushButton {{
                 background:{tokens.CARD}; border:1.5px dashed {tokens.BORDA_FORTE};
                 border-radius:{tokens.RADIUS_SM}px; color:{tokens.PRIMARIA};
-                font-weight:700; font-size:{tokens.TAMANHO_SM}px; padding:0 12px;
+                font-weight:600; font-size:{tokens.TAMANHO_SM}px; padding:0 12px;
             }}
             QPushButton:hover {{ background:{tokens.PRIMARIA_CLARA}; border-color:{tokens.PRIMARIA}; }}
         """)

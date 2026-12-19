@@ -21,7 +21,7 @@ from PySide6.QtWidgets import (
 )
 
 from design import tokens
-from design.fonts import fonte
+from design.fonts import familia_titulo, fonte
 from design.animations import contar, fade_in
 from design.icons import icone, icone_pixmap
 from design.privacidade import privacidade
@@ -145,7 +145,7 @@ class CardKPI(Card):
         self.lbl_valor = QLabel("—")
         self.lbl_valor.setStyleSheet(f"""
             background:transparent; color:{cor_valor};
-            font-size:{tokens.TAMANHO_XL}px; font-weight:700;
+            font-size:{tokens.TAMANHO_XXL}px; font-weight:700;
         """)
         layout.addWidget(self.lbl_valor)
 
@@ -649,7 +649,7 @@ class CabecalhoDialogo(QFrame):
         # cor_fim (opcional): filete embaixo nessa cor, pra dar o tom da
         # acao (verde abrir/suprimento, vermelho sangria)
         self.setObjectName("cabecalhoDialogo")
-        filete = f"border-bottom:4px solid {cor_fim};" if cor_fim else ""
+        filete = f"border-bottom:3px solid {cor_fim};" if cor_fim else ""
         self.setStyleSheet(f"#cabecalhoDialogo {{ background:{tokens.SIDEBAR}; border:none; {filete} }}")
 
         layout_externo = QVBoxLayout(self)
@@ -674,8 +674,8 @@ class CabecalhoDialogo(QFrame):
 
         self.titulo = QLabel(titulo)
         self.titulo.setStyleSheet(f"""
-            background:transparent; color:white;
-            font-size:{tokens.TAMANHO_LG + 2}px; font-weight:700;
+            background:transparent; color:white; font-family:'{familia_titulo()}';
+            font-size:{tokens.TAMANHO_LG + 2}px; font-weight:600;
         """)
 
         self.subtitulo = QLabel(subtitulo)
@@ -885,6 +885,15 @@ class DialogoPadrao(QDialog):
     PEQUENO = 560
     MEDIO = 760
     GRANDE = 860
+
+    def showEvent(self, evento):
+        super().showEvent(evento)
+        # fade curto na 1a vez que aparece (dialogos de cadastro/consulta; o
+        # Pagamento nao herda daqui, entao a venda nao ganha nem 1 ms)
+        if not getattr(self, "_entrou", False) and self.isWindow():
+            self._entrou = True
+            from design.animations import fade_in
+            fade_in(self, 120)
 
     def __init__(
         self, titulo, subtitulo, icone_nome,

@@ -1,58 +1,46 @@
-"""Navegação: barra do topo, abas das telas abertas e tela de módulos."""
-from design.navegacao import CHAVE_INICIO, GRUPOS, SO_NA_BUSCA, BarraAbas, TelaModulos
+"""Navegação: barra de menu do topo."""
+from design.navegacao import CHAVE_INICIO, PRINCIPAIS, BarraMenu
 from telas.principal import ITENS_MENU, PERMISSAO_TELA
 
 
-def test_toda_tela_do_menu_esta_num_grupo():
-    # sem grupo a tela fica sem bloco no Início (inalcancavel)
-    nos_grupos = [c for _, chaves in GRUPOS for c in chaves]
-    assert len(nos_grupos) == len(set(nos_grupos))
-    assert set(nos_grupos) | SO_NA_BUSCA == {c for c, _, _ in ITENS_MENU}
-    assert not set(nos_grupos) & SO_NA_BUSCA
+def _barra(pode=lambda c: True):
+    return BarraMenu(ITENS_MENU, pode)
 
 
-def test_vendedor_nao_ve_blocos_de_admin():
-    tela = TelaModulos("Ana Souza", ITENS_MENU, lambda c: c not in PERMISSAO_TELA)
-    assert {"dashboard", "pdv", "clientes", "produtos"} <= set(tela.blocos)
-    assert not set(tela.blocos) & set(PERMISSAO_TELA)
+def test_toda_tela_principal_existe_no_menu():
+    assert set(PRINCIPAIS) <= {c for c, _, _ in ITENS_MENU}
+    assert CHAVE_INICIO == PRINCIPAIS[0]
 
 
-def test_bloco_e_barra_emitem_a_tela():
-    tela = TelaModulos("Ana", ITENS_MENU, lambda c: True)
-    abertas = []
-    tela.escolhido.connect(abertas.append)
-
-    tela.blocos["clientes"].clicado.emit("clientes")
-    assert abertas == ["clientes"]
+def test_o_que_nao_cabe_na_barra_vai_pro_mais():
+    barra = _barra()
+    assert list(barra._chips) == list(PRINCIPAIS)
+    assert set(barra._extras) == {c for c, _, _ in ITENS_MENU} - set(PRINCIPAIS) - {"config"}  # a engrenagem do Header cobre
 
 
-def test_abas_abrir_nao_duplica_e_fechar_volta_pra_vizinha():
-    abas = BarraAbas()
-    abas.abrir(CHAVE_INICIO, "Início", "home")
-    abas.abrir("pdv", "PDV", "shopping-cart")
-    abas.abrir("produtos", "Produtos", "package")
-    abas.abrir("pdv", "PDV", "shopping-cart")
-    assert abas.abertas == [CHAVE_INICIO, "pdv", "produtos"]
-    assert abas.atual == "pdv"
-
-    assert abas.fechar("pdv") == CHAVE_INICIO
-    assert abas.abertas == [CHAVE_INICIO, "produtos"]
-    assert abas.atual == CHAVE_INICIO
+def test_vendedor_nao_ve_telas_de_admin():
+    barra = _barra(lambda c: c not in PERMISSAO_TELA)
+    assert not set(barra._chips) & set(PERMISSAO_TELA)
+    assert not set(barra._extras) & set(PERMISSAO_TELA)
+    assert {"dashboard", "pdv", "clientes", "produtos"} <= set(barra._chips)
+    assert "config" not in barra._extras
 
 
-def test_aba_inicio_nunca_fecha():
-    abas = BarraAbas()
-    abas.abrir(CHAVE_INICIO, "Início", "home")
-    assert abas.fechar(CHAVE_INICIO) == CHAVE_INICIO
-    assert abas.abertas == [CHAVE_INICIO]
+def test_clique_no_item_emite_a_tela():
+    barra = _barra()
+    escolhidas = []
+    barra.escolhida.connect(escolhidas.append)
+    barra._chips["clientes"].click()
+    assert escolhidas == ["clientes"]
 
 
-def test_muitas_abas_nao_estouram_a_faixa():
-    abas = BarraAbas()
-    abas.resize(900, 56)
-    for i in range(20):
-        abas.abrir(f"t{i}", f"Tela com nome bem comprido {i}", "home")
-    abas.show()
-    assert abas.abertas[-1] == "t19" and abas.atual == "t19"
-    # a faixa nao cresce alem da largura: as abas rolam
-    assert abas._rolagem.width() <= abas.width()
+def test_selecionar_marca_so_a_tela_atual_e_o_mais_mostra_o_nome():
+    barra = _barra()
+    barra.selecionar("pdv")
+    assert [c for c, chip in barra._chips.items() if chip.isChecked()] == ["pdv"]
+    assert barra._chip_mais.text() == "Mais"
+
+    barra.selecionar("fornecedores")      # nao esta na barra: o "Mais" assume o nome
+    assert not any(chip.isChecked() for chip in barra._chips.values())
+    assert barra._chip_mais.isChecked() and barra._chip_mais.text().startswith("F")  # pode vir encurtado conforme a fonte
+    assert barra.atual == "fornecedores"

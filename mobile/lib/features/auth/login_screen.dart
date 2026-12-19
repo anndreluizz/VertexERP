@@ -178,13 +178,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
 
     return Scaffold(
       body: DecoratedBox(
-        decoration: BoxDecoration(
-          gradient: LinearGradient(
-            begin: Alignment.topLeft,
-            end: Alignment.bottomRight,
-            colors: [VertexColors.primaria, VertexColors.primariaHover],
-          ),
-        ),
+        decoration: BoxDecoration(color: VertexColors.primaria),
         child: SafeArea(
           bottom: false,
           child: Column(
@@ -238,7 +232,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                               ),
                             ),
                             const SizedBox(height: 32),
-                            Text('E-MAIL', style: tema.labelSmall),
+                            Text('E-mail', style: tema.labelSmall),
                             const SizedBox(height: 8),
                             TextField(
                               controller: _emailControlador,
@@ -250,7 +244,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                               ),
                             ),
                             const SizedBox(height: 16),
-                            Text('SENHA', style: tema.labelSmall),
+                            Text('Senha', style: tema.labelSmall),
                             const SizedBox(height: 8),
                             TextField(
                               controller: _senhaControlador,

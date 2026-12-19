@@ -103,18 +103,18 @@ class FinanceiroMixin:
         cards_layout.setSpacing(16)
 
         self.card_faturamento = CardKPI(
-            "Faturamento Bruto", "dollar-sign", tokens.PRIMARIA, destaque=True
+            "Faturamento bruto", "dollar-sign", tokens.PRIMARIA, destaque=True
         )
         self.card_lucro = CardKPI("Lucro", "trending-up", tokens.SECUNDARIA)
         self.card_volume = CardKPI("Vendas", "shopping-cart", tokens.PRIMARIA)
-        self.card_ticket = CardKPI("Ticket Médio", "bar-chart-2", tokens.ALERTA)
+        self.card_ticket = CardKPI("Ticket médio", "bar-chart-2", tokens.ALERTA)
 
         for card in (self.card_faturamento, self.card_lucro, self.card_volume, self.card_ticket):
             cards_layout.addWidget(card, 1)
 
         layout.addLayout(cards_layout)
 
-        painel_tendencia = PainelSecao("📈", "Faturamento no Período")
+        painel_tendencia = PainelSecao("📈", "Faturamento no período")
         self.grafico_tendencia = GraficoArea()
         painel_tendencia.corpo.addWidget(self.grafico_tendencia)
         layout.addWidget(painel_tendencia)
@@ -122,8 +122,8 @@ class FinanceiroMixin:
         grid_layout = QHBoxLayout()
         grid_layout.setSpacing(16)
 
-        self.painel_ranking = PainelSecao("📦", "Ranking de Produtos")
-        self.painel_mix = PainelSecao("💳", "Mix de Pagamentos")
+        self.painel_ranking = PainelSecao("📦", "Ranking de produtos")
+        self.painel_mix = PainelSecao("💳", "Mix de pagamentos")
 
         self.grafico_mix = GraficoPizza()
         self.grafico_mix.setFixedHeight(140)
@@ -138,7 +138,7 @@ class FinanceiroMixin:
 
         layout.addLayout(grid_layout)
 
-        self.painel_funil = PainelSecao("🔻", "Funil de Vendas")
+        self.painel_funil = PainelSecao("🔻", "Funil de vendas")
 
         subtitulo_funil = QLabel(
             "Carrinhos em aberto é uma contagem ao vivo (agora), sem "
@@ -157,12 +157,12 @@ class FinanceiroMixin:
 
         layout.addWidget(self.painel_funil)
 
-        self.painel_comparativo_lojas = PainelSecao("🏬", "Comparativo entre Lojas")
+        self.painel_comparativo_lojas = PainelSecao("🏬", "Comparativo entre lojas")
 
         self.tabela_comparativo_lojas = QTableWidget()
         self.tabela_comparativo_lojas.setColumnCount(5)
         self.tabela_comparativo_lojas.setHorizontalHeaderLabels(
-            ["Loja", "Faturamento", "Lucro", "Qtd. Vendas", "Ticket Médio"]
+            ["Loja", "Faturamento", "Lucro", "Qtd. Vendas", "Ticket médio"]
         )
         self._estilizar_tabela(self.tabela_comparativo_lojas)
         for coluna in range(1, 5):

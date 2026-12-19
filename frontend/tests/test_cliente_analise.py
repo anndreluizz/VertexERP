@@ -114,10 +114,10 @@ def test_devendo_ha_mais_de_2_meses_sem_pagar_nao_e_em_dia():
     assert ca.status_financeiro(agr) == "Paga com Atraso"
     assert ca.calcular_aviso(agr) == "🟡 Pagamento atrasado · sem pagar há 70 dias"
     # ate' 2 meses ainda nao e' atraso (regra do dono, 05/11/2026)
-    assert ca.status_financeiro(_agr(_mov("COMPRA", 100, 50))) == "Em Dia"
+    assert ca.status_financeiro(_agr(_mov("COMPRA", 100, 50))) == "Em dia"
     quita_em_45 = _agr(_mov("COMPRA", 50, 60), _mov("PAGAMENTO", 50, 15))
     assert ca.status_financeiro(quita_em_45) == "Bom Pagador"
-    assert ca.status_financeiro(_agr(_mov("COMPRA", 100, 10))) == "Em Dia"
+    assert ca.status_financeiro(_agr(_mov("COMPRA", 100, 10))) == "Em dia"
 
 
 def test_atrasado_amarelo_entre_2_meses_e_inadimplencia():

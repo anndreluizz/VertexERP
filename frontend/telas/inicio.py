@@ -6,9 +6,10 @@ from calendar import monthrange
 from datetime import date, datetime, timedelta
 from math import ceil
 
-from PySide6.QtCore import QRectF, Qt, Signal
-from PySide6.QtGui import QColor, QFont, QPainter
+from PySide6.QtCore import QEasingCurve, QRectF, Qt, QTimer, QVariantAnimation, Signal
+from PySide6.QtGui import QBrush, QColor, QFont, QLinearGradient, QPainter, QPainterPath
 from PySide6.QtWidgets import (
+    QGraphicsOpacityEffect,
     QButtonGroup,
     QFrame,
     QHBoxLayout,
@@ -22,7 +23,8 @@ from PySide6.QtWidgets import (
 )
 
 from design import tokens
-from design.animations import contar
+from design.animations import contar, fade_in
+from utils.acessibilidade import movimento_reduzido
 from design.fonts import familia_titulo, fonte
 from design.privacidade import mascarar, privacidade
 from services.api import dashboard, me, usuario_tem_permissao
@@ -370,6 +372,43 @@ class _Destaque(QFrame):
         self.lbl_legenda.setVisible(financeiro)
         self.barras.setVisible(financeiro)  # vendedor ve so' o numero dele
 
+    def brilho(self):
+        """Um reflexo de luz cruza o cartao uma vez (so' na 1a carga)."""
+        if movimento_reduzido():
+            return
+        anim = QVariantAnimation(self)
+        anim.setStartValue(-0.3)
+        anim.setEndValue(1.3)
+        anim.setDuration(900)
+        anim.setEasingCurve(QEasingCurve.InOutCubic)
+        anim.valueChanged.connect(self._mover_brilho)
+        anim.finished.connect(lambda: self._mover_brilho(None))
+        self._anim_brilho = anim
+        anim.start()
+
+    def _mover_brilho(self, valor):
+        self._pos_brilho = valor
+        self.update()
+
+    def paintEvent(self, evento):
+        super().paintEvent(evento)
+        pos = getattr(self, "_pos_brilho", None)
+        if pos is None:
+            return
+        p = QPainter(self)
+        p.setRenderHint(QPainter.Antialiasing)
+        caminho = QPainterPath()
+        caminho.addRoundedRect(self.rect(), tokens.RADIUS_LG, tokens.RADIUS_LG)
+        p.setClipPath(caminho)
+        largura = self.width() * 0.22
+        x = self.width() * pos
+        grad = QLinearGradient(x, 0, x + largura, 0)
+        cor = QColor(tokens.TEXTO_SOBRE_COR)
+        for t, a in ((0.0, 0), (0.5, 46), (1.0, 0)):
+            cor.setAlpha(a)
+            grad.setColorAt(t, QColor(cor))
+        p.fillRect(self.rect(), QBrush(grad))
+
     def mostrar(self, r):
         self._r = r
         self._pintar()
@@ -534,8 +573,24 @@ class Inicio(QWidget):
                 tokens.SUCESSO if n else None,
             )
             self._pintar_top(r["mais_vendidos"])
+            if not getattr(self, "_entrou", False):
+                self._entrou = True
+                self._entrada_escalonada()
         except Exception as erro:
             self._ao_erro(erro)
+
+    def _entrada_escalonada(self):
+        """Na 1a carga os blocos entram um depois do outro (fade curto)."""
+        blocos = [self.para_fazer, self.destaque, self.num_caixa, self.num_ticket,
+                  self.num_fiado, self.findChild(QFrame, "cartaoTop")]
+        if movimento_reduzido():
+            return
+        for i, bloco in enumerate(b for b in blocos if b is not None and b.isVisibleTo(self)):
+            invisivel = QGraphicsOpacityEffect(bloco)  # esconde ja, senao pisca antes do fade
+            invisivel.setOpacity(0.0)
+            bloco.setGraphicsEffect(invisivel)
+            QTimer.singleShot(70 * i, lambda b=bloco: fade_in(b, 220))
+        QTimer.singleShot(250, self.destaque.brilho)
 
     def _pintar_selo_caixa(self, caixa):
         if caixa:

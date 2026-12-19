@@ -26,7 +26,7 @@ class GerenciarCategoriasDialog(DialogoGerenciar):
 
     def __init__(self, parent=None):
         super().__init__(
-            "Categorias de Produto", "Organize os produtos por tipo", "package",
+            "Categorias de produto", "Organize os produtos por tipo", "package",
             "Nova categoria...", "categoria", "categorias",
             maiusculas=True, parent=parent,
         )

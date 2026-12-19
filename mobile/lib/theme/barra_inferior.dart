@@ -7,12 +7,14 @@ import 'sombras.dart';
 import 'vertex_colors.dart';
 
 /// Barra de baixo do app: Início · Clientes · Vender (botão redondo no
-/// meio) · Estoque · Mais. O "Mais" mostra o selo de notificações.
+/// meio) · Estoque · Menu. O "Menu" não é aba: abre o menu lateral e
+/// mostra o selo de notificações.
 class BarraInferior extends StatelessWidget {
   const BarraInferior({
     super.key,
     required this.selecionada,
     required this.aoSelecionar,
+    required this.aoMenu,
     this.naoLidas = 0,
     this.posicao,
   });
@@ -22,6 +24,7 @@ class BarraInferior extends StatelessWidget {
   /// Posicao fracionaria (acompanha o arrasto das paginas); null = [selecionada].
   final double? posicao;
   final ValueChanged<int> aoSelecionar;
+  final VoidCallback aoMenu;
   final int naoLidas;
 
   @override
@@ -43,7 +46,7 @@ class BarraInferior extends StatelessWidget {
             children: [
               // indicador que desliza de aba em aba
               Align(
-                alignment: Alignment((pos.clamp(0, 4) / 4) * 2 - 1, 0),
+                alignment: Alignment((pos.clamp(0, 3) / 4) * 2 - 1, 0),
                 child: FractionallySizedBox(
                   widthFactor: 1 / 5,
                   heightFactor: 0.78,
@@ -81,10 +84,10 @@ class BarraInferior extends StatelessWidget {
                     aoTocar: () => aoSelecionar(abaEstoque),
                   ),
                   _Item(
-                    rotulo: 'Mais',
-                    icone: Icons.more_horiz_outlined,
-                    ativo: selecionada == abaMais,
-                    aoTocar: () => aoSelecionar(abaMais),
+                    rotulo: 'Menu',
+                    icone: Icons.menu_outlined,
+                    ativo: false,
+                    aoTocar: aoMenu,
                     selo: naoLidas,
                   ),
                 ],

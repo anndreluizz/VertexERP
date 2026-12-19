@@ -47,7 +47,7 @@ class VendasSuspensasDialog(QDialog):
         self.indice_selecionado = None
         self.acao = None
 
-        self.setWindowTitle("Vendas Suspensas")
+        self.setWindowTitle("Vendas suspensas")
         self.resize(480, 420)
         self.setStyleSheet(f"background:{tokens.FUNDO};")
 
@@ -55,10 +55,10 @@ class VendasSuspensasDialog(QDialog):
         layout.setContentsMargins(24, 24, 24, 24)
         layout.setSpacing(16)
 
-        titulo = QLabel("Vendas Suspensas")
+        titulo = QLabel("Vendas suspensas")
         titulo.setStyleSheet(f"""
             background:transparent; color:{tokens.TEXTO};
-            font-size:{tokens.TAMANHO_XL}px; font-weight:700;
+            font-size:{tokens.TAMANHO_XL}px; font-weight:600;
         """)
         layout.addWidget(titulo)
 
@@ -200,7 +200,7 @@ class VendasSuspensasMixin:
         informar(
             self,
             "Venda suspensa",
-            'Use "Vendas Suspensas" pra retomar de onde parou.',
+            'Use "Vendas suspensas" pra retomar de onde parou.',
         )
 
     def _ao_suspender_erro(self, erro):
@@ -342,6 +342,6 @@ class VendasSuspensasMixin:
         total = len(vendas_suspensas)
 
         self.bt_retomar.setText(
-            f"Vendas Suspensas ({total})" if total else "Vendas Suspensas"
+            f"Vendas Suspensas ({total})" if total else "Vendas suspensas"
         )
         self.bt_retomar.setEnabled(total > 0)

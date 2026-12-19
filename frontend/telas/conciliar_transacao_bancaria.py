@@ -39,7 +39,7 @@ class ConciliarTransacaoDialog(QDialog):
         self.candidatos = []
         self.conciliado = False
 
-        self.setWindowTitle("Conciliar Transação")
+        self.setWindowTitle("Conciliar transação")
         self.resize(520, 460)
         self.setStyleSheet(f"background:{tokens.CARD};")
 
@@ -47,10 +47,10 @@ class ConciliarTransacaoDialog(QDialog):
         layout.setContentsMargins(24, 24, 24, 24)
         layout.setSpacing(16)
 
-        titulo = QLabel("Conciliar Transação")
+        titulo = QLabel("Conciliar transação")
         titulo.setStyleSheet(f"""
             background:transparent; font-size:{tokens.TAMANHO_LG}px;
-            font-weight:700; color:{tokens.TEXTO};
+            font-weight:600; color:{tokens.TEXTO};
         """)
         layout.addWidget(titulo)
 
@@ -62,14 +62,14 @@ class ConciliarTransacaoDialog(QDialog):
         info.setWordWrap(True)
         info.setStyleSheet(f"""
             background:{tokens.FUNDO}; border-radius:{tokens.RADIUS_SM}px;
-            padding:10px 14px; color:{tokens.TEXTO}; font-weight:700;
+            padding:10px 14px; color:{tokens.TEXTO}; font-weight:600;
         """)
         layout.addWidget(info)
 
         lbl_sugestoes = QLabel("Sugestões (mesmo valor, data próxima)")
         lbl_sugestoes.setStyleSheet(
             f"background:transparent; color:{tokens.TEXTO_SECUNDARIO}; "
-            f"font-size:{tokens.TAMANHO_XS}px; font-weight:700;"
+            f"font-size:{tokens.TAMANHO_XS}px; font-weight:600;"
         )
         layout.addWidget(lbl_sugestoes)
 

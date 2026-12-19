@@ -55,12 +55,12 @@ from utils.erros import mensagem_de_erro
 # rótulo exibido -> chave interna do filtro
 FILTROS = [
     ("Todos", "TODOS"),
-    ("Clientes Ativos", "ATIVOS"),
-    ("Sem Movimento", "SEM_MOVIMENTO"),
+    ("Clientes ativos", "ATIVOS"),
+    ("Sem movimento", "SEM_MOVIMENTO"),
     ("Inadimplentes", "INADIMPLENTES"),
-    ("Em Dia", "EM_DIA"),
-    ("Bons Pagadores", "BONS_PAGADORES"),
-    ("Novos Clientes", "NOVOS"),
+    ("Em dia", "EM_DIA"),
+    ("Bons pagadores", "BONS_PAGADORES"),
+    ("Novos clientes", "NOVOS"),
     # aba so' deles: divida baixada como perda, fora de todo o resto
     ("Negativados", "NEGATIVADOS"),
 ]
@@ -82,13 +82,13 @@ _ICONES_FILTRO = {
 ORDENACOES = [
     ("Último Movimento (mais recente primeiro)", "MOVIMENTO_RECENTE"),
     ("Último Movimento (mais antigo primeiro)", "MOVIMENTO_ANTIGO"),
-    ("Última Compra", "ULTIMA_COMPRA"),
-    ("Maior Compra", "MAIOR_COMPRA"),
-    ("Maior Saldo Devedor", "MAIOR_SALDO"),
+    ("Última compra", "ULTIMA_COMPRA"),
+    ("Maior compra", "MAIOR_COMPRA"),
+    ("Maior saldo devedor", "MAIOR_SALDO"),
     ("Nome (A-Z)", "NOME_AZ"),
     ("Nome (Z-A)", "NOME_ZA"),
-    ("Cliente Mais Antigo", "CADASTRO_ANTIGO"),
-    ("Cliente Mais Novo", "CADASTRO_NOVO"),
+    ("Cliente mais antigo", "CADASTRO_ANTIGO"),
+    ("Cliente mais novo", "CADASTRO_NOVO"),
 ]
 
 def _buscar_dados_clientes(loja_id):
@@ -462,15 +462,15 @@ class PainelCliente(Card):
         self._layout.addLayout(topo)
 
         # ---- 3 quadros: deve / limite / paga em media
-        quadros = QHBoxLayout()
+        quadros = QGridLayout()
         quadros.setSpacing(8)
         limite = float(cliente.get("limite_credito") or 0)
         dias_pag = agr.get("dias_desde_ultimo_pagamento")
-        for rotulo, valor, cor in (
+        for posicao, (rotulo, valor, cor) in enumerate((
             ("Deve", formatar_moeda(saldo), tokens.ERRO if variante == "erro" else tokens.TEXTO),
             ("Limite", formatar_moeda(limite) if limite > 0 else "—", tokens.TEXTO),
             ("Último pagamento", ("Pagou hoje" if dias_pag == 0 else "Pagou há 1 dia" if dias_pag == 1 else f"Pagou há {dias_pag} dias") if dias_pag is not None else "Nunca pagou", tokens.TEXTO),
-        ):
+        )):
             q = QFrame()
             q.setSizePolicy(QSizePolicy.Ignored, QSizePolicy.Preferred)
             q.setStyleSheet(f"QFrame {{ background:{tokens.FUNDO}; border-radius:{tokens.RADIUS_MD}px; }}")
@@ -481,7 +481,12 @@ class PainelCliente(Card):
             lbl = _rotulo(valor, 17, cor, 700)
             lbl.setStyleSheet(lbl.styleSheet() + f" font-family:'{familia_titulo()}';")
             ql.addWidget(lbl)
-            quadros.addWidget(q, stretch=1)
+            # Deve e Limite lado a lado; Último pagamento embaixo, na largura toda
+            # (3 em fila cortavam "R$ 12.345,6" e "Pagou há 1")
+            if posicao < 2:
+                quadros.addWidget(q, 0, posicao)
+            else:
+                quadros.addWidget(q, 1, 0, 1, 2)
         self._layout.addLayout(quadros)
 
         # ---- acoes em grade 2x2
@@ -609,14 +614,6 @@ class Clientes(QWidget):
         """)
         self.bt_voltar.clicked.connect(self.voltar.emit)
 
-        icone_titulo = QLabel()
-        icone_titulo.setFixedSize(36, 36)
-        icone_titulo.setAlignment(Qt.AlignCenter)
-        icone_titulo.setStyleSheet(f"""
-            background:{tokens.PRIMARIA_CLARA}; border-radius:{tokens.RADIUS_SM}px;
-        """)
-        icone_titulo.setPixmap(icone_pixmap("users", cor=tokens.PRIMARIA, tamanho=18))
-
         col_titulo = QVBoxLayout()
         col_titulo.setSpacing(0)
 
@@ -631,8 +628,8 @@ class Clientes(QWidget):
             "bom relacionamento."
         )
         subtitulo.setStyleSheet(f"""
-            background:transparent; font-size:{tokens.TAMANHO_XS}px;
-            color:{tokens.TEXTO_TERCIARIO};
+            background:transparent; font-size:{tokens.TAMANHO_MD}px;
+            color:{tokens.TEXTO_SECUNDARIO};
         """)
 
         col_titulo.addWidget(titulo)
@@ -641,11 +638,10 @@ class Clientes(QWidget):
         self.bt_exportar = BotaoSecundario("Exportar CSV", icone_nome="download")
         self.bt_exportar.clicked.connect(self.exportar_csv)
 
-        self.bt_novo = BotaoPrimario("Novo Cliente", icone_nome="plus")
+        self.bt_novo = BotaoPrimario("Novo cliente", icone_nome="plus")
         self.bt_novo.clicked.connect(self.novo_cliente)
 
         cabecalho.addWidget(self.bt_voltar)
-        cabecalho.addWidget(icone_titulo)
         cabecalho.addLayout(col_titulo)
         cabecalho.addStretch()
         cabecalho.addWidget(self.bt_exportar)
@@ -1405,7 +1401,7 @@ class Clientes(QWidget):
 
         resposta = perguntar(
             self,
-            "Reativar Cliente",
+            "Reativar cliente",
             f"Reativar \"{cliente.get('nome')}\"?", sim="Reativar cliente", nao="Cancelar")
 
         if resposta != QMessageBox.Yes:
@@ -1454,7 +1450,7 @@ class Clientes(QWidget):
                 escritor = csv.writer(arquivo, delimiter=";")
                 escritor.writerow([
                     "Nome", "Telefone", "CPF/CNPJ", "E-mail",
-                    "Saldo Devedor", "Última Movimentação", "Status",
+                    "Saldo devedor", "Última movimentação", "Status",
                 ])
 
                 for cliente in self._clientes_filtrados:

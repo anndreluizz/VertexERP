@@ -43,12 +43,12 @@ class EstoqueScreen extends ConsumerWidget {
 
     return Scaffold(
       appBar: AppBar(title: const Text('Estoque')),
-      floatingActionButton: FloatingActionButton.extended(
+      floatingActionButton: FloatingActionButton(
+        tooltip: 'Novo produto',
         onPressed: () => Navigator.of(context).push(
           MaterialPageRoute(builder: (_) => const CadastroProdutoScreen()),
         ),
-        icon: const Icon(Icons.add_outlined),
-        label: const Text('Novo produto'),
+        child: const Icon(Icons.add_outlined),
       ),
       body: Column(
         children: [
@@ -241,13 +241,7 @@ class _LinhaProduto extends ConsumerWidget {
                         filterQuality: FilterQuality.high,
                         gaplessPlayback: true,
                       )
-                    : ColoredBox(
-                        color: VertexColors.fundo,
-                        child: Icon(
-                          Icons.inventory_2_outlined,
-                          color: VertexColors.textoSecundario,
-                        ),
-                      ),
+                    : ProdutoSemFoto(nome: produto.nome),
               ),
             ),
             const SizedBox(width: 16),
@@ -256,7 +250,7 @@ class _LinhaProduto extends ConsumerWidget {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Text(
-                    produto.nome,
+                    nomeProduto(produto.nome),
                     style: tema.titleSmall,
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
@@ -312,9 +306,8 @@ class _CartaoValorEstoque extends StatelessWidget {
       0,
       (s, p) => s + p.precoVenda * (p.estoque > 0 ? p.estoque : 0),
     );
-    final acabando = produtos
-        .where((p) => p.estoqueBaixo || p.semEstoque)
-        .length;
+    final baixo = produtos.where((p) => p.estoqueBaixo && !p.semEstoque).length;
+    final zerados = produtos.where((p) => p.semEstoque).length;
 
     return Container(
       width: double.infinity,
@@ -343,7 +336,7 @@ class _CartaoValorEstoque extends StatelessWidget {
             ),
           ),
           Text(
-            '${produtos.length} produtos · $acabando acabando',
+            '${produtos.length} produtos · $baixo acabando · $zerados sem estoque',
             style: const TextStyle(color: Colors.white70, fontSize: 13),
           ),
         ],

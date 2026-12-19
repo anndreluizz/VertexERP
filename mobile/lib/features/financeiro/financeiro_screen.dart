@@ -1,3 +1,4 @@
+import '../../core/texto.dart';
 import 'dart:async';
 
 import 'package:flutter/material.dart';
@@ -492,7 +493,7 @@ class _LinhaContaPagar extends StatelessWidget {
     return _LinhaConta(
       status: status,
       vencimento: conta.dataVencimento,
-      titulo: conta.descricao ?? 'Despesa',
+      titulo: nomePessoa(conta.descricao ?? 'Despesa'),
       detalhe: [
         _prazo(status, conta.dataVencimento, conta.dataPagamento),
         conta.categoria ?? '',

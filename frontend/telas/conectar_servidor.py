@@ -29,7 +29,7 @@ class ConectarServidorDialog(QDialog):
 
         self.confirmado = False
 
-        self.setWindowTitle("Conectar ao Servidor")
+        self.setWindowTitle("Conectar ao servidor")
         tamanho_fixo_seguro(self, 420, 430)
         self.setStyleSheet(f"background:{tokens.CARD};")
 
@@ -48,11 +48,11 @@ class ConectarServidorDialog(QDialog):
         layout.addWidget(icone, alignment=Qt.AlignHCenter)
         layout.addSpacing(6)
 
-        titulo = QLabel("Conectar ao Servidor")
+        titulo = QLabel("Conectar ao servidor")
         titulo.setAlignment(Qt.AlignCenter)
         titulo.setStyleSheet(f"""
             background:transparent; font-size:{tokens.TAMANHO_LG}px;
-            font-weight:700; color:{tokens.TEXTO};
+            font-weight:600; color:{tokens.TEXTO};
         """)
 
         subtitulo = QLabel(
@@ -73,7 +73,7 @@ class ConectarServidorDialog(QDialog):
         lbl_campo = QLabel("Endereço do servidor")
         lbl_campo.setStyleSheet(f"""
             background:transparent; font-size:{tokens.TAMANHO_XS}px;
-            font-weight:700; color:{tokens.TEXTO_TERCIARIO};
+            font-weight:600; color:{tokens.TEXTO_TERCIARIO};
         """)
 
         self.endereco = CampoTexto("Ex.: 192.168.0.10")
@@ -97,7 +97,7 @@ class ConectarServidorDialog(QDialog):
         linha_botoes = QHBoxLayout()
         linha_botoes.setSpacing(8)
 
-        self.bt_testar = BotaoSecundario("Testar Conexão")
+        self.bt_testar = BotaoSecundario("Testar conexão")
         self.bt_testar.setMinimumHeight(44)
         self.bt_testar.clicked.connect(self.testar)
 

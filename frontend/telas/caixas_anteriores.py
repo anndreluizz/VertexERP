@@ -56,7 +56,7 @@ def _titulo(texto):
     lbl = QLabel(texto)
     lbl.setStyleSheet(
         f"background:transparent; font-size:{tokens.TAMANHO_MD}px;"
-        f" font-weight:700; color:{tokens.TEXTO};"
+        f" font-weight:600; color:{tokens.TEXTO};"
     )
     return lbl
 
@@ -81,12 +81,12 @@ def _pintar_cartao(cartao, cor, fundo, borda):
         f" border-radius:{tokens.RADIUS_MD}px; }}")
     base = "background:transparent; border:none;"
     cartao.lbl_titulo.setStyleSheet(
-        f"{base} font-size:{tokens.TAMANHO_XS}px; font-weight:700;"
+        f"{base} font-size:{tokens.TAMANHO_XS}px; font-weight:600;"
         f" color:{tokens.TEXTO_SECUNDARIO};")
     cartao.lbl_valor.setStyleSheet(
-        f"{base} font-size:{tokens.TAMANHO_XL}px; font-weight:700; color:{cor};")
+        f"{base} font-size:{tokens.TAMANHO_XL}px; font-weight:600; color:{cor};")
     cartao.lbl_extra.setStyleSheet(
-        f"{base} font-size:{tokens.TAMANHO_SM}px; font-weight:700; color:{cor};")
+        f"{base} font-size:{tokens.TAMANHO_SM}px; font-weight:600; color:{cor};")
 
 
 def diferenca_do_caixa(previsto, contado):

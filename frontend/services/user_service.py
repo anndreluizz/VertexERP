@@ -1,4 +1,4 @@
-from services.api import get, post, put
+from services.api import delete, get, post, put
 
 
 def listar_usuarios():
@@ -26,6 +26,11 @@ def criar_usuario(nome, email, senha):
             "senha": senha,
         },
     )
+
+
+def excluir_usuario(user_id):
+
+    return delete(f"/users/{user_id}")
 
 
 def redefinir_senha(user_id, senha_nova):

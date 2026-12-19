@@ -1,3 +1,4 @@
+import '../../core/texto.dart';
 import 'package:flutter/material.dart';
 import '../../theme/skeleton.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -47,7 +48,7 @@ class CaixasScreen extends ConsumerWidget {
             ],
           ),
           data: (caixas) {
-            final operadores = operadoresAsync.value ?? const {};
+            final operadores = operadoresAsync.valueOrNull ?? const {};
 
             final abertos = caixas.where((c) => c.aberto).toList();
             final fechados = caixas.where((c) => !c.aberto).toList();
@@ -147,7 +148,7 @@ class _LinhaCaixa extends StatelessWidget {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(
-                  nomeOperador ?? 'Operador #${caixa.usuarioId ?? '-'}',
+                  nomePessoa(nomeOperador ?? 'Operador #${caixa.usuarioId ?? '-'}'),
                   style: tema.titleSmall,
                 ),
                 const SizedBox(height: 2),

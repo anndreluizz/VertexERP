@@ -133,7 +133,7 @@ class CadastroInicialWindow(QWidget):
         super().__init__()
         D.clear()
 
-        self.setWindowTitle("Vertex ERP - Primeiro Acesso")
+        self.setWindowTitle("Vertex ERP - primeiro acesso")
         self.resize(1180, 760)
         self.setMinimumSize(1000, 680)
         self.setWindowState(Qt.WindowMaximized)
@@ -510,7 +510,7 @@ class CadastroInicialWindow(QWidget):
         if isinstance(erro, ConnectionError):
             QMessageBox.critical(
                 self,
-                "Servidor Offline",
+                "Servidor offline",
                 "Não foi possível conectar ao Backend.\n\nVerifique se o FastAPI está executando.",
             )
             return

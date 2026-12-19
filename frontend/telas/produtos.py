@@ -46,6 +46,7 @@ from PySide6.QtWidgets import (
 
 from design.seletor import Seletor
 from design import tokens
+from design.fonts import familia_titulo
 from design.icons import icone, icone_pixmap
 from design.lista import BarraProgresso, FaixaAtencao, PainelDetalhe, PainelFixo, pagina_rolavel
 from design.teclado import tornar_acionavel
@@ -182,21 +183,13 @@ class Produtos(QWidget):
         """)
         self.bt_voltar.clicked.connect(self.voltar.emit)
 
-        icone_titulo = QLabel()
-        icone_titulo.setFixedSize(36, 36)
-        icone_titulo.setAlignment(Qt.AlignCenter)
-        icone_titulo.setStyleSheet(f"""
-            background:{tokens.PRIMARIA_CLARA}; border-radius:{tokens.RADIUS_SM}px;
-        """)
-        icone_titulo.setPixmap(icone_pixmap("package", cor=tokens.PRIMARIA, tamanho=18))
-
         col_titulo = QVBoxLayout()
         col_titulo.setSpacing(0)
 
         titulo = QLabel("Produtos")
         titulo.setStyleSheet(f"""
-            background:transparent; font-size:{tokens.TAMANHO_LG}px;
-            font-weight:700; color:{tokens.TEXTO};
+            background:transparent; font-size:{tokens.TAMANHO_XXL}px;
+            font-weight:700; color:{tokens.TEXTO}; font-family:'{familia_titulo()}';
         """)
 
         subtitulo = QLabel(
@@ -204,8 +197,8 @@ class Produtos(QWidget):
             "tudo organizado."
         )
         subtitulo.setStyleSheet(f"""
-            background:transparent; font-size:{tokens.TAMANHO_XS}px;
-            color:{tokens.TEXTO_TERCIARIO};
+            background:transparent; font-size:{tokens.TAMANHO_MD}px;
+            color:{tokens.TEXTO_SECUNDARIO};
         """)
 
         col_titulo.addWidget(titulo)
@@ -217,11 +210,10 @@ class Produtos(QWidget):
         self.bt_exportar = BotaoSecundario("Exportar", icone_nome="arrow-up")
         self.bt_exportar.clicked.connect(self.exportar_csv)
 
-        self.bt_novo = BotaoPrimario("Novo Produto", icone_nome="plus")
+        self.bt_novo = BotaoPrimario("Novo produto", icone_nome="plus")
         self.bt_novo.clicked.connect(self.novo_produto)
 
         cabecalho.addWidget(self.bt_voltar)
-        cabecalho.addWidget(icone_titulo)
         cabecalho.addLayout(col_titulo)
         cabecalho.addStretch()
         cabecalho.addWidget(self.bt_importar)
@@ -375,7 +367,7 @@ class Produtos(QWidget):
             "Produto",
             "Categoria",
             "Estoque",
-            "Preço de Venda",
+            "Preço de venda",
             "Status",
             "Ações",
         ])
@@ -411,7 +403,6 @@ class Produtos(QWidget):
             cab = self.tabela.horizontalHeaderItem(coluna)
             if cab is not None:
                 cab.setTextAlignment(alinh | Qt.AlignVCenter)
-        self.tabela.setAlternatingRowColors(True)
 
         # os widgets das celulas (foto, badges, acoes) so' sao criados nas
         # linhas que aparecem: rolar ou aumentar a janela monta as demais
@@ -442,12 +433,12 @@ class Produtos(QWidget):
         self.tabela.setStyleSheet(f"""
             QTableWidget {{
                 border: 1px solid {tokens.BORDA};
-                border-radius: {tokens.RADIUS_MD}px;
+                border-radius: {tokens.RADIUS_LG}px;
                 color: {tokens.TEXTO};
                 background: {tokens.CARD};
-                alternate-background-color: {tokens.FUNDO};
                 font-size: {tokens.TAMANHO_BASE}px;
             }}
+            QTableWidget::item {{ border-bottom: 1px solid {tokens.BORDA}; }}
             QTableWidget::item:selected {{
                 background: {tokens.PRIMARIA_CLARA};
                 color: {tokens.TEXTO};
@@ -455,9 +446,9 @@ class Produtos(QWidget):
             QHeaderView::section {{
                 background: {tokens.CARD};
                 color: {tokens.TEXTO_SECUNDARIO};
-                font-weight: 700;
-                font-size: {tokens.TAMANHO_XS}px;
-                padding: 10px 8px;
+                font-weight: 600;
+                font-size: {tokens.TAMANHO_SM}px;
+                padding: 14px 8px;
                 border: none;
                 border-bottom: 1px solid {tokens.BORDA};
             }}
@@ -489,7 +480,7 @@ class Produtos(QWidget):
         rodape = QHBoxLayout()
 
         self.bt_excluir_selecionados = BotaoSecundario(
-            "Excluir Selecionados", icone_nome="trash-2"
+            "Excluir selecionados", icone_nome="trash-2"
         )
         self.bt_excluir_selecionados.clicked.connect(self.excluir_selecionados)
         # hide() e nao setVisible(True): widget ainda sem pai que recebe
@@ -1234,7 +1225,7 @@ class Produtos(QWidget):
                 f"Excluir Selecionados ({quantidade})"
             )
         else:
-            self.bt_excluir_selecionados.setText("Excluir Selecionados")
+            self.bt_excluir_selecionados.setText("Excluir selecionados")
 
     def excluir_selecionados(self):
 
@@ -1252,7 +1243,7 @@ class Produtos(QWidget):
 
         resposta = perguntar(
             self,
-            "Excluir Produtos",
+            "Excluir produtos",
             f"Deseja excluir {len(selecionados)} produto(s)?\n\n{nomes}", sim="Excluir produtos", nao="Cancelar")
 
         if resposta != QMessageBox.Yes:
@@ -1568,7 +1559,7 @@ class Produtos(QWidget):
 
         resposta = perguntar(
             self,
-            "Excluir Produto",
+            "Excluir produto",
             f"Deseja excluir o produto\n\n{produto['nome']} ?", sim="Excluir produto", nao="Cancelar")
 
         if resposta != QMessageBox.Yes:
@@ -1639,8 +1630,8 @@ class Produtos(QWidget):
 
                 escritor = csv.writer(arquivo, delimiter=";")
                 escritor.writerow([
-                    "Código", "Código de Barras", "Produto", "Categoria",
-                    "Estoque", "Estoque Mínimo", "Preço de Venda", "Status",
+                    "Código", "Código de barras", "Produto", "Categoria",
+                    "Estoque", "Estoque mínimo", "Preço de venda", "Status",
                 ])
 
                 for produto in self.produtos_exibidos:

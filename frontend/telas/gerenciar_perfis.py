@@ -28,8 +28,7 @@ from services.worker import rodar_em_thread
 from design import tokens
 from utils.erros import mensagem_de_erro
 from design.widgets import (
-    BotaoPerigo, BotaoSecundario, BotaoSucesso, CampoTexto, DialogoPadrao,
-    campo_rotulado, tabela_lista, titulo_secao,
+    BotaoPerigo, BotaoSucesso, CampoTexto, campo_rotulado, tabela_lista,
 )
 
 
@@ -46,8 +45,8 @@ GRUPOS_PERMISSAO = {
         "contas_pagar.excluir", "categorias_despesa.excluir",
         "centros_custo.excluir", "plano_contas.excluir",
     ],
-    "Clientes e dados": ["clientes.dados_completos", "clientes.lgpd"],
-    "Gestão": ["aprovacoes.gerenciar"],
+    "Clientes e dados": ["clientes.dados_completos", "clientes.negativar", "clientes.lgpd"],
+    "Gestão": ["aprovacoes.gerenciar", "auditoria.ver"],
 }
 
 
@@ -147,18 +146,15 @@ def _estilo_link():
     """
 
 
-class GerenciarPerfisDialog(DialogoPadrao):
+class PaginaPerfis(QWidget):
     """Perfil = nome + subconjunto do catalogo fixo de permissoes (ver
     app/auth/permissoes.py no backend) -- usuario comum com um perfil
-    atribuido ganha so' essas acoes, sem virar admin de verdade (ver
-    GerenciarUsuariosDialog pra atribuir um perfil a um usuario)."""
+    atribuido ganha so' essas acoes, sem virar admin de verdade (o perfil
+    de cada pessoa se escolhe na pagina Usuarios). Fica dentro de
+    Configuracoes, sem abrir janela."""
 
     def __init__(self, parent=None):
-        super().__init__(
-            "Perfis de Acesso", "Escolha o que cada tipo de funcionário pode fazer",
-            "lock", largura=DialogoPadrao.GRANDE, parent=parent,
-        )
-        self.resize(DialogoPadrao.GRANDE, 700)
+        super().__init__(parent)
 
         self.perfis = []
         self.permissoes_disponiveis = {}
@@ -166,28 +162,60 @@ class GerenciarPerfisDialog(DialogoPadrao):
         self.perfil_selecionado_id = None
         self._carregando = False
 
-        # ---- coluna da esquerda: perfis ----
-        col_lista = QVBoxLayout()
-        col_lista.setSpacing(8)
+        raiz = QVBoxLayout(self)
+        raiz.setContentsMargins(0, 0, 0, 0)
+        raiz.setSpacing(16)
 
-        self.bt_novo = BotaoSecundario("Novo perfil", icone_nome="plus")
-        self.bt_novo.setAutoDefault(False)
+        # ---- topo ----
+        topo = QHBoxLayout()
+        col_titulo = QVBoxLayout()
+        col_titulo.setSpacing(2)
+        titulo = QLabel("Perfis de acesso")
+        titulo.setStyleSheet(f"""
+            background:transparent; font-size:{tokens.TAMANHO_XL}px; font-weight:600;
+            color:{tokens.TEXTO};
+        """)
+        subtitulo = QLabel("Escolha o que cada tipo de funcionário pode fazer")
+        subtitulo.setStyleSheet(f"""
+            background:transparent; font-size:{tokens.TAMANHO_BASE}px;
+            color:{tokens.TEXTO_SECUNDARIO};
+        """)
+        col_titulo.addWidget(titulo)
+        col_titulo.addWidget(subtitulo)
+        topo.addLayout(col_titulo, 1)
+
+        self.bt_novo = BotaoSucesso("Novo perfil", icone_nome="plus")
+        self.bt_novo.setMinimumHeight(44)
         self.bt_novo.clicked.connect(self.novo)
+        topo.addWidget(self.bt_novo)
+        raiz.addLayout(topo)
 
-        col_lista.addWidget(titulo_secao("Perfis"))
-        col_lista.addWidget(self.bt_novo)
-
-        self.tabela = tabela_lista(["Nome", "Permissões"])
+        # ---- lista de perfis ----
+        self.tabela = tabela_lista(["Perfil", "Permissões"])
         self.tabela.horizontalHeader().setSectionResizeMode(0, QHeaderView.Stretch)
         self.tabela.horizontalHeader().setSectionResizeMode(1, QHeaderView.ResizeToContents)
+        self.tabela.verticalHeader().setDefaultSectionSize(52)
         self.tabela.itemSelectionChanged.connect(self._ao_selecionar_linha)
-        col_lista.addWidget(self.tabela, 1)
+        self.tabela.setMinimumWidth(260)
 
-        # ---- coluna da direita: perfil em edição ----
-        col_form = QVBoxLayout()
+        # ---- ficha do perfil (cartão) ----
+        ficha = QFrame()
+        ficha.setObjectName("fichaPerfil")
+        ficha.setStyleSheet(f"""
+            QFrame#fichaPerfil {{
+                background:{tokens.CARD}; border:1px solid {tokens.BORDA};
+                border-radius:{tokens.RADIUS_LG}px;
+            }}
+        """)
+        col_form = QVBoxLayout(ficha)
+        col_form.setContentsMargins(24, 24, 24, 24)
         col_form.setSpacing(16)
 
-        self.lbl_modo = titulo_secao("Novo perfil")
+        self.lbl_modo = QLabel("Novo perfil")
+        self.lbl_modo.setStyleSheet(f"""
+            background:transparent; font-size:{tokens.TAMANHO_LG}px; font-weight:600;
+            color:{tokens.TEXTO};
+        """)
         col_form.addWidget(self.lbl_modo)
 
         self.nome = CampoTexto("Ex.: Gerente, Caixa, Estoquista...", cor_foco=tokens.PRIMARIA)
@@ -205,7 +233,6 @@ class GerenciarPerfisDialog(DialogoPadrao):
         bt_nenhuma = QPushButton("Limpar")
         for bt, marcar in ((bt_todas, True), (bt_nenhuma, False)):
             bt.setCursor(Qt.PointingHandCursor)
-            bt.setAutoDefault(False)
             bt.setStyleSheet(_estilo_link())
             bt.clicked.connect(lambda _c=False, m=marcar: self._marcar_todas(m))
         linha_perm.addWidget(self.lbl_contador)
@@ -225,35 +252,41 @@ class GerenciarPerfisDialog(DialogoPadrao):
         self.layout_permissoes.setContentsMargins(0, 0, 4, 0)
         self.layout_permissoes.setHorizontalSpacing(8)
         self.layout_permissoes.setVerticalSpacing(8)
+        self.layout_permissoes.setColumnStretch(0, 1)
+        self.layout_permissoes.setColumnStretch(1, 1)
         self.layout_permissoes.setAlignment(Qt.AlignTop)
         scroll.setWidget(self.painel_permissoes)
         col_form.addWidget(scroll, 1)
 
-        colunas = QHBoxLayout()
-        colunas.setSpacing(24)
-        colunas.addLayout(col_lista, 2)
-        colunas.addLayout(col_form, 3)
-        self.corpo.addLayout(colunas, 1)
-
-        # ---- rodapé: excluir à esquerda; fechar + salvar à direita ----
+        # rodapé da ficha: excluir à esquerda, salvar à direita
+        rodape = QHBoxLayout()
         self.bt_excluir = BotaoPerigo("Excluir perfil", icone_nome="trash-2")
-        self.bt_excluir.setAutoDefault(False)
         self.bt_excluir.clicked.connect(self.excluir)
-        self.rodape.addWidget(self.bt_excluir)
-
         self.bt_salvar = BotaoSucesso("Salvar perfil", icone_nome="check")
-        self.bt_salvar.setAutoDefault(False)
+        self.bt_salvar.setMinimumWidth(160)
         self.bt_salvar.clicked.connect(self.salvar)
-        self.definir_botoes(self.bt_salvar, texto_cancelar="Fechar")
-        self.bt_cancelar.clicked.disconnect()
-        self.bt_cancelar.clicked.connect(self.accept)
+        rodape.addWidget(self.bt_excluir)
+        rodape.addStretch()
+        rodape.addWidget(self.bt_salvar)
+        col_form.addLayout(rodape)
 
-        # atalhos: Ctrl+S salva, Ctrl+N novo perfil
+        colunas = QHBoxLayout()
+        colunas.setSpacing(16)
+        colunas.addWidget(self.tabela, 2)
+        colunas.addWidget(ficha, 5)
+        raiz.addLayout(colunas, 1)
+
+        # atalhos: Ctrl+S salva, Ctrl+N novo perfil (só com esta página em foco)
         for tecla, acao in (("Ctrl+S", self.salvar), ("Ctrl+N", self.novo)):
             atalho = QShortcut(QKeySequence(tecla), self)
+            atalho.setContext(Qt.WidgetWithChildrenShortcut)
             atalho.activated.connect(acao)
 
         self._atualizar_modo()
+
+    def showEvent(self, evento):
+        super().showEvent(evento)
+        # a cada vez que a página aparece: pega a lista atual
         self.carregar()
 
     def _marcar_todas(self, marcar):
@@ -269,9 +302,7 @@ class GerenciarPerfisDialog(DialogoPadrao):
         """Título da coluna da direita e botão Excluir conforme está
         criando um perfil novo ou editando um existente."""
         editando = self.perfil_selecionado_id is not None
-        lbl = self.lbl_modo.findChild(QLabel)
-        if lbl is not None:
-            lbl.setText("Editando perfil" if editando else "Novo perfil")
+        self.lbl_modo.setText("Editando perfil" if editando else "Novo perfil")
         self.bt_excluir.setVisible(editando)
 
     # ======================================
@@ -310,13 +341,16 @@ class GerenciarPerfisDialog(DialogoPadrao):
                 color:{tokens.TEXTO_SECUNDARIO};
                 padding-top:{0 if linha == 0 else 8}px;
             """)
-            self.layout_permissoes.addWidget(cab, linha, 0)
+            self.layout_permissoes.addWidget(cab, linha, 0, 1, 2)
             linha += 1
-            for chave in chaves:
+            for posicao, chave in enumerate(chaves):
                 item = LinhaPermissao(permissoes[chave])
                 item.toggled.connect(self._atualizar_contador)
-                self.layout_permissoes.addWidget(item, linha, 0)
+                self.layout_permissoes.addWidget(item, linha, posicao % 2)
                 self.checkboxes[chave] = item
+                if posicao % 2 == 1:
+                    linha += 1
+            if len(chaves) % 2 == 1:
                 linha += 1
         self._atualizar_contador()
 
@@ -461,3 +495,7 @@ class GerenciarPerfisDialog(DialogoPadrao):
         except Exception:
             erro = response.text
         QMessageBox.critical(self, "Erro", mensagem_de_erro(erro))
+
+
+# nome antigo (era uma janela)
+GerenciarPerfisDialog = PaginaPerfis

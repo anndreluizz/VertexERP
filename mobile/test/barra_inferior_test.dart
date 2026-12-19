@@ -15,6 +15,7 @@ Widget _app({
       bottomNavigationBar: BarraInferior(
         selecionada: selecionada,
         aoSelecionar: aoSelecionar,
+        aoMenu: () {},
         naoLidas: naoLidas,
       ),
     ),
@@ -24,7 +25,7 @@ Widget _app({
 void main() {
   testWidgets('mostra os cinco rótulos', (tester) async {
     await tester.pumpWidget(_app(aoSelecionar: (_) {}));
-    for (final r in ['Início', 'Clientes', 'Vender', 'Estoque', 'Mais']) {
+    for (final r in ['Início', 'Clientes', 'Vender', 'Estoque', 'Menu']) {
       expect(find.text(r), findsOneWidget, reason: r);
     }
   });
@@ -47,7 +48,7 @@ void main() {
     expect(abaEstoque, 3);
   });
 
-  testWidgets('selo do Mais: 3, 99+ e escondido em zero', (tester) async {
+  testWidgets('selo do Menu: 3, 99+ e escondido em zero', (tester) async {
     await tester.pumpWidget(_app(aoSelecionar: (_) {}, naoLidas: 3));
     expect(find.text('3'), findsOneWidget);
 

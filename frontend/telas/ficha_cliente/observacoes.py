@@ -205,7 +205,7 @@ class ObservacoesMixin:
     def excluir_observacao(self, observacao_id):
 
         resposta = perguntar(
-            self, "Excluir Observação", "Deseja excluir esta observação?", sim="Excluir observação", nao="Cancelar")
+            self, "Excluir observação", "Deseja excluir esta observação?", sim="Excluir observação", nao="Cancelar")
 
         if resposta != QMessageBox.Yes:
             return

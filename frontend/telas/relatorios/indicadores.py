@@ -177,7 +177,7 @@ class IndicadoresMixin:
         layout.addLayout(filtro_layout)
 
         # margem por categoria
-        painel_margem = PainelSecao("💰", "Margem por Categoria")
+        painel_margem = PainelSecao("💰", "Margem por categoria")
         self.tabela_margem_categoria = QTableWidget()
         self.tabela_margem_categoria.setColumnCount(4)
         self.tabela_margem_categoria.setHorizontalHeaderLabels(
@@ -189,11 +189,11 @@ class IndicadoresMixin:
         layout.addWidget(painel_margem)
 
         # estoque por categoria (nao depende de periodo, so' de loja)
-        painel_estoque_cat = PainelSecao("📦", "Estoque por Categoria")
+        painel_estoque_cat = PainelSecao("📦", "Estoque por categoria")
         self.tabela_estoque_categoria = QTableWidget()
         self.tabela_estoque_categoria.setColumnCount(3)
         self.tabela_estoque_categoria.setHorizontalHeaderLabels(
-            ["Categoria", "Quantidade", "Valor em Estoque"]
+            ["Categoria", "Quantidade", "Valor em estoque"]
         )
         self._estilizar_tabela(self.tabela_estoque_categoria)
         self.tabela_estoque_categoria.setMinimumHeight(150)
@@ -201,24 +201,24 @@ class IndicadoresMixin:
         layout.addWidget(painel_estoque_cat)
 
         # vendas por dia da semana
-        self.painel_dia_semana = PainelSecao("📅", "Vendas por Dia da Semana")
+        self.painel_dia_semana = PainelSecao("📅", "Vendas por dia da semana")
         layout.addWidget(self.painel_dia_semana)
 
-        self.painel_melhores_dias = PainelSecao("🏆", "Melhores Dias de Venda")
+        self.painel_melhores_dias = PainelSecao("🏆", "Melhores dias de venda")
         layout.addWidget(self.painel_melhores_dias)
 
         # mapa de calor dia da semana x hora
-        painel_heatmap = PainelSecao("🔥", "Quando a Loja Mais Vende")
+        painel_heatmap = PainelSecao("🔥", "Quando a loja mais vende")
         self.grafico_heatmap = GraficoHeatmap()
         painel_heatmap.corpo.addWidget(self.grafico_heatmap)
         layout.addWidget(painel_heatmap)
 
         # gasto mensal com compras
-        self.painel_gasto_compras = PainelSecao("🛒", "Gasto Mensal com Compras")
+        self.painel_gasto_compras = PainelSecao("🛒", "Gasto mensal com compras")
         layout.addWidget(self.painel_gasto_compras)
 
         # ranking de fornecedores
-        painel_fornecedores = PainelSecao("🏭", "Ranking de Fornecedores")
+        painel_fornecedores = PainelSecao("🏭", "Ranking de fornecedores")
         self.tabela_fornecedores = QTableWidget()
         self.tabela_fornecedores.setColumnCount(3)
         self.tabela_fornecedores.setHorizontalHeaderLabels(
@@ -230,7 +230,7 @@ class IndicadoresMixin:
         layout.addWidget(painel_fornecedores)
 
         # prazo medio de pagamento por fornecedor
-        painel_prazo = PainelSecao("⏱️", "Prazo Médio de Pagamento por Fornecedor")
+        painel_prazo = PainelSecao("⏱️", "Prazo médio de pagamento por fornecedor")
         subtitulo_prazo = QLabel(
             "Só considera compras a prazo (com parcelas geradas em "
             "Boletos)."
@@ -244,7 +244,7 @@ class IndicadoresMixin:
         self.tabela_prazo_fornecedores = QTableWidget()
         self.tabela_prazo_fornecedores.setColumnCount(3)
         self.tabela_prazo_fornecedores.setHorizontalHeaderLabels(
-            ["Fornecedor", "Prazo Médio", "Qtd. Parcelas"]
+            ["Fornecedor", "Prazo médio", "Qtd. Parcelas"]
         )
         self._estilizar_tabela(self.tabela_prazo_fornecedores)
         self.tabela_prazo_fornecedores.setMinimumHeight(150)
@@ -256,7 +256,7 @@ class IndicadoresMixin:
         self.tabela_categorias_paradas = QTableWidget()
         self.tabela_categorias_paradas.setColumnCount(2)
         self.tabela_categorias_paradas.setHorizontalHeaderLabels(
-            ["Categoria", "Última Venda"]
+            ["Categoria", "Última venda"]
         )
         self._estilizar_tabela(self.tabela_categorias_paradas)
         self.tabela_categorias_paradas.setMinimumHeight(120)
@@ -265,7 +265,7 @@ class IndicadoresMixin:
 
         # aging de inadimplencia
         self.painel_aging = PainelSecao(
-            "🔴", "Inadimplência por Tempo de Atraso e Valor"
+            "🔴", "Inadimplência por tempo de atraso e valor"
         )
         subtitulo_aging = QLabel(
             "Mesmo critério da tela de Clientes: saldo devedor e mais "
@@ -281,13 +281,13 @@ class IndicadoresMixin:
 
         # limite de credito definido
         self.painel_limite_credito = PainelSecao(
-            "🎯", "Limite de Crédito Definido"
+            "🎯", "Limite de crédito definido"
         )
         layout.addWidget(self.painel_limite_credito)
 
         # funcionarios (usuarios do sistema) por loja
         self.painel_usuarios_loja = PainelSecao(
-            "👥", "Usuários do Sistema por Loja"
+            "👥", "Usuários do sistema por loja"
         )
         subtitulo_usuarios = QLabel(
             "Contagem de logins, não necessariamente igual ao número "

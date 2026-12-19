@@ -299,13 +299,13 @@ def status_financeiro(agr, prazo_dias=PRAZO_INADIMPLENCIA_PADRAO):
         return "Bom Pagador"
     if paga_com_atraso(agr, prazo_dias):
         return "Paga com Atraso"
-    return "Em Dia"
+    return "Em dia"
 
 
 def status_relacionamento(agr):
     if eh_novo(agr):
         return "Novo"
-    return "Ativo" if eh_ativo(agr) else "Sem Movimento"
+    return "Ativo" if eh_ativo(agr) else "Sem movimento"
 
 
 def calcular_aviso(agr, prazo_dias=PRAZO_INADIMPLENCIA_PADRAO):

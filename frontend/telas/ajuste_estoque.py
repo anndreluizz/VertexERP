@@ -50,7 +50,7 @@ class AjusteEstoque(QWidget):
         self.bt_registrar = montar_pagina_movimento(
             self,
             icone_nome="refresh-cw",
-            titulo="Ajuste de Estoque",
+            titulo="Ajuste de estoque",
             subtitulo="Entradas e saídas manuais com motivo, registradas no histórico.",
             titulo_formulario="Novo ajuste",
             rotulo_extra="Tipo",
@@ -94,7 +94,7 @@ class AjusteEstoque(QWidget):
     def _ao_pesquisar_produto_sucesso(self, produtos):
 
         tela = PesquisaWindow(
-            titulo="Pesquisar Produto",
+            titulo="Pesquisar produto",
             colunas=["Código", "Nome", "Categoria", "Estoque"],
             campos=["codigo", "nome", "categoria", "estoque"],
             dados=produtos,

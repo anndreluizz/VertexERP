@@ -6,6 +6,7 @@ from PySide6.QtCore import Qt
 from PySide6.QtWidgets import QHBoxLayout, QLabel, QPushButton, QVBoxLayout, QWidget
 
 from design import tokens
+from design.fonts import familia_titulo
 from design.icons import icone, icone_pixmap
 from design.widgets import BotaoSecundario, BotaoSucesso, CampoTexto, Card, campo_rotulado
 from widgets.tables.standard_table import StandardTable
@@ -80,28 +81,21 @@ def montar_pagina_movimento(
     """)
     bt_voltar.clicked.connect(pagina.voltar.emit)
 
-    chip = QLabel()
-    chip.setFixedSize(36, 36)
-    chip.setAlignment(Qt.AlignCenter)
-    chip.setStyleSheet(f"background:{tokens.PRIMARIA_CLARA}; border-radius:{tokens.RADIUS_SM}px;")
-    chip.setPixmap(icone_pixmap(icone_nome, cor=tokens.PRIMARIA, tamanho=18))
-
     col = QVBoxLayout()
     col.setSpacing(0)
     lbl_titulo = QLabel(titulo)
     lbl_titulo.setStyleSheet(f"""
-        background:transparent; font-size:{tokens.TAMANHO_LG}px;
+        background:transparent; font-size:{tokens.TAMANHO_XXL}px; font-family:'{familia_titulo()}';
         font-weight:700; color:{tokens.TEXTO};
     """)
     lbl_sub = QLabel(subtitulo)
     lbl_sub.setStyleSheet(f"""
-        background:transparent; font-size:{tokens.TAMANHO_XS}px; color:{tokens.TEXTO_TERCIARIO};
+        background:transparent; font-size:{tokens.TAMANHO_MD}px; color:{tokens.TEXTO_SECUNDARIO};
     """)
     col.addWidget(lbl_titulo)
     col.addWidget(lbl_sub)
 
     cabecalho.addWidget(bt_voltar)
-    cabecalho.addWidget(chip)
     cabecalho.addLayout(col)
     cabecalho.addStretch()
     layout.addLayout(cabecalho)

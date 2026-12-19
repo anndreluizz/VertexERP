@@ -27,14 +27,18 @@ def _limpa_janelas():
     _janela = original
     from PySide6.QtCore import QCoreApplication, QEvent
 
+    import shiboken6
+
+    # destroi so' as janelas deste teste, na hora. Esvaziar a fila global
+    # (sendPostedEvents/processEvents) destruia junto o que outros testes
+    # deixaram pendente e o Qt abortava no meio disso.
+    modulo._ativo.clear()
     for w in criadas:
         for t in w.findChildren(QWidget):
             t.hide()
         w.close()
-        w.deleteLater()
-    modulo._ativo.clear()
-    QCoreApplication.sendPostedEvents(None, QEvent.DeferredDelete)
-    QCoreApplication.processEvents()
+        if shiboken6.isValid(w):
+            shiboken6.delete(w)
 
 
 def _janela():

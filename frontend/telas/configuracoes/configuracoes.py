@@ -200,24 +200,24 @@ class Configuracoes(PaginasMixin, ImpressoraMixin, LojasMixin, BackupMixin, QWid
             lbl = QLabel(texto)
             lbl.setStyleSheet(f"""
                 background:transparent; border:none; font-size:{tokens.TAMANHO_XS}px;
-                font-weight:700; color:{tokens.TEXTO_SECUNDARIO}; letter-spacing:0.8px;
+                font-weight:700; color:{tokens.TEXTO_SECUNDARIO};
                 padding:12px 10px 4px 10px;
             """)
             return lbl
 
         submenu_layout.addWidget(self.busca_config)
-        submenu_layout.addWidget(grupo("LOJA"))
+        submenu_layout.addWidget(grupo("Loja"))
         submenu_layout.addWidget(self.bt_gerais)
         submenu_layout.addWidget(self.bt_lojas)
-        submenu_layout.addWidget(grupo("VENDAS"))
+        submenu_layout.addWidget(grupo("Vendas"))
         submenu_layout.addWidget(self.bt_pix)
         submenu_layout.addWidget(self.bt_atalhos)
         submenu_layout.addWidget(self.bt_impressora)
         submenu_layout.addWidget(self.bt_hardware)
-        submenu_layout.addWidget(grupo("COMUNICAÇÃO"))
+        submenu_layout.addWidget(grupo("Comunicação"))
         submenu_layout.addWidget(self.bt_whatsapp)
         submenu_layout.addWidget(self.bt_email_config)
-        self.lbl_grupo_sistema = grupo("PESSOAS E SISTEMA")
+        self.lbl_grupo_sistema = grupo("Pessoas e sistema")
         self.lbl_grupo_sistema.setVisible(usuario_e_admin())
         submenu_layout.addWidget(self.lbl_grupo_sistema)
         submenu_layout.addWidget(self.bt_usuarios_menu)

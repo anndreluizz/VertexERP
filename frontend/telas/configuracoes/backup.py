@@ -49,7 +49,7 @@ class BackupMixin:
         layout.setContentsMargins(0, 0, 0, 0)
         layout.setSpacing(16)
 
-        lbl_secao = self._titulo_bloco("BACKUP DO BANCO DE DADOS")
+        lbl_secao = self._titulo_bloco("Backup do banco de dados")
         layout.addWidget(lbl_secao)
 
         dica = QLabel(

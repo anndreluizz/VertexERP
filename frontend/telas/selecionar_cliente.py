@@ -236,10 +236,10 @@ class SelecionarClienteDialog(DialogoPadrao):
         linha.addWidget(bt_novo)
         self.corpo.addLayout(linha)
 
-        self.lbl_contador = QLabel("CARREGANDO CLIENTES...")
+        self.lbl_contador = QLabel("Carregando clientes...")
         self.lbl_contador.setStyleSheet(f"""
             background:transparent; font-size:{tokens.TAMANHO_XS}px; font-weight:700;
-            color:{tokens.TEXTO_SECUNDARIO}; letter-spacing:0.5px;
+            color:{tokens.TEXTO_SECUNDARIO};
         """)
         self.corpo.addWidget(self.lbl_contador)
 
@@ -352,9 +352,9 @@ class SelecionarClienteDialog(DialogoPadrao):
 
         total = len(self._clientes_ativos)
         if termo:
-            self.lbl_contador.setText(f"{len(clientes)} DE {total} CLIENTES")
+            self.lbl_contador.setText(f"{len(clientes)} de {total} clientes")
         else:
-            self.lbl_contador.setText(f"{total} CLIENTES  ·  QUEM MOVIMENTOU POR ÚLTIMO PRIMEIRO")
+            self.lbl_contador.setText(f"{total} clientes  ·  quem movimentou por último primeiro")
         if len(clientes) > MAX_RESULTADOS:
             self.lbl_contador.setText(
                 self.lbl_contador.text() + f"  ·  MOSTRANDO {MAX_RESULTADOS}, DIGITE MAIS PRA ACHAR"

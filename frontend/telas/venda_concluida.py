@@ -61,7 +61,7 @@ class VendaConcluidaDialog(QDialog):
             border-radius:40px;
         """)
 
-        titulo = QLabel("Pago!")
+        titulo = QLabel("Pago")
         titulo.setAlignment(Qt.AlignCenter)
         titulo.setStyleSheet(
             "background:transparent; font-size:24px; font-weight:bold; "

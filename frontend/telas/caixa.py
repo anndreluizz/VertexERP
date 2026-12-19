@@ -427,8 +427,7 @@ class Caixa(QWidget):
         hero.setMinimumHeight(280)
         hero.setStyleSheet(f"""
             QFrame#heroCaixa {{
-                background: qlineargradient(x1:0, y1:0, x2:1, y2:1,
-                    stop:0 {tokens.SIDEBAR}, stop:1 {tokens.PRIMARIA});
+                background: {tokens.SIDEBAR};
                 border:none; border-radius:{tokens.RADIUS_LG + 6}px;
             }}
         """)
@@ -1111,7 +1110,7 @@ class Caixa(QWidget):
         informar(
             self,
             "Sucesso",
-            "Caixa fechado com sucesso!",
+            "Caixa fechado",
         )
 
         self.carregar()

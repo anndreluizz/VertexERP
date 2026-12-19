@@ -68,7 +68,7 @@ def _cartao_numero(titulo):
     lay = QVBoxLayout(cartao)
     lay.setContentsMargins(16, 8, 16, 8)
     lay.setSpacing(2)
-    cartao.lbl_titulo, cartao.lbl_valor, cartao.lbl_extra = QLabel(titulo.upper()), QLabel("—"), QLabel("")
+    cartao.lbl_titulo, cartao.lbl_valor, cartao.lbl_extra = QLabel(titulo), QLabel("—"), QLabel("")
     for lbl in (cartao.lbl_titulo, cartao.lbl_valor, cartao.lbl_extra):
         lay.addWidget(lbl)
     _pintar_cartao(cartao, tokens.TEXTO, tokens.CARD, tokens.BORDA)
@@ -82,7 +82,7 @@ def _pintar_cartao(cartao, cor, fundo, borda):
     base = "background:transparent; border:none;"
     cartao.lbl_titulo.setStyleSheet(
         f"{base} font-size:{tokens.TAMANHO_XS}px; font-weight:700;"
-        f" color:{tokens.TEXTO_SECUNDARIO}; letter-spacing:0.5px;")
+        f" color:{tokens.TEXTO_SECUNDARIO};")
     cartao.lbl_valor.setStyleSheet(
         f"{base} font-size:{tokens.TAMANHO_XL}px; font-weight:700; color:{cor};")
     cartao.lbl_extra.setStyleSheet(

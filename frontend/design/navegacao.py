@@ -327,10 +327,10 @@ class TelaModulos(QScrollArea):
             visiveis = [c for c in chaves if c in info and pode_abrir(c)]
             if not visiveis:
                 continue
-            titulo = QLabel(rotulo.upper())
+            titulo = QLabel(rotulo)
             titulo.setStyleSheet(
                 f"background: transparent; color: {tokens.TEXTO_TERCIARIO}; "
-                f"font-size: {tokens.TAMANHO_XS}px; font-weight: 700; letter-spacing: 1px;"
+                f"font-size: {tokens.TAMANHO_XS}px; font-weight: 700;"
             )
             titulo.setContentsMargins(2, 16, 0, 4)
             v.addWidget(titulo)

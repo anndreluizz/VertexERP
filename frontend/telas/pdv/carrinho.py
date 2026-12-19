@@ -170,7 +170,7 @@ class CarrinhoMixin:
             self._exibir_monograma_ultimo(None)
             return
 
-        self.lbl_ultimo_rotulo.setText("ÚLTIMO ITEM")
+        self.lbl_ultimo_rotulo.setText("Último item")
         self.lbl_ultimo_nome.setText(item["nome"])
         self.lbl_ultimo_nome.setStyleSheet(f"""
             background:transparent; color:{tokens.TEXTO};

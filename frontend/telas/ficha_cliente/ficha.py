@@ -376,7 +376,7 @@ class FichaClienteDialog(WhatsAppMixin, ObservacoesMixin, HistoricoMixin, Extrat
         self.painel_lateral.corpo.addSpacing(4)
         self.painel_lateral.corpo.addWidget(separador)
 
-        lbl_obs_titulo = QLabel("OBSERVAÇÕES")
+        lbl_obs_titulo = QLabel("Observações")
         lbl_obs_titulo.setStyleSheet(f"""
             background:transparent; color:{tokens.TEXTO_SECUNDARIO};
             font-size:{tokens.TAMANHO_XS}px; font-weight:700;

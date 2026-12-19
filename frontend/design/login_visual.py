@@ -348,7 +348,7 @@ class BotaoEntrar(QPushButton):
         self.setFixedHeight(52)
         self.setCursor(Qt.PointingHandCursor)
         self.estado = "idle"   # idle | carregando | ok
-        self.texto_ok = "Bem-vindo!"
+        self.texto_ok = "Bem-vindo"
         self.fase = 0.0
         self.sobre = False
         self.timer = QTimer(self); self.timer.setInterval(16); self.timer.timeout.connect(self._gira)
@@ -456,8 +456,8 @@ class CardPassos(QWidget):
         vidro(p, r, 20)
         pronto = self.atual >= len(PASSOS_NOMES)
         p.setPen(QColor(255, 255, 255, 210)); p.setFont(fonte(13, 600))
-        p.drawText(QRectF(22, 16, 230, 22), Qt.AlignLeft | Qt.AlignVCenter, "Tudo pronto!" if pronto else "Primeiros passos")
-        nomes = PASSOS_NOMES + ["Pronto!"]
+        p.drawText(QRectF(22, 16, 230, 22), Qt.AlignLeft | Qt.AlignVCenter, "Tudo pronto" if pronto else "Primeiros passos")
+        nomes = PASSOS_NOMES + ["Pronto"]
         for i, nome in enumerate(nomes):
             cy = 66 + i * 46
             cx = 36

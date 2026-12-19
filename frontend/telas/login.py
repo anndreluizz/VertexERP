@@ -164,10 +164,10 @@ class LoginWindow(QWidget):
         lay.addLayout(topo)
         lay.addStretch(3)
 
-        saudacao = QLabel(_saudacao().upper())
+        saudacao = QLabel(_saudacao())
         saudacao.setStyleSheet(
             f"background:transparent;color:{tokens.PRIMARIA};font-size:{tokens.TAMANHO_XS}px;"
-            f"font-weight:700;letter-spacing:1.5px;"
+            f"font-weight:700;"
         )
         lay.addWidget(saudacao)
         lay.addSpacing(8)
@@ -425,7 +425,7 @@ class LoginWindow(QWidget):
         )
 
     def _ao_login_finalizado(self):
-        # depois de um login ok o botao fica no "Bem-vindo!" ate a tela abrir
+        # depois de um login ok o botao fica no "Bem-vindo" ate a tela abrir
         if getattr(self.botao, "estado", "idle") != "ok":
             self._definir_entrando(False)
 
@@ -470,7 +470,7 @@ class LoginWindow(QWidget):
         QApplication.setOverrideCursor(QCursor(Qt.WaitCursor))
 
         if hasattr(self.botao, "definir"):
-            self.botao.texto_ok = "Bem-vindo!"
+            self.botao.texto_ok = "Bem-vindo"
             self.botao.definir("ok")
 
         rodar_em_thread(

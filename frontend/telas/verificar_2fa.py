@@ -58,7 +58,7 @@ class Verificar2FADialog(QDialog):
         layout.addWidget(subtitulo)
         layout.addSpacing(16)
 
-        lbl_codigo = QLabel("CÓDIGO")
+        lbl_codigo = QLabel("Código")
         lbl_codigo.setStyleSheet(f"""
             background:transparent; font-size:{tokens.TAMANHO_XS}px;
             font-weight:700; color:{tokens.TEXTO_TERCIARIO};

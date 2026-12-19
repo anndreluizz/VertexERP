@@ -138,7 +138,7 @@ class ItemResultado(QWidget):
         sem_estoque = produto["estoque"] <= 0
 
         if sem_estoque:
-            linha_sub.addWidget(Badge("SEM ESTOQUE", "erro"))
+            linha_sub.addWidget(Badge("Sem estoque", "erro"))
         else:
             lbl_estoque = QLabel(f"Estoque: {produto['estoque']}")
             lbl_estoque.setStyleSheet(self._estilo_texto_secundario())

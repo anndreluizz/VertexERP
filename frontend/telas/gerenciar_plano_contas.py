@@ -234,7 +234,7 @@ class GerenciarPlanoContasDialog(DialogoPadrao):
 
         cabecalhos = {}
         for tipo, rotulo in _ROTULO_TIPO.items():
-            item = QTreeWidgetItem([rotulo.upper()])
+            item = QTreeWidgetItem([rotulo])
             item.setData(0, Qt.UserRole, None)
             item.setData(0, Qt.UserRole + 1, tipo)
             fonte = item.font(0)

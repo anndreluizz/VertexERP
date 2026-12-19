@@ -17,7 +17,7 @@ def test_sangria_mostra_a_gaveta_depois_e_quanto_fica():
     assert j.lbl_depois.text() == "R$ 750,00"
     assert j.lbl_acao_valor.text() == "− R$ 250,00"
     assert j.lbl_legenda.text() == "75% do esperado fica na gaveta"
-    assert j.lbl_depois_rotulo.text() == "DEPOIS DA SANGRIA"
+    assert j.lbl_depois_rotulo.text() == "Depois da sangria"
 
 
 def test_suprimento_soma_na_gaveta():
@@ -26,7 +26,7 @@ def test_suprimento_soma_na_gaveta():
     j.valor.setValue(100)
     assert j.lbl_depois.text() == "R$ 1.100,00"
     assert j.lbl_acao_valor.text() == "+ R$ 100,00"
-    assert j.lbl_depois_rotulo.text() == "DEPOIS DO SUPRIMENTO"
+    assert j.lbl_depois_rotulo.text() == "Depois do suprimento"
 
 
 def test_sangria_maior_que_o_esperado_avisa_mas_nao_bloqueia():

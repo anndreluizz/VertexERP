@@ -189,7 +189,7 @@ class ImpressoraMixin:
         layout.setContentsMargins(0, 0, 0, 0)
         layout.setSpacing(16)
 
-        lbl_secao = self._titulo_bloco("LEITOR DE CÓDIGO DE BARRAS")
+        lbl_secao = self._titulo_bloco("Leitor de código de barras")
         layout.addWidget(lbl_secao)
 
         dica_usb = QLabel(
@@ -206,7 +206,7 @@ class ImpressoraMixin:
         """)
         layout.addWidget(dica_usb)
 
-        lbl_onde = QLabel("ONDE USAR")
+        lbl_onde = QLabel("Onde usar")
         lbl_onde.setStyleSheet(f"""
             background:transparent; font-size:{tokens.TAMANHO_XS}px;
             font-weight:700; color:{tokens.TEXTO_TERCIARIO};
@@ -233,7 +233,7 @@ class ImpressoraMixin:
         linha_divisoria.setStyleSheet(f"background:{tokens.BORDA};")
         layout.addWidget(linha_divisoria)
 
-        lbl_problema = QLabel("SE O LEITOR NÃO FUNCIONAR")
+        lbl_problema = QLabel("Se o leitor não funcionar")
         lbl_problema.setStyleSheet(f"""
             background:transparent; font-size:{tokens.TAMANHO_XS}px;
             font-weight:700; color:{tokens.TEXTO_TERCIARIO};
@@ -260,7 +260,7 @@ class ImpressoraMixin:
         linha_divisoria2.setStyleSheet(f"background:{tokens.BORDA};")
         layout.addWidget(linha_divisoria2)
 
-        lbl_camera = QLabel("LEITURA PELA CÂMERA")
+        lbl_camera = QLabel("Leitura pela câmera")
         lbl_camera.setStyleSheet(f"""
             background:transparent; font-size:{tokens.TAMANHO_XS}px;
             font-weight:700; color:{tokens.TEXTO_TERCIARIO};

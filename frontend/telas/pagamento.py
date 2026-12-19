@@ -469,7 +469,7 @@ class PagamentoWindow(QDialog):
         col_cliente = QVBoxLayout()
         col_cliente.setSpacing(0)
 
-        lbl_rotulo = QLabel("CLIENTE")
+        lbl_rotulo = QLabel("Cliente")
         lbl_rotulo.setStyleSheet(
             f"background:transparent; border:none; font-size:12px; "
             f"font-weight:bold; color:{tokens.TEXTO_TERCIARIO};"
@@ -974,7 +974,7 @@ class PagamentoWindow(QDialog):
         self.lbl_escolha_forma.setVisible(forma is None and not self.quitado())
 
         if forma:
-            self.lbl_valor_titulo.setText(f"VALOR EM {NOMES_FORMA[forma].upper()}")
+            self.lbl_valor_titulo.setText(f"Valor em {NOMES_FORMA[forma].lower()}")
             self.bloco_notas.setVisible(forma == "DINHEIRO")
             self.bloco_pix.setVisible(forma == "PIX")
 
@@ -983,21 +983,21 @@ class PagamentoWindow(QDialog):
 
         troco = self.troco()
         if troco > EPSILON:
-            self.lbl_falta_rotulo.setText("TROCO")
+            self.lbl_falta_rotulo.setText("Troco")
             self.lbl_falta.setText(f"R$ {_fmt(troco)}")
             self._pintar_caixa_numero(
                 self.caixa_falta, self.lbl_falta_rotulo, self.lbl_falta,
                 tokens.SIDEBAR_HOVER, VERDE_NO_ESCURO,
             )
         elif self.quitado():
-            self.lbl_falta_rotulo.setText("FALTA")
+            self.lbl_falta_rotulo.setText("Falta")
             self.lbl_falta.setText(f"R$ {_fmt(0)}")
             self._pintar_caixa_numero(
                 self.caixa_falta, self.lbl_falta_rotulo, self.lbl_falta,
                 tokens.SIDEBAR_HOVER, VERDE_NO_ESCURO,
             )
         else:
-            self.lbl_falta_rotulo.setText("FALTA")
+            self.lbl_falta_rotulo.setText("Falta")
             self.lbl_falta.setText(f"R$ {_fmt(self.falta())}")
             self._pintar_caixa_numero(
                 self.caixa_falta, self.lbl_falta_rotulo, self.lbl_falta,

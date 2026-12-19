@@ -455,13 +455,13 @@ class HistoricoMixin:
         layout.setSpacing(8)
 
         titulo = (
-            f"{self._MESES[chave[1] - 1]} de {chave[0]}".upper()
-            if chave else "SEM DATA"
+            f"{self._MESES[chave[1] - 1]} de {chave[0]}"
+            if chave else "Sem data"
         )
         lbl_titulo = QLabel(titulo)
         lbl_titulo.setStyleSheet(f"""
             background:transparent; border:none; color:{tokens.TEXTO_SECUNDARIO};
-            font-size:{tokens.TAMANHO_XS}px; font-weight:700; letter-spacing:0.5px;
+            font-size:{tokens.TAMANHO_XS}px; font-weight:700;
         """)
 
         partes = [f"{qtd} lançamento{'s' if qtd != 1 else ''}"]

@@ -164,7 +164,7 @@ class _CartaoAprovacao(QFrame):
         layout.setSpacing(8)
 
         lbl_data = QLabel(
-            "PEDIDO DE APROVAÇÃO · " + _tempo_relativo(solicitacao.get("criado_em", "")).upper()
+            "Pedido de aprovação · " + _tempo_relativo(solicitacao.get("criado_em", ""))
         )
         lbl_data.setStyleSheet(f"""
             background:transparent; color:{tokens.ALERTA_TEXTO};
@@ -574,7 +574,7 @@ class _Central(_Popover):
                     grupo = _grupo_do_dia(n.get("criado_em", ""))
                     if grupo != ultimo:
                         lv.addSpacing(4)
-                        rot = QLabel(grupo.upper())
+                        rot = QLabel(grupo)
                         rot.setStyleSheet(f"""
                             background:transparent; color:{tokens.TEXTO_TERCIARIO};
                             font-size:{tokens.TAMANHO_XS}px; font-weight:700;

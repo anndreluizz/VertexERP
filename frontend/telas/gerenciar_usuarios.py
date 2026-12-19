@@ -547,10 +547,10 @@ class GerenciarUsuariosDialog(DialogoPadrao):
     # ======================================
 
     def _rotulo_painel(self, texto):
-        lbl = QLabel(texto.upper())
+        lbl = QLabel(texto)
         lbl.setStyleSheet(f"""
             background:transparent; font-size:{tokens.TAMANHO_XS}px; font-weight:700;
-            color:{tokens.TEXTO_SECUNDARIO}; letter-spacing:0.5px;
+            color:{tokens.TEXTO_SECUNDARIO};
         """)
         return lbl
 

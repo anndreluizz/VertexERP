@@ -646,14 +646,11 @@ class CabecalhoDialogo(QFrame):
 
         # Vertex 2.0: cabecalho azul-escuro (mesma cor da barra do topo)
         # em toda subtela -- da' pra ver de longe que abriu uma janela.
-        # cor_fim (opcional): degrade do azul-escuro ate' essa cor, pra
-        # dar o tom da acao (verde abrir/suprimento, vermelho sangria)
+        # cor_fim (opcional): filete embaixo nessa cor, pra dar o tom da
+        # acao (verde abrir/suprimento, vermelho sangria)
         self.setObjectName("cabecalhoDialogo")
-        fundo = (
-            f"qlineargradient(x1:0, y1:0, x2:1, y2:1, stop:0 {tokens.SIDEBAR}, stop:1 {cor_fim})"
-            if cor_fim else tokens.SIDEBAR
-        )
-        self.setStyleSheet(f"#cabecalhoDialogo {{ background:{fundo}; border:none; }}")
+        filete = f"border-bottom:4px solid {cor_fim};" if cor_fim else ""
+        self.setStyleSheet(f"#cabecalhoDialogo {{ background:{tokens.SIDEBAR}; border:none; {filete} }}")
 
         layout_externo = QVBoxLayout(self)
         layout_externo.setContentsMargins(0, 0, 0, 0)
@@ -1021,8 +1018,8 @@ def grade_formulario(*itens):
 
 
 def titulo_secao(texto):
-    """Título de grupo dentro de um formulário ("DADOS PESSOAIS",
-    "CONTATO"...) com a linha fina embaixo."""
+    """Título de grupo dentro de um formulário ("Dados pessoais",
+    "Contato"...) com a linha fina embaixo."""
 
     bloco = QWidget()
     bloco.setStyleSheet("background:transparent;")
@@ -1030,10 +1027,10 @@ def titulo_secao(texto):
     layout.setContentsMargins(0, 4, 0, 0)
     layout.setSpacing(8)
 
-    lbl = QLabel(texto.upper())
+    lbl = QLabel(texto)
     lbl.setStyleSheet(f"""
         background:transparent; font-size:{tokens.TAMANHO_XS}px;
-        font-weight:700; color:{tokens.TEXTO_SECUNDARIO}; letter-spacing:0.6px;
+        font-weight:700; color:{tokens.TEXTO_SECUNDARIO};
     """)
     linha = QFrame()
     linha.setFixedHeight(1)
@@ -1131,7 +1128,7 @@ def tabela_lista(colunas):
 
     tabela = QTableWidget()
     tabela.setColumnCount(len(colunas))
-    tabela.setHorizontalHeaderLabels([c.upper() for c in colunas])
+    tabela.setHorizontalHeaderLabels(list(colunas))
     tabela.horizontalHeader().setSectionResizeMode(QHeaderView.Stretch)
     tabela.horizontalHeader().setDefaultAlignment(Qt.AlignLeft | Qt.AlignVCenter)
     tabela.horizontalHeader().setHighlightSections(False)
@@ -1230,7 +1227,7 @@ class DialogoGerenciar(DialogoPadrao):
         self.lbl_contador = QLabel("Carregando...")
         self.lbl_contador.setStyleSheet(f"""
             background:transparent; font-size:{tokens.TAMANHO_XS}px;
-            font-weight:700; color:{tokens.TEXTO_SECUNDARIO}; letter-spacing:0.5px;
+            font-weight:700; color:{tokens.TEXTO_SECUNDARIO};
         """)
         self.corpo.addWidget(self.lbl_contador)
 
@@ -1295,11 +1292,11 @@ class DialogoGerenciar(DialogoPadrao):
         total = len(nomes)
         nome_item = self._item_singular if total == 1 else self._item_plural
         if total == 0:
-            self.lbl_contador.setText("NADA CADASTRADO AINDA")
+            self.lbl_contador.setText("Nada cadastrado ainda")
         elif texto:
-            self.lbl_contador.setText(f"{visiveis} DE {total} {nome_item.upper()}")
+            self.lbl_contador.setText(f"{visiveis} de {total} {nome_item}")
         else:
-            self.lbl_contador.setText(f"{total} {nome_item.upper()}")
+            self.lbl_contador.setText(f"{total} {nome_item}")
 
         repetido = bool(texto) and texto in (n.upper() for n in nomes)
         self.bt_adicionar.setEnabled(not repetido)

@@ -84,7 +84,7 @@ class ProdutoCriadoDialog(QDialog):
         layout.addWidget(selo_wrapper, alignment=Qt.AlignHCenter)
         layout.addSpacing(6)
 
-        titulo = QLabel("Produto cadastrado com sucesso!")
+        titulo = QLabel("Produto cadastrado")
         titulo.setAlignment(Qt.AlignCenter)
         titulo.setWordWrap(True)
         titulo.setStyleSheet(f"""

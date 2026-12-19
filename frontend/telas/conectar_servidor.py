@@ -70,7 +70,7 @@ class ConectarServidorDialog(QDialog):
         layout.addWidget(subtitulo)
         layout.addSpacing(12)
 
-        lbl_campo = QLabel("ENDEREÇO DO SERVIDOR")
+        lbl_campo = QLabel("Endereço do servidor")
         lbl_campo.setStyleSheet(f"""
             background:transparent; font-size:{tokens.TAMANHO_XS}px;
             font-weight:700; color:{tokens.TEXTO_TERCIARIO};

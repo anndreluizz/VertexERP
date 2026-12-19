@@ -27,7 +27,7 @@ class MovimentoGavetaDialog(DialogoPadrao):
     TIPO = ""
     # -1 tira dinheiro da gaveta (sangria), +1 poe (suprimento)
     SINAL = -1
-    ARTIGO = "DO"   # "DEPOIS DO SUPRIMENTO" / "DEPOIS DA SANGRIA"
+    ARTIGO = "do"   # "Depois do suprimento" / "Depois da sangria"
 
     def __init__(
         self, titulo, subtitulo, icone_nome, cor, cor_fundo, placeholder, botao,
@@ -191,7 +191,7 @@ class MovimentoGavetaDialog(DialogoPadrao):
         layout.setSpacing(4)
 
         titulo = self._texto(tokens.TEXTO_SIDEBAR_APAGADO, tokens.TAMANHO_XS, 700)
-        titulo.setText("GAVETA")
+        titulo.setText("Gaveta")
         layout.addWidget(titulo)
         layout.addSpacing(6)
 
@@ -220,7 +220,7 @@ class MovimentoGavetaDialog(DialogoPadrao):
         layout.addSpacing(8)
 
         self.lbl_depois_rotulo = self._texto(tokens.TEXTO_SIDEBAR_APAGADO, tokens.TAMANHO_XS, 700)
-        self.lbl_depois_rotulo.setText(f"DEPOIS {self.ARTIGO} {self.cabecalho.titulo.text().upper()}")
+        self.lbl_depois_rotulo.setText(f"Depois {self.ARTIGO} {self.cabecalho.titulo.text().lower()}")
         layout.addWidget(self.lbl_depois_rotulo)
         self.lbl_depois = self._texto(VERDE_NO_ESCURO, 34, 700)
         layout.addWidget(self.lbl_depois)
@@ -295,7 +295,7 @@ class SangriaWindow(MovimentoGavetaDialog):
 
     TIPO = "SANGRIA"
     SINAL = -1
-    ARTIGO = "DA"
+    ARTIGO = "da"
 
     def __init__(self, esperado=None):
         super().__init__(

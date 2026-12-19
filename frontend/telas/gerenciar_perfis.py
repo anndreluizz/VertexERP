@@ -271,7 +271,7 @@ class GerenciarPerfisDialog(DialogoPadrao):
         editando = self.perfil_selecionado_id is not None
         lbl = self.lbl_modo.findChild(QLabel)
         if lbl is not None:
-            lbl.setText("EDITANDO PERFIL" if editando else "NOVO PERFIL")
+            lbl.setText("Editando perfil" if editando else "Novo perfil")
         self.bt_excluir.setVisible(editando)
 
     # ======================================
@@ -304,10 +304,10 @@ class GerenciarPerfisDialog(DialogoPadrao):
         self.checkboxes = {}
         linha = 0
         for area, chaves in agrupar_permissoes(permissoes):
-            cab = QLabel(area.upper())
+            cab = QLabel(area)
             cab.setStyleSheet(f"""
                 background:transparent; font-size:{tokens.TAMANHO_XS}px; font-weight:700;
-                color:{tokens.TEXTO_SECUNDARIO}; letter-spacing:0.5px;
+                color:{tokens.TEXTO_SECUNDARIO};
                 padding-top:{0 if linha == 0 else 8}px;
             """)
             self.layout_permissoes.addWidget(cab, linha, 0)

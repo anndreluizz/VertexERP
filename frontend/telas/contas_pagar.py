@@ -1201,10 +1201,10 @@ class ContasPagar(QWidget):
         ponto.setStyleSheet(f"background:{cor}; border:none; border-radius:4px;")
         lay.addWidget(ponto)
 
-        lbl = QLabel(titulo.upper())
+        lbl = QLabel(titulo)
         lbl.setStyleSheet(f"""
             background:transparent; color:{cor};
-            font-size:{tokens.TAMANHO_XS}px; font-weight:700; letter-spacing:0.5px;
+            font-size:{tokens.TAMANHO_XS}px; font-weight:700;
         """)
         lbl_resumo = QLabel()
         privacidade.definir_texto(

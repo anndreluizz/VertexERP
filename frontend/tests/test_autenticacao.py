@@ -406,3 +406,27 @@ def test_sessao_sem_ultimo_uso_gravado_expira(configuracao_isolada):
 def test_marcar_uso_sem_sessao_nao_grava_nada(configuracao_isolada):
     preferencias_service.marcar_uso()
     assert preferencias_service._settings().value("sessao/ultimo_uso") is None
+
+
+def test_excluir_usuario_chama_o_servidor_e_recarrega(esperar_threads):
+    from telas.gerenciar_usuarios import PaginaUsuarios
+
+    tela = PaginaUsuarios.__new__(PaginaUsuarios)
+    QWidget.__init__(tela)
+    tela.usuarios = [{"id": 7, "nome": "Fulano", "email": "f@loja.com", "ativo": True, "admin": False}]
+    tela.tabela = QTableWidget(1, 3)
+    tela.tabela.setCurrentCell(0, 0)
+    tela.painel_conteudo = QWidget()
+    tela._carregando = False
+
+    with mock.patch("telas.gerenciar_usuarios.excluir_usuario") as excluir_mock, \
+         mock.patch("widgets.dialogs.message_dialog._executar", return_value=QMessageBox.Yes), \
+         mock.patch("telas.gerenciar_usuarios.informar"), \
+         mock.patch.object(PaginaUsuarios, "carregar") as carregar_mock:
+
+        excluir_mock.return_value = _RespostaFalsa(200, {})
+        tela.excluir_usuario()
+        esperar_threads(tela)
+
+    assert excluir_mock.call_args[0] == (7,)
+    assert carregar_mock.called

@@ -22,6 +22,7 @@ from services.user_service import (
     listar_usuarios,
     atualizar_usuario,
     criar_usuario,
+    excluir_usuario,
     redefinir_senha,
 )
 from services.perfil_service import listar_perfis
@@ -732,7 +733,7 @@ class PaginaUsuarios(QWidget):
         self.bt_admin.clicked.connect(self.alternar_admin)
 
         if ativo:
-            self.bt_ativar_desativar = BotaoPerigo("Desativar", icone_nome="x")
+            self.bt_ativar_desativar = BotaoSecundario("Desativar", icone_nome="x")
         else:
             self.bt_ativar_desativar = BotaoSucesso("Reativar", icone_nome="check")
         self.bt_ativar_desativar.setAutoDefault(False)
@@ -741,6 +742,13 @@ class PaginaUsuarios(QWidget):
 
         self.slot_acesso.addWidget(self.bt_admin, 0, 0)
         self.slot_acesso.addWidget(self.bt_ativar_desativar, 0, 1)
+
+        self.bt_excluir = BotaoPerigo("Excluir usuário", icone_nome="trash-2")
+        self.bt_excluir.setAutoDefault(False)
+        self.bt_excluir.setToolTip("Apaga a conta de vez. Só vale pra quem nunca usou o sistema.")
+        self.bt_excluir.clicked.connect(self.excluir_usuario)
+        self.bt_excluir.setEnabled(not proprio)
+        self.slot_acesso.addWidget(self.bt_excluir, 1, 0, 1, 2)
         self.lbl_aviso_proprio.setVisible(proprio)
 
     def _mostrar_selecionado(self):
@@ -990,6 +998,45 @@ class PaginaUsuarios(QWidget):
     def _ao_mutacao_finalizada(self):
         if not self._carregando:
             self._definir_controles_carregando(False)
+
+    def excluir_usuario(self):
+
+        usuario = self._usuario_selecionado()
+
+        if usuario is None:
+            return
+
+        resposta = perguntar(
+            self,
+            "Excluir usuário",
+            f"Excluir a conta de {usuario['nome']} de vez?\n\n"
+            "Não dá pra desfazer. Se a pessoa já fez vendas ou mexeu no "
+            "caixa, o sistema não deixa excluir: nesse caso, use Desativar.",
+            sim="Excluir", nao="Cancelar")
+
+        if resposta != QMessageBox.Yes:
+            return
+
+        self._definir_controles_carregando(True)
+
+        rodar_em_thread(
+            self,
+            excluir_usuario,
+            usuario["id"],
+            ao_sucesso=self._ao_excluir_sucesso,
+            ao_erro=self._ao_mutacao_erro,
+            ao_finalizar=self._ao_mutacao_finalizada,
+        )
+
+    def _ao_excluir_sucesso(self, response):
+
+        if response.status_code == 200:
+            self._selecionar_id = None
+            self.tabela.clearSelection()
+            informar(self, "Pronto", "Usuário excluído.")
+            self.carregar()
+        else:
+            QMessageBox.warning(self, "Não foi possível excluir", str(_erro_resposta(response)))
 
     def alternar_admin(self):
 

@@ -609,14 +609,6 @@ class Clientes(QWidget):
         """)
         self.bt_voltar.clicked.connect(self.voltar.emit)
 
-        icone_titulo = QLabel()
-        icone_titulo.setFixedSize(36, 36)
-        icone_titulo.setAlignment(Qt.AlignCenter)
-        icone_titulo.setStyleSheet(f"""
-            background:{tokens.PRIMARIA_CLARA}; border-radius:{tokens.RADIUS_SM}px;
-        """)
-        icone_titulo.setPixmap(icone_pixmap("users", cor=tokens.PRIMARIA, tamanho=18))
-
         col_titulo = QVBoxLayout()
         col_titulo.setSpacing(0)
 
@@ -631,8 +623,8 @@ class Clientes(QWidget):
             "bom relacionamento."
         )
         subtitulo.setStyleSheet(f"""
-            background:transparent; font-size:{tokens.TAMANHO_XS}px;
-            color:{tokens.TEXTO_TERCIARIO};
+            background:transparent; font-size:{tokens.TAMANHO_MD}px;
+            color:{tokens.TEXTO_SECUNDARIO};
         """)
 
         col_titulo.addWidget(titulo)
@@ -645,7 +637,6 @@ class Clientes(QWidget):
         self.bt_novo.clicked.connect(self.novo_cliente)
 
         cabecalho.addWidget(self.bt_voltar)
-        cabecalho.addWidget(icone_titulo)
         cabecalho.addLayout(col_titulo)
         cabecalho.addStretch()
         cabecalho.addWidget(self.bt_exportar)

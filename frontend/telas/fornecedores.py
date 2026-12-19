@@ -14,6 +14,7 @@ from PySide6.QtWidgets import (
 
 from widgets.dialogs.message_dialog import perguntar
 from design import tokens
+from design.fonts import familia_titulo
 from design.icons import icone, icone_pixmap
 from design.widgets import Avatar, Badge, botao_acao_linha, BotaoPrimario, BotaoSecundario, CampoTexto
 from services.fornecedor_service import listar_fornecedores, excluir_fornecedor
@@ -111,20 +112,12 @@ class Fornecedores(QWidget):
         """)
         self.bt_voltar.clicked.connect(self.voltar.emit)
 
-        icone_titulo = QLabel()
-        icone_titulo.setFixedSize(36, 36)
-        icone_titulo.setAlignment(Qt.AlignCenter)
-        icone_titulo.setStyleSheet(f"""
-            background:{tokens.PRIMARIA_CLARA}; border-radius:{tokens.RADIUS_SM}px;
-        """)
-        icone_titulo.setPixmap(icone_pixmap("truck", cor=tokens.PRIMARIA, tamanho=18))
-
         col_titulo = QVBoxLayout()
         col_titulo.setSpacing(0)
 
         titulo = QLabel("Fornecedores")
         titulo.setStyleSheet(f"""
-            background:transparent; font-size:{tokens.TAMANHO_LG}px;
+            background:transparent; font-size:{tokens.TAMANHO_XXL}px; font-family:'{familia_titulo()}';
             font-weight:700; color:{tokens.TEXTO};
         """)
 
@@ -133,8 +126,8 @@ class Fornecedores(QWidget):
             "dar entrada em produtos e estoque em lote."
         )
         subtitulo.setStyleSheet(f"""
-            background:transparent; font-size:{tokens.TAMANHO_XS}px;
-            color:{tokens.TEXTO_TERCIARIO};
+            background:transparent; font-size:{tokens.TAMANHO_MD}px;
+            color:{tokens.TEXTO_SECUNDARIO};
         """)
 
         col_titulo.addWidget(titulo)
@@ -149,7 +142,6 @@ class Fornecedores(QWidget):
         self.bt_novo.clicked.connect(self.novo_fornecedor)
 
         cabecalho.addWidget(self.bt_voltar)
-        cabecalho.addWidget(icone_titulo)
         cabecalho.addLayout(col_titulo)
         cabecalho.addStretch()
         cabecalho.addWidget(self.bt_importar_nfe)

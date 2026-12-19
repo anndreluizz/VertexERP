@@ -28,6 +28,7 @@ from telas.conciliar_transacao_bancaria import ConciliarTransacaoDialog
 from widgets.tables.standard_table import StandardTable
 from design.seletor import Seletor
 from design import tokens
+from design.fonts import familia_titulo
 from design.widgets import BotaoPrimario, BotaoSecundario
 from utils.formatacao import formatar_moeda
 from widgets.toast import informar
@@ -63,7 +64,7 @@ class ConciliacaoBancaria(QWidget):
 
         titulo = QLabel("Conciliação bancária")
         titulo.setStyleSheet(
-            f"background:transparent; font-size:{tokens.TAMANHO_XL}px; "
+            f"background:transparent; font-size:{tokens.TAMANHO_XXL}px; font-family:'{familia_titulo()}'; "
             f"font-weight:700; color:{tokens.TEXTO};"
         )
         layout.addWidget(titulo)

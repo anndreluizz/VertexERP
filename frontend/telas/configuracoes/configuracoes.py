@@ -118,13 +118,13 @@ class Configuracoes(PaginasMixin, ImpressoraMixin, LojasMixin, BackupMixin, QWid
 
         titulo = QLabel("Configurações")
         titulo.setStyleSheet(f"""
-            background:transparent; font-size:{tokens.TAMANHO_XL}px;
+            background:transparent; font-size:{tokens.TAMANHO_XXL}px; font-family:'{familia_titulo()}';
             font-weight:700; color:{tokens.TEXTO};
         """)
         subtitulo = QLabel("Ajustes da loja e do sistema")
         subtitulo.setStyleSheet(f"""
-            background:transparent; font-size:{tokens.TAMANHO_XS}px;
-            color:{tokens.TEXTO_TERCIARIO}; font-weight:700;
+            background:transparent; font-size:{tokens.TAMANHO_MD}px;
+            color:{tokens.TEXTO_SECUNDARIO};
         """)
         col_titulo = QVBoxLayout()
         col_titulo.setSpacing(0)

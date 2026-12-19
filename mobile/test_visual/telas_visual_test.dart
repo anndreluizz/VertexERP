@@ -505,7 +505,7 @@ void main() {
     ]);
     await _fonte(
       'MaterialIcons',
-      'C:/dev/tools/flutter/bin/cache/artifacts/material_fonts/materialicons-regular.otf',
+      '${Platform.environment['FLUTTER_ROOT'] ?? 'C:/dev/tools/flutter'}/bin/cache/artifacts/material_fonts/materialicons-regular.otf',
     );
   });
 

@@ -714,7 +714,7 @@ class _AtalhosRapidos extends StatelessWidget {
     ];
 
     return SizedBox(
-      height: 104,
+      height: 124,
       child: ListView.separated(
         scrollDirection: Axis.horizontal,
         padding: const EdgeInsets.fromLTRB(16, 16, 16, 0),
@@ -767,15 +767,6 @@ class _Atalho extends StatelessWidget {
                   color: fundo,
                   borderRadius: BorderRadius.circular(16),
                   border: borda ? Border.all(color: VertexColors.borda) : null,
-                  boxShadow: destaque
-                      ? [
-                          BoxShadow(
-                            color: fundo.withValues(alpha: 0.35),
-                            blurRadius: 10,
-                            offset: const Offset(0, 4),
-                          ),
-                        ]
-                      : null,
                 ),
                 child: Icon(icone, color: cor, size: 24),
               ),
@@ -786,7 +777,7 @@ class _Atalho extends StatelessWidget {
                 maxLines: 2,
                 style: TextStyle(
                   fontSize: 12,
-                  fontWeight: destaque ? FontWeight.w700 : FontWeight.w700,
+                  fontWeight: FontWeight.w600,
                 ),
               ),
             ],

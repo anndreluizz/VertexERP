@@ -41,7 +41,8 @@ from widgets.dialogs.message_dialog import perguntar
 from design import tokens
 from design.icons import icone
 from design.busca_rapida import BuscaRapida
-from design.navegacao import BarraAbas, CHAVE_INICIO, TelaModulos
+from design.animations import fade_in
+from design.navegacao import BarraMenu, CHAVE_INICIO
 from design.header import Header
 from design.janela import pintar_barra_titulo
 from design.widgets import BotaoSecundario, PilhaPaginas
@@ -56,6 +57,9 @@ from widgets.toast import informar
 # plano (ver Header.definir_online) -- nao precisa ser rapido, e so'
 # um indicador; 20s equilibra perceber a queda logo sem gerar trafego
 # nenhum digno de nota.
+# telas que abrem na hora, sem fade: o PDV nao pode ter nada entre o atalho e a tela
+_SEM_ENTRADA_ANIMADA = {"pdv"}
+
 _INTERVALO_CONEXAO_MS = 20_000
 
 # checagem do status do backup (so' pra admin, ver FaixaAvisoBackup) --
@@ -157,7 +161,7 @@ def pode_abrir_tela(chave):
 # (chave, ícone lucide, rótulo) — única fonte de verdade pra montar tanto
 # os itens do menu do topo quanto o título mostrado no header.
 ITENS_MENU = [
-    ("dashboard", "home", "Painel do dia"),
+    ("dashboard", "home", "Início"),
     ("pdv", "shopping-cart", "PDV"),
     ("vendas", "file-text", "Vendas"),
     ("produtos", "package", "Produtos"),
@@ -225,12 +229,10 @@ class PrincipalWindow(QMainWindow):
         # ======================
 
         self._titulos = {chave: titulo for chave, _, titulo in ITENS_MENU}
-        self._icones = {chave: icone_nome for chave, icone_nome, _ in ITENS_MENU}
 
-        self.abas = BarraAbas()
-        self.abas.aba_clicada.connect(self._navegar)
-        self.abas.aba_fechada.connect(self._fechar_aba)
-        layout.addWidget(self.abas)
+        self.menu = BarraMenu(ITENS_MENU, pode_abrir_tela)
+        self.menu.escolhida.connect(self._navegar)
+        layout.addWidget(self.menu)
 
         # ======================
         # ÁREA CENTRAL (header + páginas)
@@ -251,7 +253,7 @@ class PrincipalWindow(QMainWindow):
         self.header.solicitou_trocar_senha.connect(self._abrir_trocar_senha)
         self.header.tema_alternado.connect(self._alternar_tema)
         self.header.solicitou_configuracoes.connect(lambda: self._navegar("config"))
-        self.abas.anexar(self.header)
+        self.menu.anexar(self.header)
 
         self.faixa_backup = FaixaAvisoBackup()
         self.faixa_backup.ver_backups.connect(self._abrir_aba_backup)
@@ -260,17 +262,16 @@ class PrincipalWindow(QMainWindow):
         self.paginas = PilhaPaginas()
         layout_central.addWidget(self.paginas, stretch=1)
 
-        self.modulos = TelaModulos(nome_usuario, ITENS_MENU, pode_abrir_tela)
-        self.modulos.escolhido.connect(self._navegar)
-
         # as demais telas sao criadas so' na 1a vez que abrem (ver __getattr__):
         # criar as 17 de uma vez travava o arranque por ~5 s ("nao esta respondendo")
         self._usuario_id = info_usuario.get("id")
-        self.paginas.addWidget(self.modulos)
 
         layout.addWidget(area_central, stretch=1)
 
-        self._exibir_pagina(CHAVE_INICIO, self.modulos)
+        self._exibir_pagina(CHAVE_INICIO, self.dashboard)
+        # o foco inicial nao fica no 1o item do menu (sem anel de teclado ao abrir)
+        central.setFocusPolicy(Qt.ClickFocus)
+        QTimer.singleShot(0, central.setFocus)
 
         # ======================
         # ATALHOS
@@ -280,7 +281,6 @@ class PrincipalWindow(QMainWindow):
         self.atalho_pdv.activated.connect(self.atalho_f3)
 
         QShortcut(QKeySequence("Ctrl+K"), self).activated.connect(self.abrir_busca)
-        QShortcut(QKeySequence("Ctrl+W"), self).activated.connect(self._fechar_atual)
         self._cache_busca = ([], [])
 
         # ======================
@@ -359,7 +359,7 @@ class PrincipalWindow(QMainWindow):
         self.ajuste_estoque.definir_produto(produto)
 
     def _pagina(self, chave):
-        return self.modulos if chave == CHAVE_INICIO else getattr(self, chave)
+        return getattr(self, chave)
 
     def _ligar_pagina(self, nome, pagina):
 
@@ -374,13 +374,13 @@ class PrincipalWindow(QMainWindow):
                 lambda loja: self.setWindowTitle(f"Vertex ERP · {loja}")
             )
 
-        # "Voltar" das telas fecha a aba
+        # "Voltar" das telas leva pro Início
         if nome in (
             "pdv", "produtos", "vitrine", "vendas", "clientes", "fornecedores",
             "config", "relatorios", "contas_pagar", "visao_geral",
             "ajuste_estoque", "transferencia_estoque",
         ):
-            pagina.voltar.connect(self._fechar_atual)
+            pagina.voltar.connect(self._voltar_ao_inicio)
 
     # ======================
     # BUSCA RAPIDA (Ctrl K)
@@ -514,10 +514,9 @@ class PrincipalWindow(QMainWindow):
 
         self.paginas.setCurrentWidget(pagina)
         self.header.definir_titulo(self._titulos.get(chave, ""))
-        self.abas.abrir(
-            chave, "Início" if chave == CHAVE_INICIO else self._titulos.get(chave, ""),
-            "home" if chave == CHAVE_INICIO else self._icones.get(chave, "file-text"),
-        )
+        self.menu.selecionar(chave)
+        if chave not in _SEM_ENTRADA_ANIMADA:
+            fade_in(pagina, 140)
 
     def _navegar(self, chave):
 
@@ -535,15 +534,9 @@ class PrincipalWindow(QMainWindow):
 
         self._exibir_pagina(chave, self._pagina(chave))
 
-    def _fechar_aba(self, chave):
-        atual = self.abas.atual
-        vizinha = self.abas.fechar(chave)
-        if chave == atual:
-            self._exibir_pagina(vizinha, self._pagina(vizinha))
-
-    def _fechar_atual(self):
-        # "Voltar" das telas e Ctrl+W: fecha a aba aberta (o início nunca fecha)
-        self._fechar_aba(self.abas.atual)
+    def _voltar_ao_inicio(self):
+        # "Voltar" das telas: volta pro Início
+        self._navegar(CHAVE_INICIO)
 
     def _fazer_logout(self):
 

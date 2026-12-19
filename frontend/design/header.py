@@ -670,16 +670,16 @@ class Header(QFrame):
 
     def __init__(self, nome_loja, nome_usuario, cargo, admin=False, parent=None,
                  na_barra=False):
-        """na_barra=True: vira so' o bloco da direita da barra clara do
+        """na_barra=True: vira so' o bloco da direita da barra escura do
         topo (olhinho, sino, perfil, aviso de conexao) -- titulo, busca,
         relogio e tema ficam escondidos (ver design/navegacao.py)."""
 
         super().__init__(parent)
 
         self._na_barra = na_barra
-        self._cor_icone = tokens.TEXTO_SECUNDARIO
-        # na faixa de abas o fundo ja' e' FUNDO: o hover precisa de outro tom
-        self._fundo_hover = tokens.BORDA if na_barra else tokens.FUNDO
+        # na barra escura do topo os icones sao claros e o hover e' um tom da barra
+        self._cor_icone = tokens.TEXTO_SIDEBAR if na_barra else tokens.TEXTO_SECUNDARIO
+        self._fundo_hover = tokens.SIDEBAR_HOVER if na_barra else tokens.FUNDO
 
         # reflete o tema que ja esta ativo (ver design.tokens.aplicar,
         # chamado no arranque do app) -- sem isso o botao sempre

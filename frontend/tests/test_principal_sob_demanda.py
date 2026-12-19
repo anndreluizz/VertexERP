@@ -39,31 +39,31 @@ def _janela(monkeypatch):
     return PrincipalWindow({"nome": "Ana", "id": 1, "admin": True}, {"nome_loja": "Loja"})
 
 
-def test_arranque_nao_cria_nenhuma_tela(monkeypatch):
+def test_arranque_cria_so_o_inicio(monkeypatch):
     j = _janela(monkeypatch)
-    assert _TelaFalsa.criadas == []
-    assert j.abas.abertas == ["modulos"]
+    assert _TelaFalsa.criadas == [j.dashboard]
+    assert j.menu.atual == "dashboard"
 
 
 def test_tela_e_criada_na_primeira_abertura_e_reaproveitada(monkeypatch):
     j = _janela(monkeypatch)
 
     j._navegar("clientes")
-    assert len(_TelaFalsa.criadas) == 1
+    assert len(_TelaFalsa.criadas) == 2     # o Início do arranque + clientes
     assert j.paginas.currentWidget() is j.clientes
 
-    j._navegar("modulos")
+    j._navegar("dashboard")
     j._navegar("clientes")
-    assert len(_TelaFalsa.criadas) == 1     # nao recria
+    assert len(_TelaFalsa.criadas) == 2     # nao recria
 
 
-def test_voltar_da_tela_criada_sob_demanda_fecha_a_aba(monkeypatch):
+def test_voltar_da_tela_criada_sob_demanda_leva_pro_inicio(monkeypatch):
     j = _janela(monkeypatch)
     j._navegar("produtos")
-    assert j.abas.atual == "produtos"
+    assert j.menu.atual == "produtos"
 
     j.produtos.voltar.emit()
-    assert j.abas.atual == "modulos"
+    assert j.menu.atual == "dashboard"
 
 
 def test_atributo_desconhecido_continua_dando_attribute_error(monkeypatch):
@@ -81,5 +81,5 @@ def test_ajustar_estoque_da_ficha_abre_a_aba_com_o_produto(monkeypatch):
 
     j.produtos.ajustar_estoque.emit(produto)
 
-    assert j.abas.atual == "ajuste_estoque"
+    assert j.menu.atual == "ajuste_estoque"
     assert j.ajuste_estoque.produto_definido == produto

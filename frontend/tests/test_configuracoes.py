@@ -130,3 +130,23 @@ def test_perfis_de_acesso_e_pagina_e_o_botao_da_lista_de_usuarios_leva_pra_ela()
 
     assert tela.paginas.currentIndex() == 10
     assert tela.bt_perfis_menu.isChecked()
+
+
+def test_auditoria_e_pagina_filtra_por_texto_e_tem_nome_em_portugues():
+    from datetime import datetime
+    tela = _tela_configuracoes()
+    pagina = tela.pagina_auditoria
+    agora = datetime.now().isoformat()
+    pagina._nomes_acao = {"produtos.excluir": "Excluir produtos"}
+    pagina._logs = [
+        {"data": agora, "usuario_nome": "Ana", "acao": "produtos.excluir", "ip": "1.1.1.1", "detalhes": ""},
+        {"data": agora, "usuario_nome": "Bia", "acao": "vendas.cancelar", "ip": "", "detalhes": "venda 9"},
+    ]
+    pagina._escolher_periodo("tudo")
+    assert pagina.tabela.rowCount() == 2
+    assert pagina.tabela.item(0, 2).text() == "Excluir produtos"
+
+    pagina.busca.setText("bia")
+    assert pagina.tabela.rowCount() == 1
+    tela.pagina_usuarios.abrir_auditoria.emit()
+    assert tela.paginas.currentIndex() == 11

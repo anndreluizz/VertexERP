@@ -17,10 +17,11 @@ from PySide6.QtWidgets import (
 )
 
 from widgets.dialogs.message_dialog import perguntar
-from services.api import configuracoes, atualizar_configuracoes, usuario_e_admin
+from services.api import configuracoes, atualizar_configuracoes, usuario_e_admin, usuario_tem_permissao
 from services.comprovante_service import obter_logo_loja
 from services.worker import rodar_em_thread
 from telas.gerenciar_perfis import PaginaPerfis
+from telas.log_auditoria import PaginaAuditoria
 from telas.gerenciar_usuarios import PaginaUsuarios
 
 from design import tokens
@@ -50,6 +51,7 @@ PALAVRAS_SECAO = {
     "WhatsApp": "whatsapp mensagem cobranca recibo extrato",
     "E-mail": "email e-mail smtp relatorio",
     "Usuários": "usuarios senha vendedor administrador funcionario excluir",
+    "Auditoria": "auditoria registro log historico quem fez acoes",
     "Perfis de acesso": "perfis permissao cargo gerente caixa estoquista acesso",
     "Backup": "backup copia seguranca restaurar onedrive",
 }
@@ -177,6 +179,9 @@ class Configuracoes(PaginasMixin, ImpressoraMixin, LojasMixin, BackupMixin, QWid
         self.bt_perfis_menu = ItemMenuConfig("lock", "Perfis de acesso")
         self.bt_perfis_menu.clicked.connect(lambda: self._selecionar_aba(10))
         self.bt_perfis_menu.setVisible(usuario_e_admin())
+        self.bt_auditoria_menu = ItemMenuConfig("file-text", "Auditoria")
+        self.bt_auditoria_menu.clicked.connect(lambda: self._selecionar_aba(11))
+        self.bt_auditoria_menu.setVisible(usuario_tem_permissao("auditoria.ver"))
 
         # Vertex 2.0: busca no menu (nome da secao ou palavras: "pix",
         # "cupom", "senha"...)
@@ -215,18 +220,22 @@ class Configuracoes(PaginasMixin, ImpressoraMixin, LojasMixin, BackupMixin, QWid
         submenu_layout.addWidget(grupo("Comunicação"))
         submenu_layout.addWidget(self.bt_whatsapp)
         submenu_layout.addWidget(self.bt_email_config)
-        self.lbl_grupo_sistema = grupo("Pessoas e sistema")
-        self.lbl_grupo_sistema.setVisible(usuario_e_admin())
-        submenu_layout.addWidget(self.lbl_grupo_sistema)
+        self.lbl_grupo_pessoas = grupo("Pessoas e acesso")
+        self.lbl_grupo_pessoas.setVisible(usuario_e_admin() or usuario_tem_permissao("auditoria.ver"))
+        submenu_layout.addWidget(self.lbl_grupo_pessoas)
         submenu_layout.addWidget(self.bt_usuarios_menu)
         submenu_layout.addWidget(self.bt_perfis_menu)
+        submenu_layout.addWidget(self.bt_auditoria_menu)
+        self.lbl_grupo_sistema = grupo("Sistema")
+        self.lbl_grupo_sistema.setVisible(usuario_e_admin())
+        submenu_layout.addWidget(self.lbl_grupo_sistema)
         submenu_layout.addWidget(self.bt_backup)
 
         self._itens_menu = [
             self.bt_gerais, self.bt_lojas, self.bt_pix, self.bt_atalhos,
             self.bt_impressora, self.bt_hardware, self.bt_whatsapp,
             self.bt_email_config, self.bt_usuarios_menu, self.bt_perfis_menu,
-            self.bt_backup,
+            self.bt_auditoria_menu, self.bt_backup,
         ]
         self._visivel_por_permissao = {bt: not bt.isHidden() for bt in self._itens_menu}
         self.busca_config.textChanged.connect(self._filtrar_menu)
@@ -264,6 +273,9 @@ class Configuracoes(PaginasMixin, ImpressoraMixin, LojasMixin, BackupMixin, QWid
         self.pagina_usuarios.abrir_perfis.connect(lambda: self._selecionar_aba(10))
         self.paginas.addWidget(self.pagina_usuarios)
         self.paginas.addWidget(PaginaPerfis())
+        self.pagina_auditoria = PaginaAuditoria()
+        self.paginas.addWidget(self.pagina_auditoria)
+        self.pagina_usuarios.abrir_auditoria.connect(lambda: self._selecionar_aba(11))
 
         # largura de formulario: campo esticado por 1000px nao parece
         # tela de configuracao (sobra espaco a direita em tela grande)
@@ -340,6 +352,7 @@ class Configuracoes(PaginasMixin, ImpressoraMixin, LojasMixin, BackupMixin, QWid
         self.bt_backup.setChecked(indice == 8)
         self.bt_usuarios_menu.setChecked(indice == 9)
         self.bt_perfis_menu.setChecked(indice == 10)
+        self.bt_auditoria_menu.setChecked(indice == 11)
 
         # lista + ficha (usuários, perfis) pedem mais largura que um formulário
         self.paginas.setMaximumWidth(1200 if indice >= 9 else 880)

@@ -29,7 +29,6 @@ from services.perfil_service import listar_perfis
 from services.loja_service import listar_lojas
 from services import api
 from services.worker import rodar_em_thread, em_paralelo
-from telas.log_auditoria import LogAuditoriaDialog
 
 from design.seletor import Seletor
 from design import tokens
@@ -433,6 +432,7 @@ class PaginaUsuarios(QWidget):
 
     # "Perfis de acesso" é outra página de Configurações: quem hospeda navega
     abrir_perfis = Signal()
+    abrir_auditoria = Signal()
 
     def __init__(self, parent=None):
 
@@ -1101,8 +1101,7 @@ class PaginaUsuarios(QWidget):
 
     def ver_auditoria(self):
 
-        dialogo = LogAuditoriaDialog(parent=self)
-        dialogo.exec()
+        self.abrir_auditoria.emit()
 
     def alternar_2fa(self):
 

@@ -229,11 +229,11 @@ class FichaClienteDialog(ExecEmPainel, WhatsAppMixin, ObservacoesMixin, Historic
         self.bt_editar_cabecalho.clicked.connect(self.editar_cliente)
         linha_contato.addWidget(self.bt_editar_cabecalho)
 
-        # so' admin negativa/desbloqueia (o backend tambem barra)
+        # admin ou perfil com clientes.negativar (o backend tambem barra)
         self.bt_negativar = BotaoPerigo("Negativar", icone_nome="lock")
         self.bt_negativar.setAutoDefault(False)
         self.bt_negativar.clicked.connect(self._alternar_negativado)
-        self.bt_negativar.setVisible(api.usuario_e_admin())
+        self.bt_negativar.setVisible(api.usuario_tem_permissao("clientes.negativar"))
         linha_contato.addWidget(self.bt_negativar)
 
         layout.addLayout(linha_contato)

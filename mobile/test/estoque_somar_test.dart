@@ -147,7 +147,7 @@ void main() {
     await tester.tap(find.textContaining('Todos'));
     await tester.pumpAndSettle();
 
-    expect(find.text('252 PRODUTOS'), findsOneWidget);
+    expect(find.text('252 produtos'), findsOneWidget);
     // (250: o Dio decodifica JSON grande em isolate, que o teste nao espera)
     // so' uma fracao das 252 linhas existe na arvore de widgets
     expect(find.textContaining(' un.').evaluate().length, lessThan(100));

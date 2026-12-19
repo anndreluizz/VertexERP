@@ -172,11 +172,10 @@ class _PagamentoScreenState extends ConsumerState<PagamentoScreen> {
                   _Linha('Já pago', formatarMoeda((total - falta) / 100)),
                   const SizedBox(height: 8),
                   Text(
-                    'FALTA PAGAR',
+                    'Falta pagar',
                     style: TextStyle(
-                      fontSize: 11.5,
-                      fontWeight: FontWeight.w700,
-                      letterSpacing: 0.5,
+                      fontSize: 13,
+                      fontWeight: FontWeight.w600,
                       color: VertexColors.textoSecundario,
                     ),
                   ),

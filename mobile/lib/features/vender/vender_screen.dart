@@ -105,21 +105,10 @@ class _VenderScreenState extends ConsumerState<VenderScreen> {
               14,
             ),
             decoration: BoxDecoration(
-              gradient: LinearGradient(
-                begin: Alignment.topLeft,
-                end: Alignment.bottomRight,
-                colors: [VertexColors.primaria, VertexColors.primariaHover],
-              ),
+              color: VertexColors.primaria,
               borderRadius: const BorderRadius.vertical(
                 bottom: Radius.circular(28),
               ),
-              boxShadow: [
-                BoxShadow(
-                  color: VertexColors.primaria.withValues(alpha: 0.35),
-                  blurRadius: 20,
-                  offset: const Offset(0, 8),
-                ),
-              ],
             ),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
@@ -135,8 +124,8 @@ class _VenderScreenState extends ConsumerState<VenderScreen> {
                                 ref.watch(caixaOtimistaProvider) == null
                             ? 'CAIXA…'
                             : !aberto
-                            ? 'CAIXA FECHADO · ABRIR'
-                            : 'CAIXA ABERTO · FECHAR',
+                            ? 'Caixa fechado · abrir'
+                            : 'Caixa aberto · fechar',
                         corIcone: !aberto
                             ? const Color(0xFFFF6B6B)
                             : const Color(0xFF5BE49B),
@@ -152,11 +141,10 @@ class _VenderScreenState extends ConsumerState<VenderScreen> {
                 ),
                 const SizedBox(height: 8),
                 Text(
-                  'TOTAL DA VENDA',
+                  'Total da venda',
                   style: TextStyle(
-                    fontSize: 11.5,
-                    letterSpacing: 1.4,
-                    fontWeight: FontWeight.w700,
+                    fontSize: 13,
+                    fontWeight: FontWeight.w600,
                     color: Colors.white.withValues(alpha: 0.7),
                   ),
                 ),
@@ -396,10 +384,9 @@ class _VenderScreenState extends ConsumerState<VenderScreen> {
                     mainAxisAlignment: MainAxisAlignment.center,
                     children: [
                       const Text(
-                        'COBRAR',
+                        'Cobrar',
                         style: TextStyle(
                           fontWeight: FontWeight.w700,
-                          letterSpacing: 1.2,
                         ),
                       ),
                       if (carrinho.isNotEmpty) ...[
@@ -681,9 +668,8 @@ class _PilulaCaixa extends StatelessWidget {
             texto,
             style: const TextStyle(
               color: Colors.white,
-              fontSize: 11.5,
-              fontWeight: FontWeight.w700,
-              letterSpacing: 0.8,
+              fontSize: 13,
+              fontWeight: FontWeight.w600,
             ),
           ),
         ],

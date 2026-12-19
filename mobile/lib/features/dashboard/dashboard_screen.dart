@@ -168,13 +168,6 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen> {
   }
 }
 
-String _saudacao() {
-  final hora = DateTime.now().hour;
-  if (hora < 12) return 'Bom dia';
-  if (hora < 18) return 'Boa tarde';
-  return 'Boa noite';
-}
-
 const _diasSemana = [
   'Segunda',
   'Terça',
@@ -214,7 +207,6 @@ class _Topo extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final sessao = ref.watch(sessaoControllerProvider);
     final naoLidas = ref.watch(naoLidasProvider);
-    final primeiroNome = sessao.usuario?.nome.split(' ').first ?? '';
     final hoje = DateTime.now();
     final data =
         '${_diasSemana[hoje.weekday - 1]}, ${hoje.day} de ${_meses[hoje.month - 1]}';
@@ -261,15 +253,6 @@ class _Topo extends ConsumerWidget {
                   children: [
                     Text(
                       data,
-                      style: const TextStyle(
-                        fontSize: 13,
-                        color: _textoSobreAzul,
-                      ),
-                    ),
-                    Text(
-                      primeiroNome.isEmpty
-                          ? _saudacao()
-                          : '${_saudacao()}, $primeiroNome',
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
                       style: const TextStyle(
@@ -543,11 +526,10 @@ class _CartaoVendasHoje extends ConsumerWidget {
                         Row(
                           children: [
                             Text(
-                              'VENDIDO HOJE',
+                              'Vendido hoje',
                               style: TextStyle(
-                                fontSize: 12,
-                                fontWeight: FontWeight.w700,
-                                letterSpacing: 0.6,
+                                fontSize: 13,
+                                fontWeight: FontWeight.w600,
                                 color: VertexColors.textoSecundario,
                               ),
                             ),

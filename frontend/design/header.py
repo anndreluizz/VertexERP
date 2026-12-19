@@ -679,7 +679,7 @@ class Header(QFrame):
         self._na_barra = na_barra
         # na barra escura do topo os icones sao claros e o hover e' um tom da barra
         self._cor_icone = tokens.TEXTO_SIDEBAR if na_barra else tokens.TEXTO_SECUNDARIO
-        self._fundo_hover = tokens.SIDEBAR_HOVER if na_barra else tokens.FUNDO
+        self._fundo_hover = "rgba(255, 255, 255, 0.12)" if na_barra else tokens.FUNDO
 
         # reflete o tema que ja esta ativo (ver design.tokens.aplicar,
         # chamado no arranque do app) -- sem isso o botao sempre
@@ -692,13 +692,13 @@ class Header(QFrame):
         # o sino continua so um enfeite sem nada pra mostrar
         self._admin = admin
 
-        self.setFixedHeight(56 if na_barra else 64)
+        self.setFixedHeight(44 if na_barra else 64)  # na barra: mesma altura da pilula do menu
         if na_barra:
             # so' o tamanho dos botoes -- sem isso o bloco disputa a folga da barra
             # com o stretch e o avatar nao cola na direita
             self.setSizePolicy(QSizePolicy.Maximum, QSizePolicy.Fixed)
         self.setStyleSheet(
-            "Header { background: transparent; border: none; }" if na_barra else f"""
+            f"Header {{ background: {tokens.SIDEBAR_HOVER}; border: none; border-radius: {tokens.RADIUS_MD}px; }}" if na_barra else f"""
             Header {{
                 background: {tokens.CARD};
                 border-bottom: 1px solid {tokens.BORDA};
@@ -706,8 +706,8 @@ class Header(QFrame):
         """)
 
         layout = QHBoxLayout(self)
-        layout.setContentsMargins(*((0, 0, 0, 0) if na_barra else (24, 0, 20, 0)))
-        layout.setSpacing(8 if na_barra else 16)
+        layout.setContentsMargins(*((6, 0, 6, 0) if na_barra else (24, 0, 20, 0)))
+        layout.setSpacing(4 if na_barra else 16)
 
         self.lbl_titulo = QLabel("Início")
         self.lbl_titulo.setStyleSheet(f"""
@@ -882,7 +882,7 @@ class Header(QFrame):
         divisor.setVisible(not na_barra)
 
         self.bt_perfil = _BlocoClicavel()
-        self.bt_perfil.setFixedHeight(44)
+        self.bt_perfil.setFixedHeight(38 if na_barra else 44)
         self.bt_perfil.setStyleSheet(f"""
             _BlocoClicavel {{
                 border: none;

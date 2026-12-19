@@ -174,7 +174,8 @@ class BarraMenu(QFrame):
                 chip.installEventFilter(self)
                 self._chips[chave] = chip
 
-        self._extras = [c for c in visiveis if c not in PRINCIPAIS]
+        # Configurações já tem a engrenagem do Header, no canto direito
+        self._extras = [c for c in visiveis if c not in PRINCIPAIS and c != "config"]
         self._titulos = titulos
         self._chip_mais = None
         if self._extras:

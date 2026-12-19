@@ -23,6 +23,7 @@ def test_vendedor_nao_ve_telas_de_admin():
     assert not set(barra._chips) & set(PERMISSAO_TELA)
     assert not set(barra._extras) & set(PERMISSAO_TELA)
     assert {"dashboard", "pdv", "clientes", "produtos"} <= set(barra._chips)
+    assert "config" not in barra._extras
 
 
 def test_clique_no_item_emite_a_tela():

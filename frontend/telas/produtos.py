@@ -403,7 +403,6 @@ class Produtos(QWidget):
             cab = self.tabela.horizontalHeaderItem(coluna)
             if cab is not None:
                 cab.setTextAlignment(alinh | Qt.AlignVCenter)
-        self.tabela.setAlternatingRowColors(True)
 
         # os widgets das celulas (foto, badges, acoes) so' sao criados nas
         # linhas que aparecem: rolar ou aumentar a janela monta as demais
@@ -434,12 +433,12 @@ class Produtos(QWidget):
         self.tabela.setStyleSheet(f"""
             QTableWidget {{
                 border: 1px solid {tokens.BORDA};
-                border-radius: {tokens.RADIUS_MD}px;
+                border-radius: {tokens.RADIUS_LG}px;
                 color: {tokens.TEXTO};
                 background: {tokens.CARD};
-                alternate-background-color: {tokens.FUNDO};
                 font-size: {tokens.TAMANHO_BASE}px;
             }}
+            QTableWidget::item {{ border-bottom: 1px solid {tokens.BORDA}; }}
             QTableWidget::item:selected {{
                 background: {tokens.PRIMARIA_CLARA};
                 color: {tokens.TEXTO};
@@ -447,9 +446,9 @@ class Produtos(QWidget):
             QHeaderView::section {{
                 background: {tokens.CARD};
                 color: {tokens.TEXTO_SECUNDARIO};
-                font-weight: 700;
-                font-size: {tokens.TAMANHO_XS}px;
-                padding: 10px 8px;
+                font-weight: 600;
+                font-size: {tokens.TAMANHO_SM}px;
+                padding: 14px 8px;
                 border: none;
                 border-bottom: 1px solid {tokens.BORDA};
             }}

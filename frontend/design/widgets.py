@@ -145,7 +145,7 @@ class CardKPI(Card):
         self.lbl_valor = QLabel("—")
         self.lbl_valor.setStyleSheet(f"""
             background:transparent; color:{cor_valor};
-            font-size:{tokens.TAMANHO_XL}px; font-weight:700;
+            font-size:{tokens.TAMANHO_XXL}px; font-weight:700;
         """)
         layout.addWidget(self.lbl_valor)
 

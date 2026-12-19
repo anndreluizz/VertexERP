@@ -5,8 +5,8 @@ da tela aberta; o que não cabe na barra fica em "Mais".
 A tela em si continua sendo um widget único dentro da PilhaPaginas -- a
 barra só avisa qual foi escolhida (sinal `escolhida`) e destaca a atual.
 """
-from PySide6.QtCore import QEasingCurve, QEvent, QPropertyAnimation, QSize, Qt, QTimer, QVariantAnimation, Signal
-from PySide6.QtGui import QBrush, QColor, QLinearGradient, QPainter, QPainterPath
+from PySide6.QtCore import QEasingCurve, QRectF, QEvent, QPropertyAnimation, QSize, Qt, QTimer, QVariantAnimation, Signal
+from PySide6.QtGui import QBrush, QColor, QLinearGradient, QPainter, QPainterPath, QPen
 from PySide6.QtWidgets import QFrame, QHBoxLayout, QLabel, QMenu, QPushButton, QSizePolicy, QWidget
 
 from design import tokens
@@ -54,7 +54,6 @@ class _Marca(QWidget):
         self.setCursor(Qt.PointingHandCursor)
         self._pos = None
         self._anim = None
-        self._icone = icone("vertex-mark", cor=tokens.TEXTO_CLARO, tamanho=20).pixmap(20, 20)
 
     def brilho(self):
         if movimento_reduzido() or (self._anim and self._anim.state() == QVariantAnimation.Running):
@@ -87,7 +86,17 @@ class _Marca(QWidget):
         caminho = QPainterPath()
         caminho.addRoundedRect(self.rect(), 10, 10)
         p.fillPath(caminho, QColor(tokens.PRIMARIA))
-        p.drawPixmap((self.width() - 20) // 2, (self.height() - 20) // 2, self._icone)
+        # "V" com a ponta redonda; o traço da direita é mais curto, como um vértice
+        pena = QPen(QColor(tokens.TEXTO_CLARO), 3.2, Qt.SolidLine, Qt.RoundCap, Qt.RoundJoin)
+        p.setPen(pena)
+        v = QPainterPath()
+        v.moveTo(9.5, 9.5)
+        v.lineTo(17, 24)
+        v.lineTo(24.5, 9.5)
+        p.drawPath(v)
+        p.setPen(Qt.NoPen)
+        p.setBrush(QColor(tokens.TEXTO_CLARO))
+        p.drawEllipse(QRectF(15, 7, 4, 4))  # ponto no meio: o "vértice"
         if self._pos is not None:
             p.setClipPath(caminho)
             x = self.width() * self._pos

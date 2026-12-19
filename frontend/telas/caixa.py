@@ -418,7 +418,7 @@ class Caixa(QWidget):
         hero.setMinimumHeight(280)
         hero.setStyleSheet(f"""
             QFrame#heroCaixa {{
-                background: {tokens.SIDEBAR};
+                background: {tokens.PRIMARIA};
                 border:none; border-radius:{tokens.RADIUS_LG + 6}px;
             }}
         """)
@@ -456,6 +456,12 @@ class Caixa(QWidget):
 
         self.bt_abrir = BotaoSucesso("Abrir Caixa", icone_nome="wallet")
         self.bt_abrir.setFixedSize(190, 52)
+        self.bt_abrir.setStyleSheet(f"""
+            QPushButton {{ background:{tokens.TEXTO_CLARO}; color:{tokens.PRIMARIA}; border:none;
+                           border-radius:{tokens.RADIUS_MD}px; font-weight:700; font-size:{tokens.TAMANHO_BASE}px; }}
+            QPushButton:hover {{ background:{tokens.PRIMARIA_CLARA}; }}
+            QPushButton:disabled {{ background:rgba(255,255,255,0.45); }}
+        """)
         self.bt_abrir.clicked.connect(self.abrir_caixa)
         botoes.addWidget(self.bt_abrir)
 
@@ -487,7 +493,7 @@ class Caixa(QWidget):
         lay_ultimo = QVBoxLayout(self.secao_ultimo)
         lay_ultimo.setContentsMargins(0, 0, 0, 0)
         lay_ultimo.setSpacing(8)
-        lay_ultimo.addWidget(_rotulo("ÚLTIMO FECHAMENTO", tokens.TAMANHO_XS, tokens.TEXTO_TERCIARIO, 700))
+        lay_ultimo.addWidget(_rotulo("Último fechamento", tokens.TAMANHO_MD, tokens.TEXTO_SECUNDARIO, 600))
 
         tiles = QHBoxLayout()
         tiles.setSpacing(16)

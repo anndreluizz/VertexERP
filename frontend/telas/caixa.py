@@ -235,10 +235,10 @@ FILTROS_MOVIMENTO = [
 # com 24h, ver CaixaResponse.vencido no backend)
 LIMITE_AVISO_MINUTOS = 20 * 60
 
-_DIAS_SEMANA = ["SEGUNDA", "TERÇA", "QUARTA", "QUINTA", "SEXTA", "SÁBADO", "DOMINGO"]
+_DIAS_SEMANA = ["Segunda", "Terça", "Quarta", "Quinta", "Sexta", "Sábado", "Domingo"]
 _MESES = [
-    "JANEIRO", "FEVEREIRO", "MARÇO", "ABRIL", "MAIO", "JUNHO",
-    "JULHO", "AGOSTO", "SETEMBRO", "OUTUBRO", "NOVEMBRO", "DEZEMBRO",
+    "janeiro", "fevereiro", "março", "abril", "maio", "junho",
+    "julho", "agosto", "setembro", "outubro", "novembro", "dezembro",
 ]
 
 
@@ -258,19 +258,10 @@ def _texto_valor_movimento(tipo, valor):
     return texto
 
 
-def saudacao(agora=None):
-    hora = (agora or datetime.now()).hour
-    if hora < 12:
-        return "Bom dia"
-    if hora < 18:
-        return "Boa tarde"
-    return "Boa noite"
-
-
 def data_por_extenso(agora=None):
-    """'DOMINGO · 15 DE NOVEMBRO' (sem depender do locale do Windows)."""
+    """'Domingo · 15 de novembro' (sem depender do locale do Windows)."""
     agora = agora or datetime.now()
-    return f"{_DIAS_SEMANA[agora.weekday()]} · {agora.day} DE {_MESES[agora.month - 1]}"
+    return f"{_DIAS_SEMANA[agora.weekday()]} · {agora.day} de {_MESES[agora.month - 1]}"
 
 
 class _KpiCaixa(QFrame):
@@ -447,17 +438,16 @@ class Caixa(QWidget):
         textos.setSpacing(8)
         textos.addStretch()
 
-        self.lbl_data_hoje = _rotulo("", tokens.TAMANHO_XS, "rgba(255,255,255,0.7)", 700)
-        self.lbl_saudacao = _rotulo("", 34, "#FFFFFF", 700, titulo=True)
+        self.lbl_data_hoje = _rotulo("", tokens.TAMANHO_BASE, "rgba(255,255,255,0.7)", 600)
+        self.lbl_titulo = _rotulo("Caixa fechado", tokens.TAMANHO_XXL, "#FFFFFF", 700, titulo=True)
         subtitulo = _rotulo(
-            "O caixa está fechado. Abra para liberar a Frente de Caixa e "
-            "começar a registrar vendas.",
+            "Abra para liberar a Frente de Caixa e começar a registrar vendas.",
             tokens.TAMANHO_MD, "rgba(255,255,255,0.8)",
         )
         subtitulo.setWordWrap(True)
 
         textos.addWidget(self.lbl_data_hoje)
-        textos.addWidget(self.lbl_saudacao)
+        textos.addWidget(self.lbl_titulo)
         textos.addWidget(subtitulo)
         textos.addSpacing(14)
 
@@ -560,11 +550,6 @@ class Caixa(QWidget):
     def _preparar_sem_caixa(self):
 
         self.lbl_data_hoje.setText(data_por_extenso())
-
-        primeiro_nome = api.nome_usuario().split()[0] if api.nome_usuario() else ""
-        self.lbl_saudacao.setText(
-            f"{saudacao()}, {primeiro_nome}" if primeiro_nome else saudacao()
-        )
 
         self.secao_ultimo.hide()
 

@@ -373,7 +373,7 @@ class Configuracoes(PaginasMixin, ImpressoraMixin, LojasMixin, BackupMixin, QWid
         if indice is not None:
             _icone, titulo, descricao = _SECOES[indice]
             lbl_t = QLabel(titulo)
-            lbl_t.setStyleSheet(f"background:transparent; font-size:24px; font-weight:700; color:{tokens.TEXTO};")
+            lbl_t.setStyleSheet(f"background:transparent; font-size:28px; font-weight:700; color:{tokens.TEXTO};")
             lbl_d = QLabel(descricao)
             lbl_d.setWordWrap(True)
             lbl_d.setStyleSheet(f"background:transparent; font-size:15px; color:{tokens.TEXTO_SECUNDARIO};")

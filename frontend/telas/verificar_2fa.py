@@ -72,7 +72,7 @@ class Verificar2FADialog(QDialog):
         self.codigo.setStyleSheet(f"""
             QLineEdit {{
                 border: 1.5px solid {tokens.BORDA}; border-radius: {tokens.RADIUS_SM}px;
-                padding: 0 12px; font-size: 22px; font-weight: 700;
+                padding: 0 12px; font-size: 20px; font-weight: 700;
                 letter-spacing: 4px; color: {tokens.TEXTO}; background: {tokens.FUNDO};
             }}
             QLineEdit:focus {{ border: 1.5px solid {tokens.PRIMARIA}; }}

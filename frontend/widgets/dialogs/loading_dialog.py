@@ -33,7 +33,7 @@ class LoadingDialog(QDialog):
         self.label.setAlignment(Qt.AlignCenter)
 
         self.label.setStyleSheet("""
-            font-size:16px;
+            font-size:17px;
             font-weight:bold;
         """)
 

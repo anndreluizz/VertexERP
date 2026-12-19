@@ -309,18 +309,11 @@ class TelaModulos(QScrollArea):
         v.setContentsMargins(40, 32, 40, 32)
         v.setSpacing(8)
 
-        primeiro = nome_usuario.split()[0] if nome_usuario else ""
-        saudacao = QLabel(f"Olá, {primeiro}" if primeiro else "Olá")
-        saudacao.setStyleSheet(
+        pergunta = QLabel("O que você quer fazer agora?")
+        pergunta.setStyleSheet(
             f"background: transparent; color: {tokens.TEXTO}; "
             f"font-size: {tokens.TAMANHO_XXL}px; font-weight: 700;"
         )
-        pergunta = QLabel("O que você quer fazer agora?")
-        pergunta.setStyleSheet(
-            f"background: transparent; color: {tokens.TEXTO_SECUNDARIO}; "
-            f"font-size: {tokens.TAMANHO_BASE}px;"
-        )
-        v.addWidget(saudacao)
         v.addWidget(pergunta)
 
         for rotulo, chaves in GRUPOS:

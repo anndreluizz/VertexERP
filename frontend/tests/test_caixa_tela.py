@@ -7,7 +7,7 @@ import pytest
 from design.privacidade import privacidade
 from telas import caixa as tela
 from telas.caixa import (
-    Caixa, _minutos_aberto, _tempo_aberto, data_por_extenso, filtrar_movimentos, saudacao,
+    Caixa, _minutos_aberto, _tempo_aberto, data_por_extenso, filtrar_movimentos,
 )
 
 MOVS = [
@@ -35,11 +35,8 @@ def test_filtros_separam_vendas_fiado_e_sangria():
     assert len(filtrar_movimentos(MOVS, None)) == 4
 
 
-def test_saudacao_e_data_por_extenso():
-    assert saudacao(datetime(2026, 11, 15, 8)) == "Bom dia"
-    assert saudacao(datetime(2026, 11, 15, 14)) == "Boa tarde"
-    assert saudacao(datetime(2026, 11, 15, 21)) == "Boa noite"
-    assert data_por_extenso(datetime(2026, 11, 15)) == "DOMINGO · 15 DE NOVEMBRO"
+def test_data_por_extenso():
+    assert data_por_extenso(datetime(2026, 11, 15)) == "Domingo · 15 de novembro"
 
 
 def test_tempo_aberto_continua_igual():
@@ -103,7 +100,7 @@ def test_sem_caixa_mostra_boas_vindas_e_ultimo_fechamento(monkeypatch):
     monkeypatch.setattr(tela, "rodar_em_thread", lambda *a, **k: None)
     c._ao_carregar_sucesso((None, None, []))
     assert c.paginas.currentWidget() is c.pagina_sem_caixa
-    assert c.lbl_saudacao.text().endswith("André")
+    assert c.lbl_titulo.text() == "Caixa fechado"
     assert c.secao_ultimo.isHidden()
 
     ontem = (datetime.now() - timedelta(days=1)).replace(hour=19, minute=40).isoformat()

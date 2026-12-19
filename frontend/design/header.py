@@ -830,13 +830,13 @@ class Header(QFrame):
         # do proprio botao pra nao precisar de layout proprio, so uma
         # geometria fixa (o botao tem tamanho fixo 38x38)
         self._badge_aprovacoes = QLabel(self.bt_notificacoes)
-        self._badge_aprovacoes.setGeometry(22, 1, 17, 17)
+        self._badge_aprovacoes.setGeometry(18, 0, 20, 20)
         self._badge_aprovacoes.setAlignment(Qt.AlignCenter)
         self._badge_aprovacoes.setStyleSheet(f"""
             background: {tokens.ERRO};
             color: {tokens.TEXTO_CLARO};
-            border-radius: 8px;
-            font-size: 9px;
+            border-radius: 10px;
+            font-size: 12px;
             font-weight: 700;
         """)
         self._badge_aprovacoes.hide()

@@ -109,7 +109,7 @@ class RegistrarPagamentoDialog(DialogoPadrao):
 
         lbl_prefixo = QLabel("R$")
         lbl_prefixo.setStyleSheet(f"""
-            background:transparent; font-size:18px; font-weight:700;
+            background:transparent; font-size:17px; font-weight:700;
             color:{tokens.TEXTO_TERCIARIO};
         """)
         layout_caixa_valor.addWidget(lbl_prefixo)

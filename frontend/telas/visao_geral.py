@@ -228,7 +228,7 @@ class CardMetrica(QFrame):
 
         self.lbl_valor = QLabel("R$ 0,00")
         self.lbl_valor.setStyleSheet(
-            f"background:transparent; border:none; font-size:24px; "
+            f"background:transparent; border:none; font-size:28px; "
             f"font-weight:700; color:{tokens.TEXTO};"
         )
 
@@ -349,7 +349,7 @@ class VisaoGeral(QWidget):
                 color:{tokens.TEXTO};
                 border:1px solid {tokens.BORDA};
                 border-radius:8px;
-                font-size:16px;
+                font-size:17px;
             }}
             QPushButton:hover {{
                 border:1px solid {tokens.TEXTO_TERCIARIO};

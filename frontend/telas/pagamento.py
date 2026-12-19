@@ -542,7 +542,7 @@ class PagamentoWindow(QDialog):
 
         lbl_prefixo = QLabel("R$")
         lbl_prefixo.setStyleSheet(
-            f"background:transparent; border:none; font-size:22px; "
+            f"background:transparent; border:none; font-size:20px; "
             f"font-weight:700; color:{tokens.TEXTO_TERCIARIO};"
         )
         caixa_layout.addWidget(lbl_prefixo)
@@ -1124,7 +1124,7 @@ class PagamentoWindow(QDialog):
 
         lbl_valor = QLabel(f"R$ {_fmt(pagamento['valor'])}")
         lbl_valor.setStyleSheet(
-            f"background:transparent; border:none; font-size:16px; "
+            f"background:transparent; border:none; font-size:17px; "
             f"font-weight:700; color:{tokens.TEXTO};"
         )
         layout.addWidget(lbl_valor)

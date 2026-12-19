@@ -37,7 +37,7 @@ class HistoricoPrecosDialog(QDialog):
         titulo = QLabel(f"Histórico de Preços -- {nome_produto}")
         titulo.setWordWrap(True)
         titulo.setStyleSheet(
-            f"background:transparent; font-size:16px; "
+            f"background:transparent; font-size:17px; "
             f"font-weight:bold; color:{tokens.TEXTO};"
         )
         layout.addWidget(titulo)

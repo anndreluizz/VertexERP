@@ -361,7 +361,7 @@ class LayoutMixin:
         self.campo_codigo.setStyleSheet(f"""
             QLineEdit {{
                 border: none; outline: none; background: transparent;
-                color: {tokens.TEXTO}; font-size: 19px; font-weight: 700;
+                color: {tokens.TEXTO}; font-size: 20px; font-weight: 700;
                 placeholder-text-color: {tokens.TEXTO_SECUNDARIO};
             }}
         """)
@@ -461,7 +461,7 @@ class LayoutMixin:
         self.lbl_ultimo_nome = QLabel()
         self.lbl_ultimo_nome.setStyleSheet(f"""
             background:transparent; color:{tokens.TEXTO};
-            font-size:24px; font-weight:700;
+            font-size:20px; font-weight:700;
         """)
 
         self.lbl_ultimo_conta = QLabel()

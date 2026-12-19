@@ -316,7 +316,7 @@ class FecharCaixaWindow(DialogoPadrao):
         linha_valor.setContentsMargins(16, 4, 16, 4)
         lbl_rs = QLabel("R$")
         lbl_rs.setStyleSheet(f"""
-            background:transparent; border:none; font-size:22px;
+            background:transparent; border:none; font-size:20px;
             font-weight:700; color:{tokens.TEXTO_TERCIARIO};
         """)
         self.valor_input = QLineEdit()

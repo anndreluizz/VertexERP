@@ -459,7 +459,7 @@ class LancarFiadoDialog(DialogoPadrao):
         linha_valores.addLayout(col_atual)
 
         seta = QLabel("→")
-        seta.setStyleSheet(f"background:transparent; color:{tokens.TEXTO_TERCIARIO}; font-size:16px;")
+        seta.setStyleSheet(f"background:transparent; color:{tokens.TEXTO_TERCIARIO}; font-size:17px;")
         linha_valores.addWidget(seta, 0, Qt.AlignVCenter)
 
         col_novo = QVBoxLayout()

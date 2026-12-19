@@ -163,7 +163,7 @@ class CarrinhoMixin:
             self.lbl_ultimo_nome.setText("Aguardando produto...")
             self.lbl_ultimo_nome.setStyleSheet(f"""
                 background:transparent; color:{tokens.TEXTO_TERCIARIO};
-                font-size:24px; font-weight:700;
+                font-size:20px; font-weight:700;
             """)
             self.lbl_ultimo_conta.setText("")
             self.lbl_ultimo_total.setText("")
@@ -174,7 +174,7 @@ class CarrinhoMixin:
         self.lbl_ultimo_nome.setText(item["nome"])
         self.lbl_ultimo_nome.setStyleSheet(f"""
             background:transparent; color:{tokens.TEXTO};
-            font-size:24px; font-weight:700;
+            font-size:20px; font-weight:700;
         """)
         self.lbl_ultimo_conta.setText(
             f"{formatar_quantidade(item['quantidade'], item.get('unidade'))} × {formatar_moeda(item['preco'])}"

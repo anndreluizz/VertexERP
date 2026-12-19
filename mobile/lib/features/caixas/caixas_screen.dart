@@ -47,7 +47,7 @@ class CaixasScreen extends ConsumerWidget {
             ],
           ),
           data: (caixas) {
-            final operadores = operadoresAsync.value ?? const {};
+            final operadores = operadoresAsync.valueOrNull ?? const {};
 
             final abertos = caixas.where((c) => c.aberto).toList();
             final fechados = caixas.where((c) => !c.aberto).toList();

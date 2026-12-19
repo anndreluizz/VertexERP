@@ -92,7 +92,7 @@ class _VenderScreenState extends ConsumerState<VenderScreen> {
     final caixaAsync = ref.watch(caixaAbertoProvider);
     // otimista: a pilula troca na hora, antes de o servidor responder
     final aberto =
-        ref.watch(caixaOtimistaProvider) ?? (caixaAsync.value != null);
+        ref.watch(caixaOtimistaProvider) ?? (caixaAsync.valueOrNull != null);
 
     return Scaffold(
       body: Column(

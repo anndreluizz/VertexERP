@@ -42,6 +42,10 @@ class ApiClient {
     if (!kIsWeb) {
       (_dio.httpClientAdapter as IOHttpClientAdapter).createHttpClient = () {
         final client = HttpClient();
+        // o servidor (uvicorn) fecha conexao parada em 5 s e o HttpClient do
+        // Dart guarda por 15 s: reusar uma conexao ja fechada dava "Connection
+        // closed before full header" e acendia o aviso de sem internet.
+        client.idleTimeout = const Duration(seconds: 3);
         client.badCertificateCallback = _validarCertificado;
         return client;
       };

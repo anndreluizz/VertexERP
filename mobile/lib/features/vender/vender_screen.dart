@@ -296,7 +296,7 @@ class _VenderScreenState extends ConsumerState<VenderScreen> {
                 for (final c in categorias) ...[
                   const SizedBox(width: 8),
                   ChoiceChip(
-                    label: Text(c),
+                    label: Text(nomeProduto(c)),
                     selected: categoria == c,
                     onSelected: (_) => setState(() => _categoria = c),
                   ),

@@ -886,6 +886,15 @@ class DialogoPadrao(QDialog):
     MEDIO = 760
     GRANDE = 860
 
+    def showEvent(self, evento):
+        super().showEvent(evento)
+        # fade curto na 1a vez que aparece (dialogos de cadastro/consulta; o
+        # Pagamento nao herda daqui, entao a venda nao ganha nem 1 ms)
+        if not getattr(self, "_entrou", False) and self.isWindow():
+            self._entrou = True
+            from design.animations import fade_in
+            fade_in(self, 120)
+
     def __init__(
         self, titulo, subtitulo, icone_nome,
         cor=None, cor_fundo=None, largura=MEDIO, parent=None, cor_fim=None,

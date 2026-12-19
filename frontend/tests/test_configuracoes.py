@@ -54,6 +54,29 @@ def test_clicar_em_hardware_abre_a_aba_certa():
     assert tela.bt_hardware.isChecked()
 
 
+    # usuarios, perfis e auditoria: paginas da propria tela (sem janela) e
+    # so' vao ao servidor quando abertas
+    with mock.patch("telas.gerenciar_usuarios.PaginaUsuarios.carregar") as usuarios, \
+         mock.patch("telas.gerenciar_perfis.PaginaPerfis.carregar") as perfis, \
+         mock.patch("telas.log_auditoria.PaginaAuditoria.carregar") as auditoria:
+        assert not (usuarios.called or perfis.called or auditoria.called)
+
+        tela.bt_usuarios_menu.click()
+        assert tela.paginas.currentIndex() == 9
+        assert tela.bt_usuarios_menu.isChecked()
+        assert not tela.barra_salvar.isVisible()
+        usuarios.assert_called_once()
+
+        tela.pagina_usuarios.abrir_perfis.emit()
+        assert tela.paginas.currentIndex() == 10
+        assert tela.bt_perfis_menu.isChecked()
+        perfis.assert_called_once()
+
+        tela.pagina_usuarios.abrir_auditoria.emit()
+        assert tela.paginas.currentIndex() == 11
+        auditoria.assert_called_once()
+
+
 def test_lojas_desativada_some_do_combo_do_terminal_e_tem_botoes():
     tela = _tela_configuracoes()
     lojas = [
@@ -132,30 +155,11 @@ def test_mascarar_dados_clientes_carrega_e_salva():
     assert tela._salvar_dados_pendente["mascarar_dados_clientes"] is True
 
 
-def test_usuarios_e_perfis_e_pagina_da_propria_tela_e_nao_janela():
-    tela = _tela_configuracoes()
-    with mock.patch("telas.gerenciar_usuarios.PaginaUsuarios.carregar"):
-        tela.bt_usuarios_menu.click()
-
-    assert tela.paginas.currentIndex() == 9
-    assert tela.bt_usuarios_menu.isChecked()
-    assert not tela.barra_salvar.isVisible()
-
-
-def test_perfis_de_acesso_e_pagina_e_o_botao_da_lista_de_usuarios_leva_pra_ela():
-    tela = _tela_configuracoes()
-    with mock.patch("telas.gerenciar_usuarios.PaginaUsuarios.carregar"), \
-         mock.patch("telas.gerenciar_perfis.PaginaPerfis.carregar"):
-        tela.pagina_usuarios.abrir_perfis.emit()
-
-    assert tela.paginas.currentIndex() == 10
-    assert tela.bt_perfis_menu.isChecked()
-
-
-def test_auditoria_e_pagina_filtra_por_texto_e_tem_nome_em_portugues():
+def test_pagina_de_auditoria_filtra_por_texto_e_mostra_nome_em_portugues():
     from datetime import datetime
-    tela = _tela_configuracoes()
-    pagina = tela.pagina_auditoria
+    from telas.log_auditoria import PaginaAuditoria
+
+    pagina = PaginaAuditoria()
     agora = datetime.now().isoformat()
     pagina._nomes_acao = {"produtos.excluir": "Excluir produtos"}
     pagina._logs = [

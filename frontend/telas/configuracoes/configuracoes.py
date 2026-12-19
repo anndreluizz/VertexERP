@@ -272,7 +272,8 @@ class Configuracoes(PaginasMixin, ImpressoraMixin, LojasMixin, BackupMixin, QWid
         self.pagina_usuarios = PaginaUsuarios()
         self.pagina_usuarios.abrir_perfis.connect(lambda: self._selecionar_aba(10))
         self.paginas.addWidget(self.pagina_usuarios)
-        self.paginas.addWidget(PaginaPerfis())
+        self.pagina_perfis = PaginaPerfis()
+        self.paginas.addWidget(self.pagina_perfis)
         self.pagina_auditoria = PaginaAuditoria()
         self.paginas.addWidget(self.pagina_auditoria)
         self.pagina_usuarios.abrir_auditoria.connect(lambda: self._selecionar_aba(11))
@@ -358,6 +359,13 @@ class Configuracoes(PaginasMixin, ImpressoraMixin, LojasMixin, BackupMixin, QWid
         self.paginas.setMaximumWidth(1200 if indice >= 9 else 880)
         self.paginas.setCurrentIndex(indice)
         self._atualizar_barra_salvar()
+
+        # usuários, perfis e auditoria pegam a lista atual do servidor a
+        # cada vez que a página é aberta (e só aí, não quando a tela de
+        # Configurações aparece por outro motivo)
+        pagina_com_lista = {9: self.pagina_usuarios, 10: self.pagina_perfis, 11: self.pagina_auditoria}.get(indice)
+        if pagina_com_lista is not None:
+            pagina_com_lista.carregar()
 
         if indice == 8 and not self._backups_carregados:
             self._atualizar_backups()

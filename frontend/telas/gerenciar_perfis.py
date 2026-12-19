@@ -284,11 +284,6 @@ class PaginaPerfis(QWidget):
 
         self._atualizar_modo()
 
-    def showEvent(self, evento):
-        super().showEvent(evento)
-        # a cada vez que a página aparece: pega a lista atual
-        self.carregar()
-
     def _marcar_todas(self, marcar):
         for checkbox in self.checkboxes.values():
             checkbox.setChecked(marcar)

@@ -91,10 +91,6 @@ class PaginaAuditoria(QWidget):
         self.tabela.verticalHeader().setDefaultSectionSize(48)
         raiz.addWidget(self.tabela, 1)
 
-    def showEvent(self, evento):
-        super().showEvent(evento)
-        self.carregar()
-
     def _escolher_periodo(self, chave):
         self._periodo = chave
         for c, chip in self._chips.items():

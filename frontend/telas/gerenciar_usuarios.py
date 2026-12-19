@@ -552,12 +552,6 @@ class PaginaUsuarios(QWidget):
             atalho.setContext(Qt.WidgetWithChildrenShortcut)
             atalho.activated.connect(acao)
 
-    def showEvent(self, evento):
-        super().showEvent(evento)
-        # a cada vez que a página aparece: pega a lista atual (um perfil
-        # pode ter sido criado ou apagado na outra página)
-        self.carregar()
-
     # ======================================
     # PAINEL DO USUÁRIO SELECIONADO
     # ======================================

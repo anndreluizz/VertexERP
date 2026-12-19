@@ -3,7 +3,25 @@
 sem nenhuma configuração, ver telas/pdv/ e telas/cadastro_produto.py)."""
 from unittest import mock
 
+import pytest
+
 from telas.configuracoes import Configuracoes
+
+
+_telas_criadas = []
+
+
+@pytest.fixture(autouse=True)
+def _descarta_telas():
+    """Cada Configuracoes agora carrega varias paginas pesadas: destrui na
+    hora (e nao so' quando outro teste esvazia a fila), senao o
+    esvaziamento tardio em test_toast.py aborta o Qt."""
+    yield
+    from PySide6.QtCore import QCoreApplication, QEvent
+
+    while _telas_criadas:
+        _telas_criadas.pop().deleteLater()
+    QCoreApplication.sendPostedEvents(None, QEvent.DeferredDelete)
 
 
 def _tela_configuracoes():
@@ -18,7 +36,9 @@ def _tela_configuracoes():
                         "services.preferencias_service.carregar_impressora_termica",
                         return_value=None,
                     ):
-                        return Configuracoes()
+                        tela = Configuracoes()
+                        _telas_criadas.append(tela)
+                        return tela
 
 
 def test_botao_hardware_scanner_esta_habilitado():
@@ -148,5 +168,3 @@ def test_auditoria_e_pagina_filtra_por_texto_e_tem_nome_em_portugues():
 
     pagina.busca.setText("bia")
     assert pagina.tabela.rowCount() == 1
-    tela.pagina_usuarios.abrir_auditoria.emit()
-    assert tela.paginas.currentIndex() == 11

@@ -26,7 +26,7 @@ class HistoricoEnviosDialog(QDialog):
 
         self.venda_id = venda_id
 
-        self.setWindowTitle("Histórico de Envios")
+        self.setWindowTitle("Histórico de envios")
         self.setMinimumSize(560, 420)
         self.setStyleSheet(f"background:{tokens.FUNDO};")
 

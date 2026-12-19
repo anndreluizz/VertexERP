@@ -105,7 +105,7 @@ class ContagemEstoque(QWidget):
         col_titulo = QVBoxLayout()
         col_titulo.setSpacing(0)
 
-        titulo = QLabel("Contagem de Inventário")
+        titulo = QLabel("Contagem de inventário")
         titulo.setStyleSheet(
             f"background:transparent; font-size:{tokens.TAMANHO_LG}px; "
             f"font-weight:700; color:{tokens.TEXTO};"
@@ -196,7 +196,7 @@ class ContagemEstoque(QWidget):
         acoes_layout = QHBoxLayout()
         acoes_layout.setSpacing(8)
 
-        self.bt_registrar = QPushButton("Registrar Contagem")
+        self.bt_registrar = QPushButton("Registrar contagem")
         self.bt_registrar.setMinimumHeight(38)
         self.bt_registrar.setCursor(Qt.PointingHandCursor)
         self.bt_registrar.setStyleSheet(
@@ -205,7 +205,7 @@ class ContagemEstoque(QWidget):
         self.bt_registrar.clicked.connect(self.registrar_contagem)
         acoes_layout.addWidget(self.bt_registrar)
 
-        self.bt_finalizar = QPushButton("Finalizar Contagem")
+        self.bt_finalizar = QPushButton("Finalizar contagem")
         self.bt_finalizar.setMinimumHeight(38)
         self.bt_finalizar.setCursor(Qt.PointingHandCursor)
         self.bt_finalizar.setStyleSheet(
@@ -216,7 +216,7 @@ class ContagemEstoque(QWidget):
 
         acoes_layout.addStretch()
 
-        self.bt_cancelar = QPushButton("Cancelar Contagem")
+        self.bt_cancelar = QPushButton("Cancelar contagem")
         self.bt_cancelar.setMinimumHeight(38)
         self.bt_cancelar.setCursor(Qt.PointingHandCursor)
         self.bt_cancelar.setStyleSheet(

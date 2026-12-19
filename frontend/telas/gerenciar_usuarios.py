@@ -685,7 +685,7 @@ class GerenciarUsuariosDialog(DialogoPadrao):
 
     def _botoes_acesso(self, usuario):
         """Botões com o texto exato do que vão fazer ("Desativar acesso"
-        ou "Reativar acesso"), em vez de "Ativar / Desativar"."""
+        ou "Reativar acesso"), em vez de "Ativar / desativar"."""
 
         self._esvaziar(self.slot_acesso)
 

@@ -131,7 +131,7 @@ class Configuracoes(PaginasMixin, ImpressoraMixin, LojasMixin, BackupMixin, QWid
         col_titulo.addWidget(titulo)
         col_titulo.addWidget(subtitulo)
 
-        bt_usuarios = BotaoSecundario("Gerenciar Usuários", icone_nome="user")
+        bt_usuarios = BotaoSecundario("Gerenciar usuários", icone_nome="user")
         bt_usuarios.clicked.connect(self.abrir_gerenciar_usuarios)
 
         cabecalho.addWidget(self.bt_voltar)

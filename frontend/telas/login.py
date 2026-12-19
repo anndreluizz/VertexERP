@@ -532,7 +532,7 @@ class LoginWindow(QWidget):
 
             QMessageBox.critical(
                 self,
-                "Servidor Offline",
+                "Servidor offline",
                 "Não foi possível conectar ao Backend.\n\n"
                 "Verifique se o FastAPI está executando.",
             )

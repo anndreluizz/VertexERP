@@ -49,7 +49,7 @@ class TransferenciaEstoque(QWidget):
         self.bt_transferir = montar_pagina_movimento(
             self,
             icone_nome="store",
-            titulo="Transferência entre Lojas",
+            titulo="Transferência entre lojas",
             subtitulo="Dá saída na origem e entrada no destino ao mesmo tempo, com registro no histórico.",
             titulo_formulario="Nova transferência",
             rotulo_extra="Loja de destino",
@@ -92,7 +92,7 @@ class TransferenciaEstoque(QWidget):
     def _ao_pesquisar_produto_sucesso(self, produtos):
 
         tela = PesquisaWindow(
-            titulo="Pesquisar Produto",
+            titulo="Pesquisar produto",
             colunas=["Código", "Nome", "Categoria", "Estoque"],
             campos=["codigo", "nome", "categoria", "estoque"],
             dados=produtos,

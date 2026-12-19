@@ -1454,7 +1454,7 @@ class Clientes(QWidget):
                 escritor = csv.writer(arquivo, delimiter=";")
                 escritor.writerow([
                     "Nome", "Telefone", "CPF/CNPJ", "E-mail",
-                    "Saldo Devedor", "Última Movimentação", "Status",
+                    "Saldo devedor", "Última movimentação", "Status",
                 ])
 
                 for cliente in self._clientes_filtrados:

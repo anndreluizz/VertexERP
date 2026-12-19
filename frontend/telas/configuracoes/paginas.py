@@ -52,7 +52,7 @@ class PaginasMixin:
         col_logo = QVBoxLayout()
         col_logo.setSpacing(8)
 
-        bt_escolher_logo = BotaoSecundario("Escolher Logo", icone_nome="package")
+        bt_escolher_logo = BotaoSecundario("Escolher logo", icone_nome="package")
         bt_escolher_logo.setMinimumHeight(38)
         bt_escolher_logo.clicked.connect(self.escolher_logo)
 
@@ -328,7 +328,7 @@ class PaginasMixin:
     def escolher_logo(self):
 
         caminho, _ = QFileDialog.getOpenFileName(
-            self, "Escolher Logo", "", "Imagens (*.jpg *.jpeg *.png)"
+            self, "Escolher logo", "", "Imagens (*.jpg *.jpeg *.png)"
         )
 
         if not caminho:

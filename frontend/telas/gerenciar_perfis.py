@@ -155,7 +155,7 @@ class GerenciarPerfisDialog(DialogoPadrao):
 
     def __init__(self, parent=None):
         super().__init__(
-            "Perfis de Acesso", "Escolha o que cada tipo de funcionário pode fazer",
+            "Perfis de acesso", "Escolha o que cada tipo de funcionário pode fazer",
             "lock", largura=DialogoPadrao.GRANDE, parent=parent,
         )
         self.resize(DialogoPadrao.GRANDE, 700)

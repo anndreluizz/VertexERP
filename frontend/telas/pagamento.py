@@ -705,11 +705,11 @@ class PagamentoWindow(QDialog):
 
         for tecla, rotulo in (
             ("1-5", "Forma"),
-            ("Enter", "Lançar / Finalizar"),
+            ("Enter", "Lançar / finalizar"),
             ("Del", "Remover pagamento"),
             ("F2", "Cliente"),
             ("F3", "Finalizar"),
-            ("Esc", "Voltar / Cancelar"),
+            ("Esc", "Voltar / cancelar"),
         ):
             layout.addLayout(self._item_atalho(tecla, rotulo))
 

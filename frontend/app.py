@@ -132,7 +132,7 @@ if endereco_salvo:
 def _servidor_offline():
     QMessageBox.critical(
         None,
-        "Servidor Offline",
+        "Servidor offline",
         f"Não foi possível conectar ao servidor em {api.URL}.\n\n"
         "Verifique o endereço configurado e se o computador servidor "
         "está ligado e acessível pela rede.",

@@ -27,7 +27,7 @@ class LogAuditoriaDialog(QDialog):
     def __init__(self, parent=None):
         super().__init__(parent)
 
-        self.setWindowTitle("Log de Auditoria")
+        self.setWindowTitle("Log de auditoria")
         self.resize(720, 560)
         self.setStyleSheet(f"background:{tokens.CARD};")
 
@@ -35,7 +35,7 @@ class LogAuditoriaDialog(QDialog):
         layout.setContentsMargins(24, 24, 24, 24)
         layout.setSpacing(16)
 
-        titulo = QLabel("Log de Auditoria")
+        titulo = QLabel("Log de auditoria")
         titulo.setStyleSheet(f"""
             background:transparent; font-size:{tokens.TAMANHO_LG}px;
             font-weight:700; color:{tokens.TEXTO};

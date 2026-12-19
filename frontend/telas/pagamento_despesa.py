@@ -97,7 +97,7 @@ class PagamentoDespesaDialog(QDialog):
         self.comprovante_nome_arquivo = None
         self.comprovante_tipo_arquivo = None
 
-        self.setWindowTitle("Pagamento de Despesa")
+        self.setWindowTitle("Pagamento de despesa")
         tamanho_fixo_seguro(self, DialogoPadrao.MEDIO, 700)
         self.setStyleSheet(f"background:{tokens.CARD};")
 
@@ -198,7 +198,7 @@ class PagamentoDespesaDialog(QDialog):
         linha_comprovante = QHBoxLayout()
         linha_comprovante.setSpacing(8)
 
-        bt_anexar_comprovante = QPushButton("Anexar Comprovante")
+        bt_anexar_comprovante = QPushButton("Anexar comprovante")
         bt_anexar_comprovante.setCursor(Qt.PointingHandCursor)
         bt_anexar_comprovante.setAutoDefault(False)
         bt_anexar_comprovante.setMinimumHeight(38)
@@ -310,7 +310,7 @@ class PagamentoDespesaDialog(QDialog):
     def escolher_comprovante(self):
 
         caminho, _ = QFileDialog.getOpenFileName(
-            self, "Anexar Comprovante", "",
+            self, "Anexar comprovante", "",
             "Documentos (*.pdf *.jpg *.jpeg *.png)",
         )
 
@@ -401,7 +401,7 @@ class PagamentoDespesaDialog(QDialog):
         self._pagamento_confirmado = True
 
         self.cabecalho.definir_texto(
-            "Pagamento Confirmado", "Despesa marcada como paga com sucesso"
+            "Pagamento confirmado", "Despesa marcada como paga com sucesso"
         )
         self.cabecalho.definir_icone("check", tokens.SUCESSO)
 

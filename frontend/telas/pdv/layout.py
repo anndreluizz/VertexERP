@@ -171,7 +171,7 @@ class LayoutMixin:
             font-size:{tokens.TAMANHO_MD}px;
         """)
 
-        self.bt_retomar = self._botao_ghost_cabecalho("Vendas Suspensas")
+        self.bt_retomar = self._botao_ghost_cabecalho("Vendas suspensas")
         self.bt_retomar.setEnabled(False)
         self.bt_retomar.clicked.connect(self.abrir_vendas_suspensas)
 

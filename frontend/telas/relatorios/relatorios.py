@@ -102,7 +102,7 @@ class Relatorios(FinanceiroMixin, CaixaMixin, EstoqueMixin, IndicadoresMixin, Me
         cabecalho.addLayout(col_titulo)
         cabecalho.addStretch()
 
-        self.bt_imprimir = BotaoSecundario("Imprimir Relatório", icone_nome="printer")
+        self.bt_imprimir = BotaoSecundario("Imprimir relatório", icone_nome="printer")
         self.bt_imprimir.clicked.connect(self.imprimir_relatorio_financeiro)
         cabecalho.addWidget(self.bt_imprimir)
 

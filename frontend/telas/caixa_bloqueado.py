@@ -19,7 +19,7 @@ class CaixaBloqueadoDialog(QDialog):
 
         self.abrir_solicitado = False
 
-        self.setWindowTitle("Caixa Fechado")
+        self.setWindowTitle("Caixa fechado")
         tamanho_fixo_seguro(self, 400, 320)
         self.setStyleSheet(f"background:{tokens.CARD};")
 

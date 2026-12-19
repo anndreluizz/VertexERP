@@ -1126,7 +1126,7 @@ class Header(QFrame):
             item_tema.clicked.connect(self._alternar_tema)
             popover.layout_corpo.addWidget(item_tema)
 
-        item_senha = _ItemMenu("Trocar Senha", icone_nome="lock")
+        item_senha = _ItemMenu("Trocar senha", icone_nome="lock")
         item_senha.clicked.connect(popover.close)
         item_senha.clicked.connect(self.solicitou_trocar_senha)
 

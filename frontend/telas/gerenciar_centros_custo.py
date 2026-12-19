@@ -21,7 +21,7 @@ class GerenciarCentrosCustoDialog(DialogoGerenciar):
 
     def __init__(self, parent=None):
         super().__init__(
-            "Centros de Custo", "Separe as despesas por setor ou área da loja", "bar-chart-2",
+            "Centros de custo", "Separe as despesas por setor ou área da loja", "bar-chart-2",
             "Novo centro de custo...", "centro de custo", "centros de custo",
             maiusculas=False, parent=parent,
         )

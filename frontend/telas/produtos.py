@@ -1640,7 +1640,7 @@ class Produtos(QWidget):
                 escritor = csv.writer(arquivo, delimiter=";")
                 escritor.writerow([
                     "Código", "Código de barras", "Produto", "Categoria",
-                    "Estoque", "Estoque Mínimo", "Preço de Venda", "Status",
+                    "Estoque", "Estoque mínimo", "Preço de venda", "Status",
                 ])
 
                 for produto in self.produtos_exibidos:

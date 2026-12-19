@@ -61,7 +61,7 @@ class ConciliacaoBancaria(QWidget):
         layout.setContentsMargins(32, 24, 32, 24)
         layout.setSpacing(16)
 
-        titulo = QLabel("Conciliação Bancária")
+        titulo = QLabel("Conciliação bancária")
         titulo.setStyleSheet(
             f"background:transparent; font-size:{tokens.TAMANHO_XL}px; "
             f"font-weight:700; color:{tokens.TEXTO};"

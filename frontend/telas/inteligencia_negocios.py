@@ -213,7 +213,7 @@ class InteligenciaNegocios(QWidget):
         layout.addWidget(self.secao_recomendacoes)
 
         # ---------------- tabelas ----------------
-        self.secao_lojas = SecaoCard("Matriz × Filial", "store")
+        self.secao_lojas = SecaoCard("Matriz × filial", "store")
         self.tabela_lojas = tabela_lista([
             "Loja", "Faturamento", "Vendas", "Ticket médio", "À vista", "A prazo",
             "Fiado recebido", "Contas 30 dias", "Nos caixas abertos",

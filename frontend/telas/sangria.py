@@ -301,7 +301,7 @@ class SangriaWindow(MovimentoGavetaDialog):
         super().__init__(
             "Sangria", "Retirada de dinheiro da gaveta",
             "arrow-down", tokens.ERRO, tokens.ERRO_CLARO,
-            "Motivo da sangria", BotaoPerigo("Confirmar Sangria", icone_nome="check"),
+            "Motivo da sangria", BotaoPerigo("Confirmar sangria", icone_nome="check"),
             tokens.ERRO_ESCURA,
             [50, 100, 200, 300, 500],
             ["Levado ao cofre", "Pagamento de fornecedor", "Retirada do dono"],

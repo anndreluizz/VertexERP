@@ -39,7 +39,7 @@ class ConciliarTransacaoDialog(QDialog):
         self.candidatos = []
         self.conciliado = False
 
-        self.setWindowTitle("Conciliar Transação")
+        self.setWindowTitle("Conciliar transação")
         self.resize(520, 460)
         self.setStyleSheet(f"background:{tokens.CARD};")
 
@@ -47,7 +47,7 @@ class ConciliarTransacaoDialog(QDialog):
         layout.setContentsMargins(24, 24, 24, 24)
         layout.setSpacing(16)
 
-        titulo = QLabel("Conciliar Transação")
+        titulo = QLabel("Conciliar transação")
         titulo.setStyleSheet(f"""
             background:transparent; font-size:{tokens.TAMANHO_LG}px;
             font-weight:700; color:{tokens.TEXTO};

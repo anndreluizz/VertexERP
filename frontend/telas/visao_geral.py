@@ -483,13 +483,13 @@ class VisaoGeral(QWidget):
         # ======================
 
         self.painel_transacoes = PainelSecao(
-            "🛒", "Últimas Transações"
+            "🛒", "Últimas transações"
         )
 
         self.tabela_transacoes = QTableWidget()
         self.tabela_transacoes.setColumnCount(4)
         self.tabela_transacoes.setHorizontalHeaderLabels([
-            "Hora", "ID Venda", "Pagamento", "Total Bruto",
+            "Hora", "ID Venda", "Pagamento", "Total bruto",
         ])
         self.tabela_transacoes.verticalHeader().setDefaultSectionSize(40)
         self.tabela_transacoes.horizontalHeader().setSectionResizeMode(
@@ -547,7 +547,7 @@ class VisaoGeral(QWidget):
             "🛒", "Top Produtos (Mais Vendidos)"
         )
         self.painel_mapa_horarios = PainelSecao(
-            "🕐", "Mapa de Horários"
+            "🕐", "Mapa de horários"
         )
 
         linha_inferior.addWidget(self.painel_top_produtos, stretch=1)

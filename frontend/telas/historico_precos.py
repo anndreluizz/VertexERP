@@ -26,7 +26,7 @@ class HistoricoPrecosDialog(QDialog):
 
         self.produto_id = produto_id
 
-        self.setWindowTitle("Histórico de Preços")
+        self.setWindowTitle("Histórico de preços")
         self.resize(560, 420)
         self.setStyleSheet(f"background:{tokens.CARD};")
 

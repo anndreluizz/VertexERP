@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../core/formatadores.dart';
 import '../../core/privacidade.dart';
+import '../../core/texto.dart';
 import '../../theme/animacoes.dart';
 import '../../theme/componentes.dart';
 import '../../theme/lista_agrupada.dart';
@@ -72,7 +73,7 @@ final _movimentosProvider = FutureProvider.autoDispose<List<_Mov>>((ref) async {
         lista.add(
           _Mov(
             movimento.data,
-            clienteNome,
+            nomePessoa(clienteNome),
             'recebeu do caderno',
             movimento.valor,
             0,

@@ -143,8 +143,8 @@ class VertexTheme {
         style: ElevatedButton.styleFrom(
           backgroundColor: c.primaria,
           foregroundColor: sobrePrimaria,
-          disabledBackgroundColor: c.borda,
-          disabledForegroundColor: c.textoTerciario,
+          disabledBackgroundColor: c.primariaClara,
+          disabledForegroundColor: c.primaria,
           elevation: 0,
           minimumSize: alturaBotao,
           animationDuration: Duration.zero, // reage no toque, sem atraso
@@ -156,8 +156,8 @@ class VertexTheme {
         style: FilledButton.styleFrom(
           backgroundColor: c.primaria,
           foregroundColor: sobrePrimaria,
-          disabledBackgroundColor: c.borda,
-          disabledForegroundColor: c.textoTerciario,
+          disabledBackgroundColor: c.primariaClara,
+          disabledForegroundColor: c.primaria,
           minimumSize: alturaBotao,
           animationDuration: Duration.zero, // reage no toque, sem atraso
           shape: forma(radiusMd),

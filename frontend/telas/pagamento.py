@@ -654,7 +654,7 @@ class PagamentoWindow(QDialog):
         # ---- pagamentos lancados ----
 
         layout.addSpacing(6)
-        layout.addWidget(self._rotulo_secao("PAGAMENTOS LANÇADOS"))
+        layout.addWidget(self._rotulo_secao("Pagamentos lançados"))
 
         self.lista_pagamentos = QVBoxLayout()
         self.lista_pagamentos.setSpacing(8)
@@ -680,7 +680,7 @@ class PagamentoWindow(QDialog):
         )
         layout.addWidget(self.lbl_aviso)
 
-        self.bt_confirmar = BotaoSucesso("FINALIZAR VENDA (F3)", icone_nome="check")
+        self.bt_confirmar = BotaoSucesso("Finalizar venda (F3)", icone_nome="check")
         self.bt_confirmar.setMinimumHeight(52)
         self.bt_confirmar.setAutoDefault(False)
         self.bt_confirmar.clicked.connect(self.confirmar)

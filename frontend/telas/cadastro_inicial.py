@@ -133,7 +133,7 @@ class CadastroInicialWindow(QWidget):
         super().__init__()
         D.clear()
 
-        self.setWindowTitle("Vertex ERP - Primeiro Acesso")
+        self.setWindowTitle("Vertex ERP - primeiro acesso")
         self.resize(1180, 760)
         self.setMinimumSize(1000, 680)
         self.setWindowState(Qt.WindowMaximized)
@@ -271,10 +271,10 @@ class CadastroInicialWindow(QWidget):
         lay = self._lay
         lay.addLayout(self._linha_progresso(n))
         lay.addStretch(2)
-        etapa = QLabel(f"ETAPA {n + 1} DE 5  ·  {PASSOS_NOMES[n].upper()}")
+        etapa = QLabel(f"Etapa {n + 1} de 5  ·  {PASSOS_NOMES[n]}")
         etapa.setStyleSheet(
             f"background:transparent;color:{T.PRIMARIA};font-size:{T.TAMANHO_XS}px;"
-            f"font-weight:700;letter-spacing:1.4px;"
+            f"font-weight:700;"
         )
         lay.addWidget(etapa)
         lay.addSpacing(8)
@@ -500,7 +500,7 @@ class CadastroInicialWindow(QWidget):
             return
 
         self.eh_primeiro_usuario = eh_primeiro_usuario
-        self.botao.texto_ok = "Conta criada!"
+        self.botao.texto_ok = "Conta criada"
         self.botao.definir("ok")
         # so' o primeiro usuario (admin) monta a loja; os outros vao direto pro fim
         QTimer.singleShot(700, lambda: self.ir(2 if eh_primeiro_usuario else 5))
@@ -510,7 +510,7 @@ class CadastroInicialWindow(QWidget):
         if isinstance(erro, ConnectionError):
             QMessageBox.critical(
                 self,
-                "Servidor Offline",
+                "Servidor offline",
                 "Não foi possível conectar ao Backend.\n\nVerifique se o FastAPI está executando.",
             )
             return
@@ -563,7 +563,7 @@ class CadastroInicialWindow(QWidget):
         dados = _dados_finais(incluir_pix)
 
         def fim():
-            self.botao.texto_ok = "Pronto!"
+            self.botao.texto_ok = "Pronto"
             self.botao.definir("ok")
             QTimer.singleShot(700, lambda: self.ir(5))
 
@@ -588,7 +588,7 @@ class CadastroInicialWindow(QWidget):
         ic.setStyleSheet(f"background:{T.SUCESSO};border-radius:38px;")
         lay.addWidget(ic)
         lay.addSpacing(18)
-        t = QLabel(f"Tudo pronto, {nome}!" if nome else "Tudo pronto!")
+        t = QLabel(f"Tudo pronto, {nome}" if nome else "Tudo pronto")
         t.setStyleSheet(
             f"background:transparent;color:{T.TEXTO};font-size:34px;font-weight:700;"
             f"font-family:'{familia_titulo()}';"

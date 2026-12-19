@@ -18,7 +18,7 @@ class GerenciarCategoriasDespesaDialog(DialogoGerenciar):
 
     def __init__(self, parent=None):
         super().__init__(
-            "Categorias de Despesa", "Agrupe as contas a pagar por tipo de gasto", "file-text",
+            "Categorias de despesa", "Agrupe as contas a pagar por tipo de gasto", "file-text",
             "Nova categoria...", "categoria", "categorias",
             maiusculas=False, parent=parent,
         )

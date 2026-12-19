@@ -143,8 +143,8 @@ class VertexTheme {
         style: ElevatedButton.styleFrom(
           backgroundColor: c.primaria,
           foregroundColor: sobrePrimaria,
-          disabledBackgroundColor: c.borda,
-          disabledForegroundColor: c.textoTerciario,
+          disabledBackgroundColor: c.primariaClara,
+          disabledForegroundColor: c.primaria,
           elevation: 0,
           minimumSize: alturaBotao,
           animationDuration: Duration.zero, // reage no toque, sem atraso
@@ -156,8 +156,8 @@ class VertexTheme {
         style: FilledButton.styleFrom(
           backgroundColor: c.primaria,
           foregroundColor: sobrePrimaria,
-          disabledBackgroundColor: c.borda,
-          disabledForegroundColor: c.textoTerciario,
+          disabledBackgroundColor: c.primariaClara,
+          disabledForegroundColor: c.primaria,
           minimumSize: alturaBotao,
           animationDuration: Duration.zero, // reage no toque, sem atraso
           shape: forma(radiusMd),
@@ -412,9 +412,9 @@ class VertexTheme {
         color: c.textoSecundario,
       ),
       labelSmall: TextStyle(
-        fontSize: 11,
-        fontWeight: FontWeight.w700,
-        letterSpacing: 0.4,
+        fontSize: 12,
+        fontWeight: FontWeight.w600,
+        letterSpacing: 0,
         color: c.textoSecundario,
       ),
     ).apply(fontFamily: 'Figtree');

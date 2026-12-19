@@ -27,7 +27,7 @@ class TrocarSenhaDialog(QDialog):
     def __init__(self, parent=None):
         super().__init__(parent)
 
-        self.setWindowTitle("Trocar Senha")
+        self.setWindowTitle("Trocar senha")
         tamanho_fixo_seguro(self, 400, 380)
         self.setStyleSheet(f"background:{tokens.CARD};")
 
@@ -35,10 +35,10 @@ class TrocarSenhaDialog(QDialog):
         layout.setContentsMargins(32, 24, 32, 24)
         layout.setSpacing(8)
 
-        titulo = QLabel("Trocar Senha")
+        titulo = QLabel("Trocar senha")
         titulo.setStyleSheet(f"""
             background:transparent; font-size:{tokens.TAMANHO_XL}px;
-            font-weight:700; color:{tokens.TEXTO};
+            font-weight:600; color:{tokens.TEXTO};
         """)
 
         subtitulo = QLabel("Confirme a senha atual pra definir uma nova.")
@@ -83,7 +83,7 @@ class TrocarSenhaDialog(QDialog):
         lbl = QLabel(rotulo)
         lbl.setStyleSheet(f"""
             background:transparent; font-size:{tokens.TAMANHO_XS}px;
-            font-weight:700; color:{tokens.TEXTO_TERCIARIO};
+            font-weight:600; color:{tokens.TEXTO_TERCIARIO};
         """)
 
         campo = QLineEdit()

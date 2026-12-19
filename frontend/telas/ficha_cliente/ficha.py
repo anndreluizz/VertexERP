@@ -32,6 +32,7 @@ from services.cliente_service import (
 from services import cliente_analise
 from services.worker import rodar_em_thread
 from design import tokens
+from design.painel_lateral import ExecEmPainel
 from design.icons import icone
 from utils.formatacao import formatar_moeda
 from design.widgets import (
@@ -79,7 +80,7 @@ class _BarraLimite(QFrame):
         self._ajustar()
 
 
-class FichaClienteDialog(WhatsAppMixin, ObservacoesMixin, HistoricoMixin, ExtratoMixin, QDialog):
+class FichaClienteDialog(ExecEmPainel, WhatsAppMixin, ObservacoesMixin, HistoricoMixin, ExtratoMixin, QDialog):
 
     _TIMELINE_PAGINA = 30  # scroll incremental: 30 lançamentos por vez
 
@@ -223,16 +224,16 @@ class FichaClienteDialog(WhatsAppMixin, ObservacoesMixin, HistoricoMixin, Extrat
         linha_contato.addWidget(self.bt_email)
         linha_contato.addSpacing(6)
 
-        self.bt_editar_cabecalho = BotaoPrimario("Editar Cliente", icone_nome="edit-2")
+        self.bt_editar_cabecalho = BotaoPrimario("Editar cliente", icone_nome="edit-2")
         self.bt_editar_cabecalho.setAutoDefault(False)
         self.bt_editar_cabecalho.clicked.connect(self.editar_cliente)
         linha_contato.addWidget(self.bt_editar_cabecalho)
 
-        # so' admin negativa/desbloqueia (o backend tambem barra)
+        # admin ou perfil com clientes.negativar (o backend tambem barra)
         self.bt_negativar = BotaoPerigo("Negativar", icone_nome="lock")
         self.bt_negativar.setAutoDefault(False)
         self.bt_negativar.clicked.connect(self._alternar_negativado)
-        self.bt_negativar.setVisible(api.usuario_e_admin())
+        self.bt_negativar.setVisible(api.usuario_tem_permissao("clientes.negativar"))
         linha_contato.addWidget(self.bt_negativar)
 
         layout.addLayout(linha_contato)
@@ -291,15 +292,15 @@ class FichaClienteDialog(WhatsAppMixin, ObservacoesMixin, HistoricoMixin, Extrat
         layout = QHBoxLayout()
         layout.setSpacing(8)
 
-        self.bt_lancar_fiado = BotaoPerigo("Lançar Fiado", icone_nome="plus")
+        self.bt_lancar_fiado = BotaoPerigo("Lançar fiado", icone_nome="plus")
         self.bt_lancar_fiado.setAutoDefault(False)
         self.bt_lancar_fiado.clicked.connect(self.lancar_fiado)
 
-        self.bt_pagar = BotaoSucesso("Registrar Pagamento", icone_nome="check")
+        self.bt_pagar = BotaoSucesso("Registrar pagamento", icone_nome="check")
         self.bt_pagar.setAutoDefault(False)
         self.bt_pagar.clicked.connect(self.registrar_pagamento)
 
-        self.bt_extrato = BotaoSecundario("Imprimir Extrato", icone_nome="printer")
+        self.bt_extrato = BotaoSecundario("Imprimir extrato", icone_nome="printer")
         self.bt_extrato.setAutoDefault(False)
         self.bt_extrato.clicked.connect(self.imprimir_extrato)
 
@@ -325,7 +326,7 @@ class FichaClienteDialog(WhatsAppMixin, ObservacoesMixin, HistoricoMixin, Extrat
         "Agosto", "Setembro", "Outubro", "Novembro", "Dezembro",
     )
 
-    _LARGURA_PAINEL_LATERAL = 290
+    _LARGURA_PAINEL_LATERAL = 360
 
     def _construir_painel_lateral(self):
         """Painel lateral recolhível: Detalhes (o que não está nos
@@ -344,6 +345,9 @@ class FichaClienteDialog(WhatsAppMixin, ObservacoesMixin, HistoricoMixin, Extrat
         layout_wrapper.setSpacing(8)
 
         self.painel_lateral = SecaoCard("Detalhes", "user")
+        # margem menor: com 24 de cada lado sobrava pouco pros valores e eles
+        # saiam cortados na direita ("R$ 2.000,", "09/10/20")
+        self.painel_lateral.layout().setContentsMargins(16, 16, 16, 16)
 
         self.bt_recolher_painel = QPushButton()
         self.bt_recolher_painel.setFixedSize(28, 28)
@@ -376,7 +380,7 @@ class FichaClienteDialog(WhatsAppMixin, ObservacoesMixin, HistoricoMixin, Extrat
         self.painel_lateral.corpo.addSpacing(4)
         self.painel_lateral.corpo.addWidget(separador)
 
-        lbl_obs_titulo = QLabel("OBSERVAÇÕES")
+        lbl_obs_titulo = QLabel("Observações")
         lbl_obs_titulo.setStyleSheet(f"""
             background:transparent; color:{tokens.TEXTO_SECUNDARIO};
             font-size:{tokens.TAMANHO_XS}px; font-weight:700;
@@ -508,6 +512,7 @@ class FichaClienteDialog(WhatsAppMixin, ObservacoesMixin, HistoricoMixin, Extrat
         linha.setSpacing(16)
 
         lbl_titulo = QLabel(titulo)
+        lbl_titulo.setWordWrap(True)
         lbl_titulo.setStyleSheet(f"""
             background:transparent; color:{tokens.TEXTO_SECUNDARIO};
             font-size:{tokens.TAMANHO_SM}px;
@@ -543,7 +548,7 @@ class FichaClienteDialog(WhatsAppMixin, ObservacoesMixin, HistoricoMixin, Extrat
         layout.setContentsMargins(24, 16, 24, 16)
         layout.setSpacing(8)
 
-        bt_fechar = BotaoSecundario("Fechar")
+        bt_fechar = BotaoPerigo("Fechar")
         bt_fechar.setMinimumHeight(42)
         bt_fechar.setAutoDefault(False)
         bt_fechar.clicked.connect(self.accept)
@@ -676,7 +681,7 @@ class FichaClienteDialog(WhatsAppMixin, ObservacoesMixin, HistoricoMixin, Extrat
 
         resposta = perguntar(
             self,
-            "Excluir Cliente",
+            "Excluir cliente",
             f"Deseja desativar o cliente\n\n{self.cliente['nome']} ?", sim="Desativar cliente", nao="Cancelar")
 
         if resposta != QMessageBox.Yes:

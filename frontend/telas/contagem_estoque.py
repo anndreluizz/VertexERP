@@ -26,6 +26,7 @@ from services.contagem_estoque_service import (
 from services.worker import rodar_em_thread, em_paralelo
 from widgets.tables.standard_table import StandardTable
 from design import tokens
+from design.fonts import familia_titulo
 from design.icons import icone_pixmap
 from design.widgets import BotaoPrimario, Card
 from widgets.toast import informar
@@ -94,20 +95,12 @@ class ContagemEstoque(QWidget):
         cabecalho = QHBoxLayout()
         cabecalho.setSpacing(16)
 
-        icone_titulo = QLabel()
-        icone_titulo.setFixedSize(36, 36)
-        icone_titulo.setAlignment(Qt.AlignCenter)
-        icone_titulo.setStyleSheet(
-            f"background:{tokens.PRIMARIA_CLARA}; border-radius:{tokens.RADIUS_SM}px;"
-        )
-        icone_titulo.setPixmap(icone_pixmap("check", cor=tokens.PRIMARIA, tamanho=18))
-
         col_titulo = QVBoxLayout()
         col_titulo.setSpacing(0)
 
-        titulo = QLabel("Contagem de Inventário")
+        titulo = QLabel("Contagem de inventário")
         titulo.setStyleSheet(
-            f"background:transparent; font-size:{tokens.TAMANHO_LG}px; "
+            f"background:transparent; font-size:{tokens.TAMANHO_XXL}px; font-family:'{familia_titulo()}'; "
             f"font-weight:700; color:{tokens.TEXTO};"
         )
 
@@ -118,13 +111,12 @@ class ContagemEstoque(QWidget):
         subtitulo.setWordWrap(True)
         subtitulo.setStyleSheet(
             f"background:transparent; font-size:{tokens.TAMANHO_SM}px; "
-            f"color:{tokens.TEXTO_TERCIARIO};"
+            f"color:{tokens.TEXTO_SECUNDARIO};"
         )
 
         col_titulo.addWidget(titulo)
         col_titulo.addWidget(subtitulo)
 
-        cabecalho.addWidget(icone_titulo, 0, Qt.AlignTop)
         cabecalho.addLayout(col_titulo, stretch=1)
         layout.addLayout(cabecalho)
 
@@ -196,7 +188,7 @@ class ContagemEstoque(QWidget):
         acoes_layout = QHBoxLayout()
         acoes_layout.setSpacing(8)
 
-        self.bt_registrar = QPushButton("Registrar Contagem")
+        self.bt_registrar = QPushButton("Registrar contagem")
         self.bt_registrar.setMinimumHeight(38)
         self.bt_registrar.setCursor(Qt.PointingHandCursor)
         self.bt_registrar.setStyleSheet(
@@ -205,7 +197,7 @@ class ContagemEstoque(QWidget):
         self.bt_registrar.clicked.connect(self.registrar_contagem)
         acoes_layout.addWidget(self.bt_registrar)
 
-        self.bt_finalizar = QPushButton("Finalizar Contagem")
+        self.bt_finalizar = QPushButton("Finalizar contagem")
         self.bt_finalizar.setMinimumHeight(38)
         self.bt_finalizar.setCursor(Qt.PointingHandCursor)
         self.bt_finalizar.setStyleSheet(
@@ -216,7 +208,7 @@ class ContagemEstoque(QWidget):
 
         acoes_layout.addStretch()
 
-        self.bt_cancelar = QPushButton("Cancelar Contagem")
+        self.bt_cancelar = QPushButton("Cancelar contagem")
         self.bt_cancelar.setMinimumHeight(38)
         self.bt_cancelar.setCursor(Qt.PointingHandCursor)
         self.bt_cancelar.setStyleSheet(

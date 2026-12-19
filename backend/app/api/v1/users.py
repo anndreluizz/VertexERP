@@ -82,6 +82,20 @@ def atualizar_usuario(
     )
 
 
+@router.delete("/{user_id}")
+def excluir_usuario(
+    user_id: int,
+    db: Session = Depends(get_db),
+    usuario=Depends(get_current_admin),
+):
+    try:
+        UserService.excluir(db, user_id, usuario)
+    except Exception as e:
+        raise HTTPException(status_code=400, detail=str(e))
+
+    return ApiResponse.success(message="Usuário excluído com sucesso.")
+
+
 @router.put("/{user_id}/senha")
 def redefinir_senha(
     user_id: int,

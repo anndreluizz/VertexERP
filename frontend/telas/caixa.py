@@ -235,10 +235,10 @@ FILTROS_MOVIMENTO = [
 # com 24h, ver CaixaResponse.vencido no backend)
 LIMITE_AVISO_MINUTOS = 20 * 60
 
-_DIAS_SEMANA = ["SEGUNDA", "TERÇA", "QUARTA", "QUINTA", "SEXTA", "SÁBADO", "DOMINGO"]
+_DIAS_SEMANA = ["Segunda", "Terça", "Quarta", "Quinta", "Sexta", "Sábado", "Domingo"]
 _MESES = [
-    "JANEIRO", "FEVEREIRO", "MARÇO", "ABRIL", "MAIO", "JUNHO",
-    "JULHO", "AGOSTO", "SETEMBRO", "OUTUBRO", "NOVEMBRO", "DEZEMBRO",
+    "janeiro", "fevereiro", "março", "abril", "maio", "junho",
+    "julho", "agosto", "setembro", "outubro", "novembro", "dezembro",
 ]
 
 
@@ -258,19 +258,10 @@ def _texto_valor_movimento(tipo, valor):
     return texto
 
 
-def saudacao(agora=None):
-    hora = (agora or datetime.now()).hour
-    if hora < 12:
-        return "Bom dia"
-    if hora < 18:
-        return "Boa tarde"
-    return "Boa noite"
-
-
 def data_por_extenso(agora=None):
-    """'DOMINGO · 15 DE NOVEMBRO' (sem depender do locale do Windows)."""
+    """'Domingo · 15 de novembro' (sem depender do locale do Windows)."""
     agora = agora or datetime.now()
-    return f"{_DIAS_SEMANA[agora.weekday()]} · {agora.day} DE {_MESES[agora.month - 1]}"
+    return f"{_DIAS_SEMANA[agora.weekday()]} · {agora.day} de {_MESES[agora.month - 1]}"
 
 
 class _KpiCaixa(QFrame):
@@ -427,8 +418,7 @@ class Caixa(QWidget):
         hero.setMinimumHeight(280)
         hero.setStyleSheet(f"""
             QFrame#heroCaixa {{
-                background: qlineargradient(x1:0, y1:0, x2:1, y2:1,
-                    stop:0 {tokens.SIDEBAR}, stop:1 {tokens.PRIMARIA});
+                background: {tokens.PRIMARIA};
                 border:none; border-radius:{tokens.RADIUS_LG + 6}px;
             }}
         """)
@@ -448,17 +438,16 @@ class Caixa(QWidget):
         textos.setSpacing(8)
         textos.addStretch()
 
-        self.lbl_data_hoje = _rotulo("", tokens.TAMANHO_XS, "rgba(255,255,255,0.7)", 700)
-        self.lbl_saudacao = _rotulo("", 34, "#FFFFFF", 700, titulo=True)
+        self.lbl_data_hoje = _rotulo("", tokens.TAMANHO_BASE, "rgba(255,255,255,0.7)", 600)
+        self.lbl_titulo = _rotulo("Caixa fechado", tokens.TAMANHO_XXL, "#FFFFFF", 700, titulo=True)
         subtitulo = _rotulo(
-            "O caixa está fechado. Abra para liberar a Frente de Caixa e "
-            "começar a registrar vendas.",
+            "Abra para liberar a Frente de Caixa e começar a registrar vendas.",
             tokens.TAMANHO_MD, "rgba(255,255,255,0.8)",
         )
         subtitulo.setWordWrap(True)
 
         textos.addWidget(self.lbl_data_hoje)
-        textos.addWidget(self.lbl_saudacao)
+        textos.addWidget(self.lbl_titulo)
         textos.addWidget(subtitulo)
         textos.addSpacing(14)
 
@@ -467,6 +456,12 @@ class Caixa(QWidget):
 
         self.bt_abrir = BotaoSucesso("Abrir Caixa", icone_nome="wallet")
         self.bt_abrir.setFixedSize(190, 52)
+        self.bt_abrir.setStyleSheet(f"""
+            QPushButton {{ background:{tokens.TEXTO_CLARO}; color:{tokens.PRIMARIA}; border:none;
+                           border-radius:{tokens.RADIUS_MD}px; font-weight:700; font-size:{tokens.TAMANHO_BASE}px; }}
+            QPushButton:hover {{ background:{tokens.PRIMARIA_CLARA}; }}
+            QPushButton:disabled {{ background:rgba(255,255,255,0.45); }}
+        """)
         self.bt_abrir.clicked.connect(self.abrir_caixa)
         botoes.addWidget(self.bt_abrir)
 
@@ -498,7 +493,7 @@ class Caixa(QWidget):
         lay_ultimo = QVBoxLayout(self.secao_ultimo)
         lay_ultimo.setContentsMargins(0, 0, 0, 0)
         lay_ultimo.setSpacing(8)
-        lay_ultimo.addWidget(_rotulo("ÚLTIMO FECHAMENTO", tokens.TAMANHO_XS, tokens.TEXTO_TERCIARIO, 700))
+        lay_ultimo.addWidget(_rotulo("Último fechamento", tokens.TAMANHO_MD, tokens.TEXTO_SECUNDARIO, 600))
 
         tiles = QHBoxLayout()
         tiles.setSpacing(16)
@@ -561,11 +556,6 @@ class Caixa(QWidget):
     def _preparar_sem_caixa(self):
 
         self.lbl_data_hoje.setText(data_por_extenso())
-
-        primeiro_nome = api.nome_usuario().split()[0] if api.nome_usuario() else ""
-        self.lbl_saudacao.setText(
-            f"{saudacao()}, {primeiro_nome}" if primeiro_nome else saudacao()
-        )
 
         self.secao_ultimo.hide()
 
@@ -1111,7 +1101,7 @@ class Caixa(QWidget):
         informar(
             self,
             "Sucesso",
-            "Caixa fechado com sucesso!",
+            "Caixa fechado",
         )
 
         self.carregar()

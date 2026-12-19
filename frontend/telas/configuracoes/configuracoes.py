@@ -17,10 +17,12 @@ from PySide6.QtWidgets import (
 )
 
 from widgets.dialogs.message_dialog import perguntar
-from services.api import configuracoes, atualizar_configuracoes, usuario_e_admin
+from services.api import configuracoes, atualizar_configuracoes, usuario_e_admin, usuario_tem_permissao
 from services.comprovante_service import obter_logo_loja
 from services.worker import rodar_em_thread
-from telas.gerenciar_usuarios import GerenciarUsuariosDialog
+from telas.gerenciar_perfis import PaginaPerfis
+from telas.log_auditoria import PaginaAuditoria
+from telas.gerenciar_usuarios import PaginaUsuarios
 
 from design import tokens
 from design.icons import icone
@@ -48,7 +50,9 @@ PALAVRAS_SECAO = {
     "Hardware e scanner": "leitor scanner codigo de barras balanca gaveta",
     "WhatsApp": "whatsapp mensagem cobranca recibo extrato",
     "E-mail": "email e-mail smtp relatorio",
-    "Usuários e perfis": "usuarios senha perfis vendedor administrador permissao",
+    "Usuários": "usuarios senha vendedor administrador funcionario excluir",
+    "Auditoria": "auditoria registro log historico quem fez acoes",
+    "Perfis de acesso": "perfis permissao cargo gerente caixa estoquista acesso",
     "Backup": "backup copia seguranca restaurar onedrive",
 }
 
@@ -118,29 +122,23 @@ class Configuracoes(PaginasMixin, ImpressoraMixin, LojasMixin, BackupMixin, QWid
 
         titulo = QLabel("Configurações")
         titulo.setStyleSheet(f"""
-            background:transparent; font-size:{tokens.TAMANHO_XL}px;
+            background:transparent; font-size:{tokens.TAMANHO_XXL}px; font-family:'{familia_titulo()}';
             font-weight:700; color:{tokens.TEXTO};
         """)
         subtitulo = QLabel("Ajustes da loja e do sistema")
         subtitulo.setStyleSheet(f"""
-            background:transparent; font-size:{tokens.TAMANHO_XS}px;
-            color:{tokens.TEXTO_TERCIARIO}; font-weight:700;
+            background:transparent; font-size:{tokens.TAMANHO_MD}px;
+            color:{tokens.TEXTO_SECUNDARIO};
         """)
         col_titulo = QVBoxLayout()
         col_titulo.setSpacing(0)
         col_titulo.addWidget(titulo)
         col_titulo.addWidget(subtitulo)
 
-        bt_usuarios = BotaoSecundario("Gerenciar Usuários", icone_nome="user")
-        bt_usuarios.clicked.connect(self.abrir_gerenciar_usuarios)
-
         cabecalho.addWidget(self.bt_voltar)
         cabecalho.addSpacing(4)
         cabecalho.addLayout(col_titulo)
         cabecalho.addStretch()
-        # Vertex 2.0: usuarios virou item do menu (Pessoas e sistema)
-        bt_usuarios.hide()
-
         self.bt_voltar.hide()  # Vertex 2.0: a barra de cima ja' navega
 
         # ======================
@@ -175,10 +173,15 @@ class Configuracoes(PaginasMixin, ImpressoraMixin, LojasMixin, BackupMixin, QWid
         self.bt_lojas = ItemMenuConfig("truck", "Lojas e filiais")
         self.bt_backup = ItemMenuConfig("download", "Backup")
         self.bt_backup.setVisible(usuario_e_admin())
-        self.bt_usuarios_menu = ItemMenuConfig("users", "Usuários e perfis")
-        self.bt_usuarios_menu.setCheckable(False)
-        self.bt_usuarios_menu.clicked.connect(self.abrir_gerenciar_usuarios)
+        self.bt_usuarios_menu = ItemMenuConfig("users", "Usuários")
+        self.bt_usuarios_menu.clicked.connect(lambda: self._selecionar_aba(9))
         self.bt_usuarios_menu.setVisible(usuario_e_admin())
+        self.bt_perfis_menu = ItemMenuConfig("lock", "Perfis de acesso")
+        self.bt_perfis_menu.clicked.connect(lambda: self._selecionar_aba(10))
+        self.bt_perfis_menu.setVisible(usuario_e_admin())
+        self.bt_auditoria_menu = ItemMenuConfig("file-text", "Auditoria")
+        self.bt_auditoria_menu.clicked.connect(lambda: self._selecionar_aba(11))
+        self.bt_auditoria_menu.setVisible(usuario_tem_permissao("auditoria.ver"))
 
         # Vertex 2.0: busca no menu (nome da secao ou palavras: "pix",
         # "cupom", "senha"...)
@@ -200,33 +203,39 @@ class Configuracoes(PaginasMixin, ImpressoraMixin, LojasMixin, BackupMixin, QWid
             lbl = QLabel(texto)
             lbl.setStyleSheet(f"""
                 background:transparent; border:none; font-size:{tokens.TAMANHO_XS}px;
-                font-weight:700; color:{tokens.TEXTO_SECUNDARIO}; letter-spacing:0.8px;
+                font-weight:700; color:{tokens.TEXTO_SECUNDARIO};
                 padding:12px 10px 4px 10px;
             """)
             return lbl
 
         submenu_layout.addWidget(self.busca_config)
-        submenu_layout.addWidget(grupo("LOJA"))
+        submenu_layout.addWidget(grupo("Loja"))
         submenu_layout.addWidget(self.bt_gerais)
         submenu_layout.addWidget(self.bt_lojas)
-        submenu_layout.addWidget(grupo("VENDAS"))
+        submenu_layout.addWidget(grupo("Vendas"))
         submenu_layout.addWidget(self.bt_pix)
         submenu_layout.addWidget(self.bt_atalhos)
         submenu_layout.addWidget(self.bt_impressora)
         submenu_layout.addWidget(self.bt_hardware)
-        submenu_layout.addWidget(grupo("COMUNICAÇÃO"))
+        submenu_layout.addWidget(grupo("Comunicação"))
         submenu_layout.addWidget(self.bt_whatsapp)
         submenu_layout.addWidget(self.bt_email_config)
-        self.lbl_grupo_sistema = grupo("PESSOAS E SISTEMA")
+        self.lbl_grupo_pessoas = grupo("Pessoas e acesso")
+        self.lbl_grupo_pessoas.setVisible(usuario_e_admin() or usuario_tem_permissao("auditoria.ver"))
+        submenu_layout.addWidget(self.lbl_grupo_pessoas)
+        submenu_layout.addWidget(self.bt_usuarios_menu)
+        submenu_layout.addWidget(self.bt_perfis_menu)
+        submenu_layout.addWidget(self.bt_auditoria_menu)
+        self.lbl_grupo_sistema = grupo("Sistema")
         self.lbl_grupo_sistema.setVisible(usuario_e_admin())
         submenu_layout.addWidget(self.lbl_grupo_sistema)
-        submenu_layout.addWidget(self.bt_usuarios_menu)
         submenu_layout.addWidget(self.bt_backup)
 
         self._itens_menu = [
             self.bt_gerais, self.bt_lojas, self.bt_pix, self.bt_atalhos,
             self.bt_impressora, self.bt_hardware, self.bt_whatsapp,
-            self.bt_email_config, self.bt_usuarios_menu, self.bt_backup,
+            self.bt_email_config, self.bt_usuarios_menu, self.bt_perfis_menu,
+            self.bt_auditoria_menu, self.bt_backup,
         ]
         self._visivel_por_permissao = {bt: not bt.isHidden() for bt in self._itens_menu}
         self.busca_config.textChanged.connect(self._filtrar_menu)
@@ -260,6 +269,14 @@ class Configuracoes(PaginasMixin, ImpressoraMixin, LojasMixin, BackupMixin, QWid
         self.paginas.addWidget(self._criar_pagina_hardware())
         self.paginas.addWidget(self._criar_pagina_lojas())
         self.paginas.addWidget(self._criar_pagina_backup())
+        self.pagina_usuarios = PaginaUsuarios()
+        self.pagina_usuarios.abrir_perfis.connect(lambda: self._selecionar_aba(10))
+        self.paginas.addWidget(self.pagina_usuarios)
+        self.pagina_perfis = PaginaPerfis()
+        self.paginas.addWidget(self.pagina_perfis)
+        self.pagina_auditoria = PaginaAuditoria()
+        self.paginas.addWidget(self.pagina_auditoria)
+        self.pagina_usuarios.abrir_auditoria.connect(lambda: self._selecionar_aba(11))
 
         # largura de formulario: campo esticado por 1000px nao parece
         # tela de configuracao (sobra espaco a direita em tela grande)
@@ -334,9 +351,21 @@ class Configuracoes(PaginasMixin, ImpressoraMixin, LojasMixin, BackupMixin, QWid
         self.bt_hardware.setChecked(indice == 6)
         self.bt_lojas.setChecked(indice == 7)
         self.bt_backup.setChecked(indice == 8)
+        self.bt_usuarios_menu.setChecked(indice == 9)
+        self.bt_perfis_menu.setChecked(indice == 10)
+        self.bt_auditoria_menu.setChecked(indice == 11)
 
+        # lista + ficha (usuários, perfis) pedem mais largura que um formulário
+        self.paginas.setMaximumWidth(1200 if indice >= 9 else 880)
         self.paginas.setCurrentIndex(indice)
         self._atualizar_barra_salvar()
+
+        # usuários, perfis e auditoria pegam a lista atual do servidor a
+        # cada vez que a página é aberta (e só aí, não quando a tela de
+        # Configurações aparece por outro motivo)
+        pagina_com_lista = {9: self.pagina_usuarios, 10: self.pagina_perfis, 11: self.pagina_auditoria}.get(indice)
+        if pagina_com_lista is not None:
+            pagina_com_lista.carregar()
 
         if indice == 8 and not self._backups_carregados:
             self._atualizar_backups()
@@ -373,7 +402,7 @@ class Configuracoes(PaginasMixin, ImpressoraMixin, LojasMixin, BackupMixin, QWid
         if indice is not None:
             _icone, titulo, descricao = _SECOES[indice]
             lbl_t = QLabel(titulo)
-            lbl_t.setStyleSheet(f"background:transparent; font-size:24px; font-weight:700; color:{tokens.TEXTO};")
+            lbl_t.setStyleSheet(f"background:transparent; font-size:28px; font-weight:700; color:{tokens.TEXTO};")
             lbl_d = QLabel(descricao)
             lbl_d.setWordWrap(True)
             lbl_d.setStyleSheet(f"background:transparent; font-size:15px; color:{tokens.TEXTO_SECUNDARIO};")
@@ -445,13 +474,6 @@ class Configuracoes(PaginasMixin, ImpressoraMixin, LojasMixin, BackupMixin, QWid
 
         campo.setFixedWidth(300)
         return self._linha(layout, rotulo, "", campo)
-
-    # ======================================
-
-    def abrir_gerenciar_usuarios(self):
-
-        dialogo = GerenciarUsuariosDialog(parent=self)
-        dialogo.exec()
 
     # ======================================
 

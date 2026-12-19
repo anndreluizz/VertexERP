@@ -1,6 +1,9 @@
+from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
 from app.auth.hash import gerar_hash, validar_senha_nova, verificar_hash
+from app.models.device_token import DeviceToken
+from app.models.notificacao import Notificacao
 from app.models.user import User
 from app.models.loja import Loja
 from app.models.perfil import Perfil
@@ -115,6 +118,49 @@ class UserService:
             setattr(usuario, campo, valor)
 
         return UserRepository.atualizar(db, usuario)
+
+    @staticmethod
+    def excluir(db: Session, user_id: int, usuario_atual):
+        """Exclui de vez a conta. Só passa se a pessoa nunca usou o
+        sistema (sem venda, caixa, movimento...): com histórico o banco
+        recusa e a saída é desativar o acesso."""
+
+        usuario = UserRepository.buscar_por_id(db, user_id)
+
+        if not usuario:
+            raise Exception("Usuário não encontrado.")
+
+        if usuario.id == usuario_atual.id:
+            raise Exception("Você não pode excluir a própria conta.")
+
+        if usuario.admin and usuario.ativo:
+            outros_admins = (
+                db.query(User)
+                .filter(
+                    User.admin.is_(True),
+                    User.ativo.is_(True),
+                    User.id != usuario.id,
+                )
+                .count()
+            )
+            if outros_admins == 0:
+                raise Exception(
+                    "Não é possível excluir o único administrador do sistema."
+                )
+
+        try:
+            # sessões, aparelhos e avisos só pertencem à pessoa
+            db.query(RefreshToken).filter(RefreshToken.usuario_id == usuario.id).delete()
+            db.query(DeviceToken).filter(DeviceToken.usuario_id == usuario.id).delete()
+            db.query(Notificacao).filter(Notificacao.usuario_id == usuario.id).delete()
+            db.delete(usuario)
+            db.commit()
+        except IntegrityError:
+            db.rollback()
+            raise Exception(
+                f"{usuario.nome} tem histórico no sistema (vendas, caixa ou "
+                "outros registros) e não pode ser excluído. Desative o acesso."
+            )
 
     @staticmethod
     def trocar_senha(

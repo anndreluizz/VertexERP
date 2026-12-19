@@ -638,7 +638,7 @@ class PDV(LayoutMixin, CarrinhoMixin, VendasSuspensasMixin, OrcamentoMixin, Suge
 
         resposta = perguntar(
             self,
-            "Cancelar Venda",
+            "Cancelar venda",
             "Deseja cancelar esta venda?", sim="Cancelar venda", nao="Voltar", padrao_sim=False)
 
         if resposta == QMessageBox.No:

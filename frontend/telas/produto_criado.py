@@ -30,7 +30,7 @@ class ProdutoCriadoDialog(QDialog):
         self.editar_solicitado = False
         self.cadastrar_outro_solicitado = False
 
-        self.setWindowTitle("Produto Criado")
+        self.setWindowTitle("Produto criado")
         tamanho_fixo_seguro(self, 600, 800)
         self.setStyleSheet(f"background:{tokens.CARD};")
 
@@ -84,12 +84,12 @@ class ProdutoCriadoDialog(QDialog):
         layout.addWidget(selo_wrapper, alignment=Qt.AlignHCenter)
         layout.addSpacing(6)
 
-        titulo = QLabel("Produto cadastrado com sucesso!")
+        titulo = QLabel("Produto cadastrado")
         titulo.setAlignment(Qt.AlignCenter)
         titulo.setWordWrap(True)
         titulo.setStyleSheet(f"""
             background:transparent; font-size:{tokens.TAMANHO_XL}px;
-            font-weight:700; color:{tokens.TEXTO};
+            font-weight:600; color:{tokens.TEXTO};
         """)
 
         subtitulo = QLabel("O item já está disponível no estoque.")
@@ -151,7 +151,7 @@ class ProdutoCriadoDialog(QDialog):
         lbl_nome.setWordWrap(True)
         lbl_nome.setStyleSheet(f"""
             background:transparent; border:none; color:{tokens.TEXTO};
-            font-size:{tokens.TAMANHO_LG}px; font-weight:700;
+            font-size:{tokens.TAMANHO_LG}px; font-weight:600;
         """)
         col_dados.addWidget(lbl_nome)
 
@@ -234,7 +234,7 @@ class ProdutoCriadoDialog(QDialog):
         lbl_banner.setWordWrap(True)
         lbl_banner.setStyleSheet(f"""
             background:transparent; border:none; color:{tokens.SECUNDARIA_HOVER};
-            font-size:{tokens.TAMANHO_SM}px; font-weight:700;
+            font-size:{tokens.TAMANHO_SM}px; font-weight:600;
         """)
         banner_layout.addWidget(lbl_banner, 1)
 
@@ -253,7 +253,7 @@ class ProdutoCriadoDialog(QDialog):
         bt_concluir.setStyleSheet(f"""
             QPushButton {{
                 background:{tokens.SECUNDARIA}; color:{tokens.TEXTO_CLARO};
-                font-weight:700; border-radius:{tokens.RADIUS_SM}px;
+                font-weight:600; border-radius:{tokens.RADIUS_SM}px;
             }}
             QPushButton:hover {{ background:{tokens.SECUNDARIA_HOVER}; }}
         """)
@@ -267,7 +267,7 @@ class ProdutoCriadoDialog(QDialog):
             QPushButton {{
                 background:{tokens.CARD}; color:{tokens.TEXTO};
                 border:1.5px solid {tokens.BORDA}; border-radius:{tokens.RADIUS_SM}px;
-                font-weight:700;
+                font-weight:600;
             }}
             QPushButton:hover {{ background:{tokens.FUNDO}; }}
         """)
@@ -290,7 +290,7 @@ class ProdutoCriadoDialog(QDialog):
         bt_outro.setStyleSheet(f"""
             QPushButton {{
                 background:{tokens.PRIMARIA_CLARA}; color:{tokens.PRIMARIA};
-                border-radius:{tokens.RADIUS_SM}px; font-weight:700;
+                border-radius:{tokens.RADIUS_SM}px; font-weight:600;
             }}
             QPushButton:hover {{ background:{tokens.BORDA}; }}
         """)
@@ -302,7 +302,7 @@ class ProdutoCriadoDialog(QDialog):
     def _estilo_valor_estatistica(self):
         return f"""
             background:transparent; border:none; color:{tokens.TEXTO};
-            font-size:{tokens.TAMANHO_MD}px; font-weight:700;
+            font-size:{tokens.TAMANHO_MD}px; font-weight:600;
         """
 
     def _mini_estatistica(self, icone_nome, cor, rotulo, widget_valor):

@@ -103,7 +103,7 @@ class CabecalhoGrupo extends StatelessWidget {
       padding: const EdgeInsets.fromLTRB(4, 16, 4, 8),
       child: Row(
         children: [
-          Expanded(child: Text(titulo.toUpperCase(), style: tema.labelSmall)),
+          Expanded(child: Text(titulo, style: tema.labelSmall)),
           if (resumo != null)
             Text(
               resumo!,

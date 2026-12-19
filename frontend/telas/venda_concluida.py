@@ -40,7 +40,7 @@ class VendaConcluidaDialog(QDialog):
         self.forma_pagamento_2 = forma_pagamento_2
         self.valor_forma_2 = valor_forma_2 or 0.0
 
-        self.setWindowTitle("Venda Finalizada")
+        self.setWindowTitle("Venda finalizada")
         tamanho_fixo_seguro(self, 440, 640)
         self.setStyleSheet(f"background:{tokens.CARD};")
 
@@ -61,10 +61,10 @@ class VendaConcluidaDialog(QDialog):
             border-radius:40px;
         """)
 
-        titulo = QLabel("Pago!")
+        titulo = QLabel("Pago")
         titulo.setAlignment(Qt.AlignCenter)
         titulo.setStyleSheet(
-            "background:transparent; font-size:24px; font-weight:bold; "
+            "background:transparent; font-size:28px; font-weight:bold; "
             f"color:{tokens.TEXTO};"
         )
 
@@ -127,7 +127,7 @@ class VendaConcluidaDialog(QDialog):
         # ======================
 
         self.bt_visualizar = BotaoPrimario(
-            "Visualizar Comprovante", icone_nome="file-text"
+            "Visualizar comprovante", icone_nome="file-text"
         )
         self.bt_visualizar.setMinimumHeight(48)
         self.bt_visualizar.clicked.connect(self.visualizar_comprovante)
@@ -167,7 +167,7 @@ class VendaConcluidaDialog(QDialog):
 
         layout.addSpacing(8)
 
-        self.bt_nova_venda = BotaoSucesso("Abrir Nova Venda")
+        self.bt_nova_venda = BotaoSucesso("Abrir nova venda")
         self.bt_nova_venda.setMinimumHeight(48)
         self.bt_nova_venda.clicked.connect(self.accept)
         layout.addWidget(self.bt_nova_venda)

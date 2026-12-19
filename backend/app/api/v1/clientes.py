@@ -258,10 +258,10 @@ def negativar_cliente(
     cliente_id: int,
     dados: NegativarClienteRequest,
     db: Session = Depends(get_db),
-    usuario=Depends(get_current_admin),
+    usuario=Depends(exigir_permissao("clientes.negativar")),
 ):
     """Bloqueia o cliente (nao compra nada) e baixa a divida como perda.
-    So' admin; get_current_admin registra na auditoria."""
+    Admin ou perfil com clientes.negativar; fica na auditoria."""
     try:
         return ClienteService.negativar(db, cliente_id, dados.motivo.strip(), usuario.id)
     except Exception as e:
@@ -272,7 +272,7 @@ def negativar_cliente(
 def desbloquear_cliente(
     cliente_id: int,
     db: Session = Depends(get_db),
-    usuario=Depends(get_current_admin),
+    usuario=Depends(exigir_permissao("clientes.negativar")),
 ):
     try:
         return ClienteService.desbloquear(db, cliente_id)

@@ -117,7 +117,7 @@ class ItemResultado(QWidget):
         nome = QLabel(produto["nome"].upper())
         nome.setWordWrap(True)
         nome.setStyleSheet(f"""
-            background:transparent; border:none; font-weight:700;
+            background:transparent; border:none; font-weight:600;
             font-size:{tokens.TAMANHO_MD}px; color:{tokens.TEXTO};
         """)
         linha_nome.addWidget(nome, 1)
@@ -138,7 +138,7 @@ class ItemResultado(QWidget):
         sem_estoque = produto["estoque"] <= 0
 
         if sem_estoque:
-            linha_sub.addWidget(Badge("SEM ESTOQUE", "erro"))
+            linha_sub.addWidget(Badge("Sem estoque", "erro"))
         else:
             lbl_estoque = QLabel(f"Estoque: {produto['estoque']}")
             lbl_estoque.setStyleSheet(self._estilo_texto_secundario())
@@ -162,7 +162,7 @@ class ItemResultado(QWidget):
         preco.setAlignment(Qt.AlignRight)
         preco.setStyleSheet(f"""
             background:transparent; border:none; font-size:{tokens.TAMANHO_LG}px;
-            font-weight:700; color:{tokens.TEXTO};
+            font-weight:600; color:{tokens.TEXTO};
         """)
         col_direita.addWidget(preco)
 
@@ -253,7 +253,7 @@ class BuscarProdutoDialog(QDialog):
 
         super().__init__(parent)
 
-        self.setWindowTitle("Pesquisar Produto")
+        self.setWindowTitle("Pesquisar produto")
         self.resize(820, 640)
 
         layout = QVBoxLayout(self)
@@ -274,10 +274,10 @@ class BuscarProdutoDialog(QDialog):
         icone_titulo.setPixmap(icone_pixmap("search", cor=tokens.PRIMARIA, tamanho=20))
         cabecalho.addWidget(icone_titulo)
 
-        titulo = QLabel("Pesquisar Produto")
+        titulo = QLabel("Pesquisar produto")
         titulo.setStyleSheet(f"""
             background:transparent; font-size:{tokens.TAMANHO_XL}px;
-            font-weight:700; color:{tokens.TEXTO};
+            font-weight:600; color:{tokens.TEXTO};
         """)
         cabecalho.addWidget(titulo)
         cabecalho.addStretch()

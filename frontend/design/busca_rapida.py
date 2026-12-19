@@ -80,7 +80,7 @@ class BuscaRapida(QDialog):
         self.campo.setPlaceholderText("Buscar cliente, produto ou tela…")
         self.campo.setStyleSheet(f"""
             QLineEdit {{ border: none; border-bottom: 1px solid {tokens.BORDA};
-                         padding: 8px 4px; font-size: 18px; color: {tokens.TEXTO};
+                         padding: 8px 4px; font-size: 17px; color: {tokens.TEXTO};
                          background: transparent; }}
         """)
         self.campo.textChanged.connect(self._atualizar)

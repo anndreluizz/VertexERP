@@ -1,5 +1,5 @@
 from services.worker import rodar_em_thread
-from PySide6.QtCore import Qt
+from PySide6.QtCore import QEasingCurve, QVariantAnimation, Qt
 from PySide6.QtGui import (
     QPixmap,
 )
@@ -11,6 +11,7 @@ from PySide6.QtWidgets import (
     QTableWidgetItem,
 )
 from design import tokens
+from utils.acessibilidade import movimento_reduzido
 from design.icons import icone, icone_pixmap
 from utils.formatacao import eh_fracionado, formatar_moeda, formatar_quantidade, subtotal_item
 from telas.pdv.comum import _CORES_MONOGRAMA, _baixar_foto_com_id, _parse_valor, pedir_peso
@@ -163,18 +164,18 @@ class CarrinhoMixin:
             self.lbl_ultimo_nome.setText("Aguardando produto...")
             self.lbl_ultimo_nome.setStyleSheet(f"""
                 background:transparent; color:{tokens.TEXTO_TERCIARIO};
-                font-size:24px; font-weight:700;
+                font-size:20px; font-weight:700;
             """)
             self.lbl_ultimo_conta.setText("")
             self.lbl_ultimo_total.setText("")
             self._exibir_monograma_ultimo(None)
             return
 
-        self.lbl_ultimo_rotulo.setText("ÚLTIMO ITEM")
+        self.lbl_ultimo_rotulo.setText("Último item")
         self.lbl_ultimo_nome.setText(item["nome"])
         self.lbl_ultimo_nome.setStyleSheet(f"""
             background:transparent; color:{tokens.TEXTO};
-            font-size:24px; font-weight:700;
+            font-size:20px; font-weight:700;
         """)
         self.lbl_ultimo_conta.setText(
             f"{formatar_quantidade(item['quantidade'], item.get('unidade'))} × {formatar_moeda(item['preco'])}"
@@ -302,9 +303,31 @@ class CarrinhoMixin:
             f"background:transparent; font-size:{tokens.TAMANHO_MD}px; font-weight:700; color:{tokens.SOBRE_ESCURO_SUCESSO};"
         )
 
-        self.total.setText(formatar_moeda(total))
+        self._animar_total(total)
 
         return total
+
+    def _animar_total(self, total):
+        """O total corre do valor que esta na tela ate o novo (180 ms). Só
+        visual: o valor real é o `total` calculado, e o texto final é sempre
+        ele, mesmo se outra atualização interromper no meio."""
+        anterior = getattr(self, "_anim_total", None)
+        if anterior is not None:
+            anterior.stop()
+        de = getattr(self, "_total_exibido", 0.0)
+        self._total_exibido = total
+        if movimento_reduzido() or abs(total - de) < 0.005 or not self.total.isVisible():
+            self.total.setText(formatar_moeda(total))
+            return
+        anim = QVariantAnimation(self.total)
+        anim.setStartValue(float(de))
+        anim.setEndValue(float(total))
+        anim.setDuration(180)
+        anim.setEasingCurve(QEasingCurve.OutCubic)
+        anim.valueChanged.connect(lambda v: self.total.setText(formatar_moeda(v)))
+        anim.finished.connect(lambda: self.total.setText(formatar_moeda(total)))
+        self._anim_total = anim
+        anim.start()
 
     # ==================================================
     # QUANTIDADE / REMOVER (item selecionado do cupom)

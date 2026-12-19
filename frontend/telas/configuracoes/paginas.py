@@ -36,7 +36,7 @@ class PaginasMixin:
         layout.setContentsMargins(0, 0, 0, 0)
         layout.setSpacing(16)
 
-        lbl_secao = self._titulo_bloco("DADOS DA LOJA")
+        lbl_secao = self._titulo_bloco("Dados da loja")
         layout.addWidget(lbl_secao)
 
         linha_logo = QHBoxLayout()
@@ -52,7 +52,7 @@ class PaginasMixin:
         col_logo = QVBoxLayout()
         col_logo.setSpacing(8)
 
-        bt_escolher_logo = BotaoSecundario("Escolher Logo", icone_nome="package")
+        bt_escolher_logo = BotaoSecundario("Escolher logo", icone_nome="package")
         bt_escolher_logo.setMinimumHeight(38)
         bt_escolher_logo.clicked.connect(self.escolher_logo)
 
@@ -95,7 +95,7 @@ class PaginasMixin:
         layout.setContentsMargins(0, 0, 0, 0)
         layout.setSpacing(16)
 
-        lbl_secao = self._titulo_bloco("RECEBIMENTO VIA PIX")
+        lbl_secao = self._titulo_bloco("Recebimento via Pix")
         layout.addWidget(lbl_secao)
 
         self.pix_chave = self._campo(
@@ -130,7 +130,7 @@ class PaginasMixin:
         layout.setContentsMargins(0, 0, 0, 0)
         layout.setSpacing(16)
 
-        lbl_secao = self._titulo_bloco("ATALHOS DE TECLADO DO PDV")
+        lbl_secao = self._titulo_bloco("Atalhos de teclado do PDV")
         layout.addWidget(lbl_secao)
 
         self.atalho_cadastro = self._campo_atalho(layout, "Novo produto", "Padrão: F4")
@@ -197,7 +197,7 @@ class PaginasMixin:
         linha_divisoria.setStyleSheet(f"background:{tokens.BORDA};")
         layout.addWidget(linha_divisoria)
 
-        lbl_automacoes = self._titulo_bloco("AUTOMAÇÕES")
+        lbl_automacoes = self._titulo_bloco("Automações")
         layout.addWidget(lbl_automacoes)
 
         self.whatsapp_lembrete_fiado_ativo = self._interruptor(
@@ -328,7 +328,7 @@ class PaginasMixin:
     def escolher_logo(self):
 
         caminho, _ = QFileDialog.getOpenFileName(
-            self, "Escolher Logo", "", "Imagens (*.jpg *.jpeg *.png)"
+            self, "Escolher logo", "", "Imagens (*.jpg *.jpeg *.png)"
         )
 
         if not caminho:

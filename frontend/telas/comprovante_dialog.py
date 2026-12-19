@@ -99,7 +99,7 @@ class ComprovanteDialog(QDialog):
         layout.addLayout(linha2)
 
         self.bt_historico = BotaoSecundario(
-            "Histórico de Envios", icone_nome="file-text"
+            "Histórico de envios", icone_nome="file-text"
         )
         self.bt_historico.setMinimumHeight(38)
         self.bt_historico.clicked.connect(self.abrir_historico)

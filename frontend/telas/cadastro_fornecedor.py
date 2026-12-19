@@ -6,6 +6,7 @@ from PySide6.QtWidgets import (
 )
 
 from design.alteracoes import ProtegeAlteracoes
+from design.painel_lateral import ExecEmPainel
 from design import tokens
 from design.widgets import (
     BotaoPrimario, CampoTexto, DialogoPadrao, campo_rotulado, grade_formulario,
@@ -20,7 +21,7 @@ from widgets.fields.email_field import EmailField
 from utils.erros import mensagem_de_erro
 
 
-class CadastroFornecedorDialog(ProtegeAlteracoes, DialogoPadrao):
+class CadastroFornecedorDialog(ExecEmPainel, ProtegeAlteracoes, DialogoPadrao):
     """Novo e Editar fornecedor -- mesmo molde do cadastro de cliente:
     duas colunas agrupadas em Empresa / Contato e endereço / Compras."""
 
@@ -29,7 +30,7 @@ class CadastroFornecedorDialog(ProtegeAlteracoes, DialogoPadrao):
         editando = fornecedor is not None
 
         super().__init__(
-            "Editar Fornecedor" if editando else "Novo Fornecedor",
+            "Editar fornecedor" if editando else "Novo fornecedor",
             "Usado na importação de NF-e e no cadastro de compras",
             "truck",
             largura=DialogoPadrao.GRANDE,
@@ -112,7 +113,7 @@ class CadastroFornecedorDialog(ProtegeAlteracoes, DialogoPadrao):
         # ---- rodapé ----
 
         self.bt_salvar = BotaoPrimario(
-            "Salvar Alterações" if editando else "Cadastrar Fornecedor",
+            "Salvar alterações" if editando else "Cadastrar fornecedor",
             icone_nome="check",
         )
         self.bt_salvar.setAutoDefault(False)

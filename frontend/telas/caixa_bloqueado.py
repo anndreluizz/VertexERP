@@ -19,7 +19,7 @@ class CaixaBloqueadoDialog(QDialog):
 
         self.abrir_solicitado = False
 
-        self.setWindowTitle("Caixa Fechado")
+        self.setWindowTitle("Caixa fechado")
         tamanho_fixo_seguro(self, 400, 320)
         self.setStyleSheet(f"background:{tokens.CARD};")
 
@@ -45,7 +45,7 @@ class CaixaBloqueadoDialog(QDialog):
         titulo.setWordWrap(True)
         titulo.setStyleSheet(f"""
             background:transparent; font-size:{tokens.TAMANHO_LG}px;
-            font-weight:700; color:{tokens.TEXTO};
+            font-weight:600; color:{tokens.TEXTO};
         """)
 
         subtitulo = QLabel(

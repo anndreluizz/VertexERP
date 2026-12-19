@@ -268,7 +268,7 @@ class PagamentoWindow(QDialog):
         layout.setSpacing(4)
 
         layout.addWidget(self._texto_resumo(
-            "RESUMO DA VENDA", tokens.TEXTO_SIDEBAR_APAGADO, tokens.TAMANHO_XS, 700,
+            "Resumo da venda", tokens.TEXTO_SIDEBAR_APAGADO, tokens.TAMANHO_XS, 700,
         ))
         layout.addSpacing(4)
 
@@ -303,9 +303,9 @@ class PagamentoWindow(QDialog):
 
         layout.addStretch()
 
-        caixa_total, _rot, self.lbl_total = self._caixa_numero("TOTAL", 36)
-        caixa_pago, _rot, self.lbl_pago = self._caixa_numero("PAGO", 22)
-        self.caixa_falta, self.lbl_falta_rotulo, self.lbl_falta = self._caixa_numero("FALTA", 28)
+        caixa_total, _rot, self.lbl_total = self._caixa_numero("Total", 36)
+        caixa_pago, _rot, self.lbl_pago = self._caixa_numero("Pago", 22)
+        self.caixa_falta, self.lbl_falta_rotulo, self.lbl_falta = self._caixa_numero("Falta", 28)
 
         self.lbl_total.setText(f"R$ {_fmt(self.total)}")
 
@@ -353,7 +353,7 @@ class PagamentoWindow(QDialog):
         layout = QVBoxLayout(caixa)
         # so' o FALTA/TROCO tem caixa com fundo (precisa de folga); TOTAL e PAGO
         # alinham com as linhas do resumo
-        layout.setContentsMargins(*((14, 8, 14, 8) if rotulo == "FALTA" else (0, 4, 0, 4)))
+        layout.setContentsMargins(*((14, 8, 14, 8) if rotulo == "Falta" else (0, 4, 0, 4)))
         layout.setSpacing(0)
 
         lbl_rotulo = QLabel(rotulo)
@@ -365,7 +365,7 @@ class PagamentoWindow(QDialog):
 
         self._pintar_caixa_numero(
             caixa, lbl_rotulo, lbl_valor, "transparent",
-            VERDE_NO_ESCURO if rotulo == "TOTAL" else tokens.TEXTO_CLARO, tamanho,
+            VERDE_NO_ESCURO if rotulo == "Total" else tokens.TEXTO_CLARO, tamanho,
         )
 
         return caixa, lbl_rotulo, lbl_valor
@@ -407,7 +407,7 @@ class PagamentoWindow(QDialog):
         layout.setContentsMargins(24, 16, 24, 16)
         layout.setSpacing(8)
 
-        layout.addWidget(self._rotulo_secao("FORMA DE PAGAMENTO"))
+        layout.addWidget(self._rotulo_secao("Forma de pagamento"))
 
         self.botoes_forma = {}
 
@@ -427,7 +427,7 @@ class PagamentoWindow(QDialog):
         layout.addWidget(self._construir_linha_cliente())
 
         layout.addSpacing(6)
-        layout.addWidget(self._rotulo_secao("OBSERVAÇÃO (OPCIONAL)"))
+        layout.addWidget(self._rotulo_secao("Observação (opcional)"))
 
         self.observacao = CampoTexto("Ex.: embalar pra presente")
         layout.addWidget(self.observacao)
@@ -440,8 +440,8 @@ class PagamentoWindow(QDialog):
 
         lbl = QLabel(texto)
         lbl.setStyleSheet(
-            f"background:transparent; border:none; font-size:12px; "
-            f"font-weight:bold; color:{tokens.TEXTO_SECUNDARIO};"
+            f"background:transparent; border:none; font-size:{tokens.TAMANHO_MD}px; "
+            f"font-weight:600; color:{tokens.TEXTO_SECUNDARIO};"
         )
         return lbl
 
@@ -469,7 +469,7 @@ class PagamentoWindow(QDialog):
         col_cliente = QVBoxLayout()
         col_cliente.setSpacing(0)
 
-        lbl_rotulo = QLabel("CLIENTE")
+        lbl_rotulo = QLabel("Cliente")
         lbl_rotulo.setStyleSheet(
             f"background:transparent; border:none; font-size:12px; "
             f"font-weight:bold; color:{tokens.TEXTO_TERCIARIO};"
@@ -542,7 +542,7 @@ class PagamentoWindow(QDialog):
 
         lbl_prefixo = QLabel("R$")
         lbl_prefixo.setStyleSheet(
-            f"background:transparent; border:none; font-size:22px; "
+            f"background:transparent; border:none; font-size:20px; "
             f"font-weight:700; color:{tokens.TEXTO_TERCIARIO};"
         )
         caixa_layout.addWidget(lbl_prefixo)
@@ -654,7 +654,7 @@ class PagamentoWindow(QDialog):
         # ---- pagamentos lancados ----
 
         layout.addSpacing(6)
-        layout.addWidget(self._rotulo_secao("PAGAMENTOS LANÇADOS"))
+        layout.addWidget(self._rotulo_secao("Pagamentos lançados"))
 
         self.lista_pagamentos = QVBoxLayout()
         self.lista_pagamentos.setSpacing(8)
@@ -680,7 +680,7 @@ class PagamentoWindow(QDialog):
         )
         layout.addWidget(self.lbl_aviso)
 
-        self.bt_confirmar = BotaoSucesso("FINALIZAR VENDA (F3)", icone_nome="check")
+        self.bt_confirmar = BotaoSucesso("Finalizar venda (F3)", icone_nome="check")
         self.bt_confirmar.setMinimumHeight(52)
         self.bt_confirmar.setAutoDefault(False)
         self.bt_confirmar.clicked.connect(self.confirmar)
@@ -705,11 +705,11 @@ class PagamentoWindow(QDialog):
 
         for tecla, rotulo in (
             ("1-5", "Forma"),
-            ("Enter", "Lançar / Finalizar"),
+            ("Enter", "Lançar / finalizar"),
             ("Del", "Remover pagamento"),
             ("F2", "Cliente"),
             ("F3", "Finalizar"),
-            ("Esc", "Voltar / Cancelar"),
+            ("Esc", "Voltar / cancelar"),
         ):
             layout.addLayout(self._item_atalho(tecla, rotulo))
 
@@ -974,7 +974,7 @@ class PagamentoWindow(QDialog):
         self.lbl_escolha_forma.setVisible(forma is None and not self.quitado())
 
         if forma:
-            self.lbl_valor_titulo.setText(f"VALOR EM {NOMES_FORMA[forma].upper()}")
+            self.lbl_valor_titulo.setText(f"Valor em {NOMES_FORMA[forma].lower()}")
             self.bloco_notas.setVisible(forma == "DINHEIRO")
             self.bloco_pix.setVisible(forma == "PIX")
 
@@ -983,21 +983,21 @@ class PagamentoWindow(QDialog):
 
         troco = self.troco()
         if troco > EPSILON:
-            self.lbl_falta_rotulo.setText("TROCO")
+            self.lbl_falta_rotulo.setText("Troco")
             self.lbl_falta.setText(f"R$ {_fmt(troco)}")
             self._pintar_caixa_numero(
                 self.caixa_falta, self.lbl_falta_rotulo, self.lbl_falta,
                 tokens.SIDEBAR_HOVER, VERDE_NO_ESCURO,
             )
         elif self.quitado():
-            self.lbl_falta_rotulo.setText("FALTA")
+            self.lbl_falta_rotulo.setText("Falta")
             self.lbl_falta.setText(f"R$ {_fmt(0)}")
             self._pintar_caixa_numero(
                 self.caixa_falta, self.lbl_falta_rotulo, self.lbl_falta,
                 tokens.SIDEBAR_HOVER, VERDE_NO_ESCURO,
             )
         else:
-            self.lbl_falta_rotulo.setText("FALTA")
+            self.lbl_falta_rotulo.setText("Falta")
             self.lbl_falta.setText(f"R$ {_fmt(self.falta())}")
             self._pintar_caixa_numero(
                 self.caixa_falta, self.lbl_falta_rotulo, self.lbl_falta,
@@ -1124,7 +1124,7 @@ class PagamentoWindow(QDialog):
 
         lbl_valor = QLabel(f"R$ {_fmt(pagamento['valor'])}")
         lbl_valor.setStyleSheet(
-            f"background:transparent; border:none; font-size:16px; "
+            f"background:transparent; border:none; font-size:17px; "
             f"font-weight:700; color:{tokens.TEXTO};"
         )
         layout.addWidget(lbl_valor)

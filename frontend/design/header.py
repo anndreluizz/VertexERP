@@ -164,7 +164,7 @@ class _CartaoAprovacao(QFrame):
         layout.setSpacing(8)
 
         lbl_data = QLabel(
-            "PEDIDO DE APROVAÇÃO · " + _tempo_relativo(solicitacao.get("criado_em", "")).upper()
+            "Pedido de aprovação · " + _tempo_relativo(solicitacao.get("criado_em", ""))
         )
         lbl_data.setStyleSheet(f"""
             background:transparent; color:{tokens.ALERTA_TEXTO};
@@ -574,7 +574,7 @@ class _Central(_Popover):
                     grupo = _grupo_do_dia(n.get("criado_em", ""))
                     if grupo != ultimo:
                         lv.addSpacing(4)
-                        rot = QLabel(grupo.upper())
+                        rot = QLabel(grupo)
                         rot.setStyleSheet(f"""
                             background:transparent; color:{tokens.TEXTO_TERCIARIO};
                             font-size:{tokens.TAMANHO_XS}px; font-weight:700;
@@ -670,16 +670,16 @@ class Header(QFrame):
 
     def __init__(self, nome_loja, nome_usuario, cargo, admin=False, parent=None,
                  na_barra=False):
-        """na_barra=True: vira so' o bloco da direita da barra clara do
+        """na_barra=True: vira so' o bloco da direita da barra escura do
         topo (olhinho, sino, perfil, aviso de conexao) -- titulo, busca,
         relogio e tema ficam escondidos (ver design/navegacao.py)."""
 
         super().__init__(parent)
 
         self._na_barra = na_barra
-        self._cor_icone = tokens.TEXTO_SECUNDARIO
-        # na faixa de abas o fundo ja' e' FUNDO: o hover precisa de outro tom
-        self._fundo_hover = tokens.BORDA if na_barra else tokens.FUNDO
+        # na barra escura do topo os icones sao claros e o hover e' um tom da barra
+        self._cor_icone = tokens.TEXTO_SIDEBAR if na_barra else tokens.TEXTO_SECUNDARIO
+        self._fundo_hover = "rgba(255, 255, 255, 0.12)" if na_barra else tokens.FUNDO
 
         # reflete o tema que ja esta ativo (ver design.tokens.aplicar,
         # chamado no arranque do app) -- sem isso o botao sempre
@@ -692,13 +692,13 @@ class Header(QFrame):
         # o sino continua so um enfeite sem nada pra mostrar
         self._admin = admin
 
-        self.setFixedHeight(56 if na_barra else 64)
+        self.setFixedHeight(44 if na_barra else 64)  # na barra: mesma altura da pilula do menu
         if na_barra:
             # so' o tamanho dos botoes -- sem isso o bloco disputa a folga da barra
             # com o stretch e o avatar nao cola na direita
             self.setSizePolicy(QSizePolicy.Maximum, QSizePolicy.Fixed)
         self.setStyleSheet(
-            "Header { background: transparent; border: none; }" if na_barra else f"""
+            f"Header {{ background: {tokens.SIDEBAR_HOVER}; border: none; border-radius: {tokens.RADIUS_MD}px; }}" if na_barra else f"""
             Header {{
                 background: {tokens.CARD};
                 border-bottom: 1px solid {tokens.BORDA};
@@ -706,8 +706,8 @@ class Header(QFrame):
         """)
 
         layout = QHBoxLayout(self)
-        layout.setContentsMargins(*((0, 0, 0, 0) if na_barra else (24, 0, 20, 0)))
-        layout.setSpacing(8 if na_barra else 16)
+        layout.setContentsMargins(*((6, 0, 6, 0) if na_barra else (24, 0, 20, 0)))
+        layout.setSpacing(4 if na_barra else 16)
 
         self.lbl_titulo = QLabel("Início")
         self.lbl_titulo.setStyleSheet(f"""
@@ -830,13 +830,13 @@ class Header(QFrame):
         # do proprio botao pra nao precisar de layout proprio, so uma
         # geometria fixa (o botao tem tamanho fixo 38x38)
         self._badge_aprovacoes = QLabel(self.bt_notificacoes)
-        self._badge_aprovacoes.setGeometry(22, 1, 17, 17)
+        self._badge_aprovacoes.setGeometry(18, 0, 20, 20)
         self._badge_aprovacoes.setAlignment(Qt.AlignCenter)
         self._badge_aprovacoes.setStyleSheet(f"""
             background: {tokens.ERRO};
             color: {tokens.TEXTO_CLARO};
-            border-radius: 8px;
-            font-size: 9px;
+            border-radius: 10px;
+            font-size: 12px;
             font-weight: 700;
         """)
         self._badge_aprovacoes.hide()
@@ -882,7 +882,7 @@ class Header(QFrame):
         divisor.setVisible(not na_barra)
 
         self.bt_perfil = _BlocoClicavel()
-        self.bt_perfil.setFixedHeight(44)
+        self.bt_perfil.setFixedHeight(38 if na_barra else 44)
         self.bt_perfil.setStyleSheet(f"""
             _BlocoClicavel {{
                 border: none;
@@ -1126,7 +1126,7 @@ class Header(QFrame):
             item_tema.clicked.connect(self._alternar_tema)
             popover.layout_corpo.addWidget(item_tema)
 
-        item_senha = _ItemMenu("Trocar Senha", icone_nome="lock")
+        item_senha = _ItemMenu("Trocar senha", icone_nome="lock")
         item_senha.clicked.connect(popover.close)
         item_senha.clicked.connect(self.solicitou_trocar_senha)
 

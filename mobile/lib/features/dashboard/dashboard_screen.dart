@@ -168,13 +168,6 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen> {
   }
 }
 
-String _saudacao() {
-  final hora = DateTime.now().hour;
-  if (hora < 12) return 'Bom dia';
-  if (hora < 18) return 'Boa tarde';
-  return 'Boa noite';
-}
-
 const _diasSemana = [
   'Segunda',
   'Terça',
@@ -214,7 +207,6 @@ class _Topo extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final sessao = ref.watch(sessaoControllerProvider);
     final naoLidas = ref.watch(naoLidasProvider);
-    final primeiroNome = sessao.usuario?.nome.split(' ').first ?? '';
     final hoje = DateTime.now();
     final data =
         '${_diasSemana[hoje.weekday - 1]}, ${hoje.day} de ${_meses[hoje.month - 1]}';
@@ -261,15 +253,6 @@ class _Topo extends ConsumerWidget {
                   children: [
                     Text(
                       data,
-                      style: const TextStyle(
-                        fontSize: 13,
-                        color: _textoSobreAzul,
-                      ),
-                    ),
-                    Text(
-                      primeiroNome.isEmpty
-                          ? _saudacao()
-                          : '${_saudacao()}, $primeiroNome',
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
                       style: const TextStyle(
@@ -490,18 +473,166 @@ class _Cartao extends StatelessWidget {
   }
 }
 
-/// Total vendido por dia nos ultimos 7 dias (hoje por ultimo).
-List<double> _ultimos7Dias(List<Venda> vendas) {
+/// Vendido ontem até a hora de agora (mesmo horário do dia).
+double _ontemAteAgora(List<Venda> vendas) {
   final agora = DateTime.now();
-  final hoje = DateTime(agora.year, agora.month, agora.day);
-  final totais = List<double>.filled(7, 0);
+  final ontem = DateTime(agora.year, agora.month, agora.day - 1);
+  final limite = DateTime(
+    ontem.year,
+    ontem.month,
+    ontem.day,
+    agora.hour,
+    agora.minute,
+  );
+  var total = 0.0;
   for (final v in vendas) {
     if (v.status == 'CANCELADA') continue;
-    final dia = DateTime(v.data.year, v.data.month, v.data.day);
-    final atras = hoje.difference(dia).inDays;
-    if (atras >= 0 && atras < 7) totais[6 - atras] += v.valorTotal;
+    final d = v.data;
+    if (d.year == ontem.year &&
+        d.month == ontem.month &&
+        d.day == ontem.day &&
+        !d.isAfter(limite)) {
+      total += v.valorTotal;
+    }
   }
-  return totais;
+  return total;
+}
+
+/// Total vendido hoje em cada hora do dia (índice = hora, 0 a 23).
+List<double> _vendasPorHoraHoje(List<Venda> vendas) {
+  final agora = DateTime.now();
+  final horas = List<double>.filled(24, 0);
+  for (final v in vendas) {
+    if (v.status == 'CANCELADA') continue;
+    final d = v.data;
+    if (d.year == agora.year && d.month == agora.month && d.day == agora.day) {
+      horas[d.hour] += v.valorTotal;
+    }
+  }
+  return horas;
+}
+
+/// Total vendido em cada dia do mês atual (índice 0 = dia 1).
+List<double> _vendasPorDiaDoMes(List<Venda> vendas) {
+  final agora = DateTime.now();
+  final dias = List<double>.filled(
+    DateTime(agora.year, agora.month + 1, 0).day,
+    0,
+  );
+  for (final v in vendas) {
+    if (v.status == 'CANCELADA') continue;
+    final d = v.data;
+    if (d.year == agora.year && d.month == agora.month) {
+      dias[d.day - 1] += v.valorTotal;
+    }
+  }
+  return dias;
+}
+
+/// Barras pequenas das vendas: "Hoje" por hora ou "Mês" por dia; a barra
+/// de agora leva a cor de destaque.
+class _GraficoVendas extends StatefulWidget {
+  const _GraficoVendas({required this.vendas});
+
+  final List<Venda> vendas;
+
+  @override
+  State<_GraficoVendas> createState() => _GraficoVendasState();
+}
+
+class _GraficoVendasState extends State<_GraficoVendas> {
+  bool _mes = false;
+
+  @override
+  Widget build(BuildContext context) {
+    final agora = DateTime.now();
+    final List<double> barras;
+    final int atual;
+    final String primeiro;
+    final String ultimo;
+    final String titulo;
+    if (_mes) {
+      barras = _vendasPorDiaDoMes(widget.vendas);
+      atual = agora.day - 1;
+      primeiro = '1';
+      ultimo = '${barras.length}';
+      titulo = 'Vendas por dia';
+    } else {
+      const inicio = 8;
+      final fim = agora.hour < 19 ? 19 : agora.hour;
+      barras = _vendasPorHoraHoje(widget.vendas).sublist(inicio, fim + 1);
+      atual = agora.hour - inicio;
+      primeiro = '${inicio}h';
+      ultimo = '${fim}h';
+      titulo = 'Vendas por hora';
+    }
+    final maior = barras.fold<double>(0, (a, b) => b > a ? b : a);
+    final rotulo = TextStyle(fontSize: 11, color: VertexColors.textoSecundario);
+    final folga = _mes ? 2.0 : 4.0;
+
+    Widget aba(String texto, bool ativa, VoidCallback aoTocar) =>
+        GestureDetector(
+          behavior: HitTestBehavior.opaque,
+          onTap: aoTocar,
+          child: Padding(
+            padding: const EdgeInsets.fromLTRB(12, 4, 0, 4),
+            child: Text(
+              texto,
+              style: TextStyle(
+                fontSize: 12,
+                fontWeight: FontWeight.w600,
+                color: ativa
+                    ? VertexColors.primaria
+                    : VertexColors.textoSecundario,
+              ),
+            ),
+          ),
+        );
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Row(
+          mainAxisAlignment: MainAxisAlignment.end,
+          children: [
+            aba('Hoje', !_mes, () => setState(() => _mes = false)),
+            aba('Mês', _mes, () => setState(() => _mes = true)),
+          ],
+        ),
+        SizedBox(
+          height: 36,
+          child: Row(
+            crossAxisAlignment: CrossAxisAlignment.end,
+            children: [
+              for (var i = 0; i < barras.length; i++) ...[
+                if (i > 0) SizedBox(width: folga),
+                Expanded(
+                  child: Container(
+                    height: maior <= 0 ? 3 : 3 + 33 * (barras[i] / maior),
+                    decoration: BoxDecoration(
+                      color: i == atual
+                          ? VertexColors.primaria
+                          : VertexColors.borda,
+                      borderRadius: BorderRadius.circular(3),
+                    ),
+                  ),
+                ),
+              ],
+            ],
+          ),
+        ),
+        const SizedBox(height: 4),
+        Row(
+          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+          children: [
+            Text(primeiro, style: rotulo),
+            Text(titulo, style: rotulo),
+            Text(ultimo, style: rotulo),
+          ],
+        ),
+      ],
+    );
+  }
 }
 
 class _CartaoVendasHoje extends ConsumerWidget {
@@ -512,15 +643,16 @@ class _CartaoVendasHoje extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final vendas = ref.watch(vendasProvider).valueOrNull;
-    final dias = vendas == null ? null : _ultimos7Dias(vendas);
-    final ontem = dias?[5];
+    // compara com ontem ATE A MESMA HORA: hoje o dia ainda esta no meio e
+    // contra o dia fechado de ontem a queda assustava sem ser real
+    final ontem = vendas == null ? null : _ontemAteAgora(vendas);
 
     String? variacao;
     var subiu = true;
     if (ontem != null && ontem > 0) {
       final pct = ((resumo.vendasHoje - ontem) / ontem * 100).round();
       subiu = pct >= 0;
-      variacao = '${subiu ? '+' : ''}$pct% vs ontem';
+      variacao = '${subiu ? '+' : ''}$pct% vs ontem até agora';
     }
 
     return Semantics(
@@ -543,11 +675,10 @@ class _CartaoVendasHoje extends ConsumerWidget {
                         Row(
                           children: [
                             Text(
-                              'VENDIDO HOJE',
+                              'Vendido hoje',
                               style: TextStyle(
-                                fontSize: 12,
-                                fontWeight: FontWeight.w700,
-                                letterSpacing: 0.6,
+                                fontSize: 13,
+                                fontWeight: FontWeight.w600,
                                 color: VertexColors.textoSecundario,
                               ),
                             ),
@@ -585,8 +716,11 @@ class _CartaoVendasHoje extends ConsumerWidget {
                     ),
                 ],
               ),
+              if (vendas != null) ...[
+                const SizedBox(height: 16),
+                _GraficoVendas(vendas: vendas),
+              ],
               const SizedBox(height: 16),
-              const SizedBox(height: 4),
               Divider(color: VertexColors.borda, height: 1),
               const SizedBox(height: 16),
               Row(
@@ -692,7 +826,7 @@ class _AtalhosRapidos extends StatelessWidget {
       ),
       _Atalho(
         icone: Icons.payments_outlined,
-        rotulo: 'Receber fiado',
+        rotulo: 'Fiado',
         fundo: VertexColors.sucessoClaro,
         cor: claro ? VertexColors.secundaria : VertexColors.sucesso,
         aoTocar: aoReceber,
@@ -732,7 +866,7 @@ class _AtalhosRapidos extends StatelessWidget {
     ];
 
     return SizedBox(
-      height: 104,
+      height: 124,
       child: ListView.separated(
         scrollDirection: Axis.horizontal,
         padding: const EdgeInsets.fromLTRB(16, 16, 16, 0),
@@ -785,15 +919,6 @@ class _Atalho extends StatelessWidget {
                   color: fundo,
                   borderRadius: BorderRadius.circular(16),
                   border: borda ? Border.all(color: VertexColors.borda) : null,
-                  boxShadow: destaque
-                      ? [
-                          BoxShadow(
-                            color: fundo.withValues(alpha: 0.35),
-                            blurRadius: 10,
-                            offset: const Offset(0, 4),
-                          ),
-                        ]
-                      : null,
                 ),
                 child: Icon(icone, color: cor, size: 24),
               ),
@@ -802,10 +927,7 @@ class _Atalho extends StatelessWidget {
                 rotulo,
                 textAlign: TextAlign.center,
                 maxLines: 2,
-                style: TextStyle(
-                  fontSize: 12,
-                  fontWeight: destaque ? FontWeight.w700 : FontWeight.w700,
-                ),
+                style: TextStyle(fontSize: 12, fontWeight: FontWeight.w600),
               ),
             ],
           ),
@@ -906,9 +1028,9 @@ class _Atencao extends ConsumerWidget {
           icone: Icons.inventory_2_outlined,
           fundo: VertexColors.alertaClaro,
           cor: VertexColors.alertaTexto,
-          titulo:
-              '${resumo.estoqueBaixo} ${resumo.estoqueBaixo == 1 ? 'produto com estoque baixo' : 'produtos com estoque baixo'}',
-          detalhe: 'Veja em Estoque',
+          titulo: 'Estoque baixo',
+          detalhe:
+              '${resumo.estoqueBaixo} ${resumo.estoqueBaixo == 1 ? 'produto' : 'produtos'} · veja em Estoque',
           aoTocar: () =>
               ref.read(abaSelecionadaProvider.notifier).state = abaEstoque,
         ),

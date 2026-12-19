@@ -155,7 +155,7 @@ class OrcamentoMixin:
     def _salvar_pdf_documento(self, documento):
 
         caminho, _ = QFileDialog.getSaveFileName(
-            self, "Salvar Orçamento", "orcamento.pdf", "Arquivo PDF (*.pdf)",
+            self, "Salvar orçamento", "orcamento.pdf", "Arquivo PDF (*.pdf)",
         )
 
         if not caminho:

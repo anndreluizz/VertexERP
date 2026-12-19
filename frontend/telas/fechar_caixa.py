@@ -316,7 +316,7 @@ class FecharCaixaWindow(DialogoPadrao):
         linha_valor.setContentsMargins(16, 4, 16, 4)
         lbl_rs = QLabel("R$")
         lbl_rs.setStyleSheet(f"""
-            background:transparent; border:none; font-size:22px;
+            background:transparent; border:none; font-size:20px;
             font-weight:700; color:{tokens.TEXTO_TERCIARIO};
         """)
         self.valor_input = QLineEdit()
@@ -467,7 +467,7 @@ class FecharCaixaWindow(DialogoPadrao):
         layout.setContentsMargins(16, 16, 16, 16)
         layout.setSpacing(4)
 
-        lbl_titulo = QLabel(titulo.upper())
+        lbl_titulo = QLabel(titulo)
         lbl_valor = QLabel("R$ 0,00")
         lbl_extra = QLabel("")
 
@@ -489,7 +489,7 @@ class FecharCaixaWindow(DialogoPadrao):
         """)
         cartao.lbl_titulo.setStyleSheet(f"""
             background:transparent; border:none; font-size:{tokens.TAMANHO_XS}px;
-            font-weight:700; color:{tokens.TEXTO_SECUNDARIO}; letter-spacing:0.5px;
+            font-weight:700; color:{tokens.TEXTO_SECUNDARIO};
         """)
         cartao.lbl_valor.setStyleSheet(f"""
             background:transparent; border:none; font-size:{tokens.TAMANHO_XXL}px;

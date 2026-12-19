@@ -322,10 +322,10 @@ class ImportarNFeDialog(DialogoPadrao):
             kl = QVBoxLayout(bloco)
             kl.setContentsMargins(16, 8, 16, 8)
             kl.setSpacing(2)
-            lbl_t = QLabel(titulo.upper())
+            lbl_t = QLabel(titulo)
             lbl_t.setStyleSheet(f"""
                 background:transparent; font-size:{tokens.TAMANHO_XS}px; font-weight:700;
-                color:{tokens.TEXTO_SECUNDARIO}; letter-spacing:0.5px;
+                color:{tokens.TEXTO_SECUNDARIO};
             """)
             lbl_v = QLabel("0")
             lbl_v.setStyleSheet(f"""

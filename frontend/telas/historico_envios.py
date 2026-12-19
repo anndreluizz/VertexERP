@@ -26,7 +26,7 @@ class HistoricoEnviosDialog(QDialog):
 
         self.venda_id = venda_id
 
-        self.setWindowTitle("Histórico de Envios")
+        self.setWindowTitle("Histórico de envios")
         self.setMinimumSize(560, 420)
         self.setStyleSheet(f"background:{tokens.FUNDO};")
 
@@ -37,7 +37,7 @@ class HistoricoEnviosDialog(QDialog):
         titulo = QLabel(f"Histórico de Envios — Venda #{venda_id}")
         titulo.setStyleSheet(f"""
             background:transparent; font-size:{tokens.TAMANHO_LG}px;
-            font-weight:700; color:{tokens.TEXTO};
+            font-weight:600; color:{tokens.TEXTO};
         """)
         layout.addWidget(titulo)
 
@@ -60,7 +60,7 @@ class HistoricoEnviosDialog(QDialog):
             QHeaderView::section {{
                 background:{tokens.FUNDO}; color:{tokens.TEXTO_SECUNDARIO};
                 padding:8px; border:none; border-bottom:1px solid {tokens.BORDA};
-                font-weight:700; font-size:{tokens.TAMANHO_XS}px;
+                font-weight:600; font-size:{tokens.TAMANHO_XS}px;
             }}
         """)
         layout.addWidget(self.tabela, stretch=1)

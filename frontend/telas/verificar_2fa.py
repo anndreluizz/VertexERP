@@ -41,7 +41,7 @@ class Verificar2FADialog(QDialog):
         titulo.setWordWrap(True)
         titulo.setStyleSheet(f"""
             background:transparent; font-size:{tokens.TAMANHO_XL}px;
-            font-weight:700; color:{tokens.TEXTO};
+            font-weight:600; color:{tokens.TEXTO};
         """)
 
         subtitulo = QLabel(
@@ -58,10 +58,10 @@ class Verificar2FADialog(QDialog):
         layout.addWidget(subtitulo)
         layout.addSpacing(16)
 
-        lbl_codigo = QLabel("CÓDIGO")
+        lbl_codigo = QLabel("Código")
         lbl_codigo.setStyleSheet(f"""
             background:transparent; font-size:{tokens.TAMANHO_XS}px;
-            font-weight:700; color:{tokens.TEXTO_TERCIARIO};
+            font-weight:600; color:{tokens.TEXTO_TERCIARIO};
         """)
 
         self.codigo = QLineEdit()
@@ -72,7 +72,7 @@ class Verificar2FADialog(QDialog):
         self.codigo.setStyleSheet(f"""
             QLineEdit {{
                 border: 1.5px solid {tokens.BORDA}; border-radius: {tokens.RADIUS_SM}px;
-                padding: 0 12px; font-size: 22px; font-weight: 700;
+                padding: 0 12px; font-size: 20px; font-weight:600;
                 letter-spacing: 4px; color: {tokens.TEXTO}; background: {tokens.FUNDO};
             }}
             QLineEdit:focus {{ border: 1.5px solid {tokens.PRIMARIA}; }}

@@ -47,7 +47,7 @@ def test_icone_do_cabecalho_muda_para_check_ao_confirmar_pagamento(esperar_threa
 
     assert dialogo.paginas.currentWidget() is dialogo.pagina_comprovante
     assert not dialogo.cabecalho.icone.pixmap().isNull()
-    assert dialogo.cabecalho.titulo.text() == "Pagamento Confirmado"
+    assert dialogo.cabecalho.titulo.text() == "Pagamento confirmado"
 
 
 def test_montar_html_impressao_usa_template_premium_compartilhado(esperar_threads):

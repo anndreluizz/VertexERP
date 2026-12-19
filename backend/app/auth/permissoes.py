@@ -26,6 +26,8 @@ PERMISSOES_DISPONIVEIS = {
     "aprovacoes.gerenciar": "Aprovar/rejeitar solicitações",
     "clientes.dados_completos": "Ver CPF, telefone e e-mail completos dos clientes (com a máscara ligada)",
     "clientes.lgpd": "Exportar/apagar dados de cliente (LGPD)",
+    "clientes.negativar": "Negativar e desbloquear clientes",
+    "auditoria.ver": "Ver o registro de auditoria (quem fez o quê)",
     "bi.ver": "Ver Inteligência de Negócios (faturamento, fiado, contas)",
     # sem ela o usuario e' "Vendedor": ve so' as proprias vendas/caixa
     # e nao abre Contas a Pagar, Relatorios, Conciliacao nem Compras

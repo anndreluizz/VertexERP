@@ -162,7 +162,7 @@ class LayoutMixin:
         col_titulo.addWidget(titulo)
         col_titulo.addWidget(self.lbl_loja)
 
-        self.badge_caixa = Badge("CAIXA ABERTO", "sucesso")
+        self.badge_caixa = Badge("Caixa aberto", "sucesso")
 
         # Vertex 2.0: "Venda nova · Operador Andre · 10:47" ao lado do selo
         self.lbl_info_venda = QLabel("")
@@ -171,7 +171,7 @@ class LayoutMixin:
             font-size:{tokens.TAMANHO_MD}px;
         """)
 
-        self.bt_retomar = self._botao_ghost_cabecalho("Vendas Suspensas")
+        self.bt_retomar = self._botao_ghost_cabecalho("Vendas suspensas")
         self.bt_retomar.setEnabled(False)
         self.bt_retomar.clicked.connect(self.abrir_vendas_suspensas)
 
@@ -361,7 +361,7 @@ class LayoutMixin:
         self.campo_codigo.setStyleSheet(f"""
             QLineEdit {{
                 border: none; outline: none; background: transparent;
-                color: {tokens.TEXTO}; font-size: 19px; font-weight: 700;
+                color: {tokens.TEXTO}; font-size: 20px; font-weight: 700;
                 placeholder-text-color: {tokens.TEXTO_SECUNDARIO};
             }}
         """)
@@ -455,13 +455,13 @@ class LayoutMixin:
         self.lbl_ultimo_rotulo = QLabel()
         self.lbl_ultimo_rotulo.setStyleSheet(f"""
             background:transparent; color:{tokens.TEXTO_TERCIARIO};
-            font-size:{tokens.TAMANHO_XS}px; font-weight:700; letter-spacing:0.5px;
+            font-size:{tokens.TAMANHO_XS}px; font-weight:700;
         """)
 
         self.lbl_ultimo_nome = QLabel()
         self.lbl_ultimo_nome.setStyleSheet(f"""
             background:transparent; color:{tokens.TEXTO};
-            font-size:24px; font-weight:700;
+            font-size:20px; font-weight:700;
         """)
 
         self.lbl_ultimo_conta = QLabel()
@@ -520,7 +520,7 @@ class LayoutMixin:
         col_cliente = QVBoxLayout()
         col_cliente.setSpacing(0)
 
-        lbl_rotulo = QLabel("CLIENTE")
+        lbl_rotulo = QLabel("Cliente")
         lbl_rotulo.setStyleSheet(f"""
             background:transparent; color:{tokens.TEXTO_TERCIARIO};
             font-size:{tokens.TAMANHO_XS}px; font-weight:700;
@@ -747,10 +747,10 @@ class LayoutMixin:
         cabecalho_tabela = QHBoxLayout()
         cabecalho_tabela.setContentsMargins(16, 16, 16, 8)
 
-        lbl_titulo_tabela = QLabel("CUPOM")
+        lbl_titulo_tabela = QLabel("Cupom")
         lbl_titulo_tabela.setStyleSheet(f"""
             background:transparent; color:{tokens.TEXTO};
-            font-size:{tokens.TAMANHO_SM}px; font-weight:700; letter-spacing: 0.5px;
+            font-size:{tokens.TAMANHO_SM}px; font-weight:700;
         """)
         cabecalho_tabela.addWidget(lbl_titulo_tabela)
         cabecalho_tabela.addStretch()
@@ -1011,10 +1011,10 @@ class LayoutMixin:
         layout.addLayout(linha_detalhe)
 
         layout.addSpacing(4)
-        lbl_total_rotulo = QLabel("TOTAL")
+        lbl_total_rotulo = QLabel("Total")
         lbl_total_rotulo.setStyleSheet(f"""
             background:transparent; color:{tokens.TEXTO_SIDEBAR};
-            font-size:{tokens.TAMANHO_SM}px; font-weight:700; letter-spacing: 1px;
+            font-size:{tokens.TAMANHO_SM}px; font-weight:700;
         """)
         layout.addWidget(lbl_total_rotulo)
 

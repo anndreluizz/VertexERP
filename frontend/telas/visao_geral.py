@@ -46,6 +46,7 @@ from telas.relatorios import (
 )
 from design.seletor import Seletor
 from design import tokens
+from design.fonts import familia_titulo
 from design.widgets import BotaoSecundario
 from design.icons import icone
 from utils.formatacao import formatar_moeda
@@ -228,7 +229,7 @@ class CardMetrica(QFrame):
 
         self.lbl_valor = QLabel("R$ 0,00")
         self.lbl_valor.setStyleSheet(
-            f"background:transparent; border:none; font-size:24px; "
+            f"background:transparent; border:none; font-size:28px; "
             f"font-weight:700; color:{tokens.TEXTO};"
         )
 
@@ -320,13 +321,13 @@ class VisaoGeral(QWidget):
 
         titulo = QLabel(nome_loja)
         titulo.setStyleSheet(
-            f"background:transparent; font-size:{tokens.TAMANHO_XXL}px; "
+            f"background:transparent; font-size:{tokens.TAMANHO_XXL}px; font-family:'{familia_titulo()}'; "
             f"font-weight:700; color:{tokens.TEXTO};"
         )
 
         subtitulo = QLabel("Visão geral · como a loja está indo")
         subtitulo.setStyleSheet(
-            f"background:transparent; font-size:{tokens.TAMANHO_SM}px; "
+            f"background:transparent; font-size:{tokens.TAMANHO_MD}px; "
             f"color:{tokens.TEXTO_SECUNDARIO};"
         )
 
@@ -349,7 +350,7 @@ class VisaoGeral(QWidget):
                 color:{tokens.TEXTO};
                 border:1px solid {tokens.BORDA};
                 border-radius:8px;
-                font-size:16px;
+                font-size:17px;
             }}
             QPushButton:hover {{
                 border:1px solid {tokens.TEXTO_TERCIARIO};
@@ -483,13 +484,13 @@ class VisaoGeral(QWidget):
         # ======================
 
         self.painel_transacoes = PainelSecao(
-            "🛒", "Últimas Transações"
+            "🛒", "Últimas transações"
         )
 
         self.tabela_transacoes = QTableWidget()
         self.tabela_transacoes.setColumnCount(4)
         self.tabela_transacoes.setHorizontalHeaderLabels([
-            "Hora", "ID Venda", "Pagamento", "Total Bruto",
+            "Hora", "ID Venda", "Pagamento", "Total bruto",
         ])
         self.tabela_transacoes.verticalHeader().setDefaultSectionSize(40)
         self.tabela_transacoes.horizontalHeader().setSectionResizeMode(
@@ -547,7 +548,7 @@ class VisaoGeral(QWidget):
             "🛒", "Top Produtos (Mais Vendidos)"
         )
         self.painel_mapa_horarios = PainelSecao(
-            "🕐", "Mapa de Horários"
+            "🕐", "Mapa de horários"
         )
 
         linha_inferior.addWidget(self.painel_top_produtos, stretch=1)

@@ -1,7 +1,7 @@
 """Início do Vertex 2.0: numeros do dia, vendas por hora e mais vendidos."""
 from datetime import date, datetime, timedelta
 
-from telas.inicio import resumo_inicio, saudacao
+from telas.inicio import modo_destaque, resumo_inicio
 
 HOJE = date(2026, 11, 5)  # quinta
 
@@ -35,10 +35,21 @@ def test_resumo_do_dia():
     assert r["mais_vendidos"] == [("Sabonete", 5), ("Sandália", 3)]
 
 
-def test_saudacao():
-    assert saudacao(datetime(2026, 11, 5, 8)) == "Bom dia"
-    assert saudacao(datetime(2026, 11, 5, 14)) == "Boa tarde"
-    assert saudacao(datetime(2026, 11, 5, 19)) == "Boa noite"
+def test_mes_e_ano_para_o_cartao_de_destaque():
+    mes_passado = date(2026, 10, 3)
+    vendas = [_venda(HOJE, 10, 100), _venda(HOJE - timedelta(days=2), 11, 50),
+              _venda(mes_passado, 9, 200), _venda(date(2026, 1, 15), 9, 30)]
+    r = resumo_inicio(vendas, {"vendas_hoje": 100, "vendas_hoje_qtd": 1}, [], {}, hoje=HOJE, hora_atual=23)
+    mes = modo_destaque(r, "mes")
+    assert mes["total"] == 150 and mes["destaque"] == 4          # dia 5 = indice 4
+    assert len(mes["barras"]) == 30                              # novembro
+    assert mes["barras"][4] == ("5", 100.0, None) and mes["barras"][2] == ("3", 50.0, None)
+    assert mes["nota"] == "2 vendas · -25% que outubro até o dia 5"   # 150 x 200 (so' dias 1..5)
+    ano = modo_destaque(r, "ano")
+    assert ano["total"] == 380 and ano["destaque"] == 10 and ano["nota"] == "4 vendas em 2026"
+    assert ano["barras"][0] == ("jan", 30.0, None) and ano["barras"][9] == ("out", 200.0, None)
+    hoje = modo_destaque(r, "hoje")
+    assert hoje["total"] == 100 and hoje["destaque"] is None and len(hoje["barras"]) == 12
 
 
 def test_comparacao_so_ate_a_mesma_hora():

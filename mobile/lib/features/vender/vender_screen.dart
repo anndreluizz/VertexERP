@@ -1,3 +1,4 @@
+import 'package:mobile/core/texto.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
@@ -91,7 +92,7 @@ class _VenderScreenState extends ConsumerState<VenderScreen> {
     final caixaAsync = ref.watch(caixaAbertoProvider);
     // otimista: a pilula troca na hora, antes de o servidor responder
     final aberto =
-        ref.watch(caixaOtimistaProvider) ?? (caixaAsync.value != null);
+        ref.watch(caixaOtimistaProvider) ?? (caixaAsync.valueOrNull != null);
 
     return Scaffold(
       body: Column(
@@ -105,21 +106,10 @@ class _VenderScreenState extends ConsumerState<VenderScreen> {
               14,
             ),
             decoration: BoxDecoration(
-              gradient: LinearGradient(
-                begin: Alignment.topLeft,
-                end: Alignment.bottomRight,
-                colors: [VertexColors.primaria, VertexColors.primariaHover],
-              ),
+              color: VertexColors.primaria,
               borderRadius: const BorderRadius.vertical(
                 bottom: Radius.circular(28),
               ),
-              boxShadow: [
-                BoxShadow(
-                  color: VertexColors.primaria.withValues(alpha: 0.35),
-                  blurRadius: 20,
-                  offset: const Offset(0, 8),
-                ),
-              ],
             ),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
@@ -133,10 +123,10 @@ class _VenderScreenState extends ConsumerState<VenderScreen> {
                         texto:
                             !caixaAsync.hasValue &&
                                 ref.watch(caixaOtimistaProvider) == null
-                            ? 'CAIXA…'
+                            ? 'Caixa…'
                             : !aberto
-                            ? 'CAIXA FECHADO · ABRIR'
-                            : 'CAIXA ABERTO · FECHAR',
+                            ? 'Caixa fechado · abrir'
+                            : 'Caixa aberto · fechar',
                         corIcone: !aberto
                             ? const Color(0xFFFF6B6B)
                             : const Color(0xFF5BE49B),
@@ -152,11 +142,10 @@ class _VenderScreenState extends ConsumerState<VenderScreen> {
                 ),
                 const SizedBox(height: 8),
                 Text(
-                  'TOTAL DA VENDA',
+                  'Total da venda',
                   style: TextStyle(
-                    fontSize: 11.5,
-                    letterSpacing: 1.4,
-                    fontWeight: FontWeight.w700,
+                    fontSize: 13,
+                    fontWeight: FontWeight.w600,
                     color: Colors.white.withValues(alpha: 0.7),
                   ),
                 ),
@@ -307,7 +296,7 @@ class _VenderScreenState extends ConsumerState<VenderScreen> {
                 for (final c in categorias) ...[
                   const SizedBox(width: 8),
                   ChoiceChip(
-                    label: Text(c),
+                    label: Text(nomeProduto(c)),
                     selected: categoria == c,
                     onSelected: (_) => setState(() => _categoria = c),
                   ),
@@ -396,10 +385,9 @@ class _VenderScreenState extends ConsumerState<VenderScreen> {
                     mainAxisAlignment: MainAxisAlignment.center,
                     children: [
                       const Text(
-                        'COBRAR',
+                        'Cobrar',
                         style: TextStyle(
                           fontWeight: FontWeight.w700,
-                          letterSpacing: 1.2,
                         ),
                       ),
                       if (carrinho.isNotEmpty) ...[
@@ -517,14 +505,7 @@ class _CartaoProduto extends ConsumerWidget {
                             filterQuality: FilterQuality.high,
                             gaplessPlayback: true,
                           )
-                        : ColoredBox(
-                            color: VertexColors.fundo,
-                            child: Icon(
-                              Icons.inventory_2_outlined,
-                              size: 38,
-                              color: VertexColors.textoSecundario,
-                            ),
-                          ),
+                        : ProdutoSemFoto(nome: p.nome, tamanhoLetra: 32),
                     Positioned(
                       top: 6,
                       right: 6,
@@ -557,7 +538,7 @@ class _CartaoProduto extends ConsumerWidget {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Text(
-                      p.nome,
+                      nomeProduto(p.nome),
                       maxLines: 2,
                       overflow: TextOverflow.ellipsis,
                       style: const TextStyle(
@@ -607,7 +588,7 @@ class _LinhaCarrinho extends ConsumerWidget {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Text(
-                    item.nome,
+                    nomeProduto(item.nome),
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
                     style: const TextStyle(
@@ -681,9 +662,8 @@ class _PilulaCaixa extends StatelessWidget {
             texto,
             style: const TextStyle(
               color: Colors.white,
-              fontSize: 11.5,
-              fontWeight: FontWeight.w700,
-              letterSpacing: 0.8,
+              fontSize: 13,
+              fontWeight: FontWeight.w600,
             ),
           ),
         ],

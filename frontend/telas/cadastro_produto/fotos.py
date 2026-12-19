@@ -45,7 +45,7 @@ class FotosMixin:
 
         caminho, _ = QFileDialog.getOpenFileName(
             self,
-            "Selecionar Imagem",
+            "Selecionar imagem",
             "",
             "Imagens (*.png *.jpg *.jpeg *.bmp *.webp)",
         )
@@ -235,7 +235,7 @@ class FotosMixin:
 
         caminho, _ = QFileDialog.getOpenFileName(
             self,
-            "Selecionar Imagem",
+            "Selecionar imagem",
             "",
             "Imagens (*.png *.jpg *.jpeg *.bmp *.webp)",
         )

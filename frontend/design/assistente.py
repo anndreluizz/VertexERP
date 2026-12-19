@@ -15,6 +15,7 @@ from PySide6.QtWidgets import (
 )
 
 from design import tokens
+from design.painel_lateral import ExecEmPainel
 from design.icons import icone, icone_pixmap
 from design.seletor import Seletor
 from design.widgets import BotaoPrimario, BotaoSecundario, BotaoSucesso, CampoTexto
@@ -418,7 +419,7 @@ class CampoEtapa(QWidget):
 # o assistente
 # ----------------------------------------------------------------------
 
-class AssistenteDialogo(QDialog):
+class AssistenteDialogo(ExecEmPainel, QDialog):
     """passos: lista de dict(nome, titulo, dica, campos=callable -> [CampoEtapa],
     opcional=bool) e o último com revisao=True e resumo=callable -> [(rótulo, valor)].
     Os campos de cada etapa são criados na primeira vez que ela abre (assim uma

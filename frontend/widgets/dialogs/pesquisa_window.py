@@ -29,7 +29,7 @@ class PesquisaWindow(QDialog):
 
         titulo_lbl = QLabel(titulo)
         titulo_lbl.setAlignment(Qt.AlignCenter)
-        titulo_lbl.setStyleSheet("font-size:22px; font-weight:bold;")
+        titulo_lbl.setStyleSheet("font-size:20px; font-weight:bold;")
         layout.addWidget(titulo_lbl)
 
         self.pesquisa = QLineEdit()

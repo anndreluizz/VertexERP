@@ -190,3 +190,48 @@ def test_admin_pode_desativar_outro_admin_se_permanecer_admin(
 
     assert response.status_code == 200
     assert response.json()["data"]["ativo"] is False
+
+
+def _novo_usuario(client, auth_headers, email):
+    return client.post(
+        "/users/",
+        json={"nome": "Para Excluir", "email": email, "senha": "senha123456"},
+        headers=auth_headers,
+    ).json()["data"]
+
+
+def test_excluir_usuario_sem_historico(client, auth_headers):
+    criado = _novo_usuario(client, auth_headers, "excluir@vertex.com")
+
+    response = client.delete(f"/users/{criado['id']}", headers=auth_headers)
+
+    assert response.status_code == 200
+    emails = [u["email"] for u in client.get("/users/", headers=auth_headers).json()["data"]]
+    assert "excluir@vertex.com" not in emails
+
+
+def test_excluir_usuario_com_historico_manda_desativar(client, auth_headers, db):
+    from app.models.caixa import Caixa
+
+    criado = _novo_usuario(client, auth_headers, "historico@vertex.com")
+    db.add(Caixa(saldo_inicial=1.0, saldo_final=1.0, status="FECHADO", usuario_id=criado["id"]))
+    db.commit()
+
+    response = client.delete(f"/users/{criado['id']}", headers=auth_headers)
+
+    assert response.status_code == 400
+    assert "Desative" in response.json()["detail"]
+    emails = [u["email"] for u in client.get("/users/", headers=auth_headers).json()["data"]]
+    assert "historico@vertex.com" in emails
+
+
+def test_nao_exclui_a_propria_conta(client, auth_headers, usuario):
+    response = client.delete(f"/users/{usuario.id}", headers=auth_headers)
+
+    assert response.status_code == 400
+
+
+def test_excluir_usuario_exige_admin(client, auth_headers_comum, usuario):
+    response = client.delete(f"/users/{usuario.id}", headers=auth_headers_comum)
+
+    assert response.status_code == 403

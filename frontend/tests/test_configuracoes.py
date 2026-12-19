@@ -3,7 +3,25 @@
 sem nenhuma configuração, ver telas/pdv/ e telas/cadastro_produto.py)."""
 from unittest import mock
 
+import pytest
+
 from telas.configuracoes import Configuracoes
+
+
+_telas_criadas = []
+
+
+@pytest.fixture(autouse=True)
+def _descarta_telas():
+    """Cada Configuracoes agora carrega varias paginas pesadas: destrui na
+    hora (e nao so' quando outro teste esvazia a fila), senao o
+    esvaziamento tardio em test_toast.py aborta o Qt."""
+    yield
+    from PySide6.QtCore import QCoreApplication, QEvent
+
+    while _telas_criadas:
+        _telas_criadas.pop().deleteLater()
+    QCoreApplication.sendPostedEvents(None, QEvent.DeferredDelete)
 
 
 def _tela_configuracoes():
@@ -18,7 +36,9 @@ def _tela_configuracoes():
                         "services.preferencias_service.carregar_impressora_termica",
                         return_value=None,
                     ):
-                        return Configuracoes()
+                        tela = Configuracoes()
+                        _telas_criadas.append(tela)
+                        return tela
 
 
 def test_botao_hardware_scanner_esta_habilitado():
@@ -32,6 +52,29 @@ def test_clicar_em_hardware_abre_a_aba_certa():
 
     assert tela.paginas.currentIndex() == 6
     assert tela.bt_hardware.isChecked()
+
+
+    # usuarios, perfis e auditoria: paginas da propria tela (sem janela) e
+    # so' vao ao servidor quando abertas
+    with mock.patch("telas.gerenciar_usuarios.PaginaUsuarios.carregar") as usuarios, \
+         mock.patch("telas.gerenciar_perfis.PaginaPerfis.carregar") as perfis, \
+         mock.patch("telas.log_auditoria.PaginaAuditoria.carregar") as auditoria:
+        assert not (usuarios.called or perfis.called or auditoria.called)
+
+        tela.bt_usuarios_menu.click()
+        assert tela.paginas.currentIndex() == 9
+        assert tela.bt_usuarios_menu.isChecked()
+        assert not tela.barra_salvar.isVisible()
+        usuarios.assert_called_once()
+
+        tela.pagina_usuarios.abrir_perfis.emit()
+        assert tela.paginas.currentIndex() == 10
+        assert tela.bt_perfis_menu.isChecked()
+        perfis.assert_called_once()
+
+        tela.pagina_usuarios.abrir_auditoria.emit()
+        assert tela.paginas.currentIndex() == 11
+        auditoria.assert_called_once()
 
 
 def test_lojas_desativada_some_do_combo_do_terminal_e_tem_botoes():
@@ -68,8 +111,9 @@ def test_busca_do_menu_de_configuracoes():
     from telas.configuracoes.configuracoes import secao_corresponde
     assert secao_corresponde("cupom", "Impressora e cupom")
     assert secao_corresponde("CHAVE", "Pagamentos e PIX")
-    assert secao_corresponde("senha", "Usuários e perfis")
-    assert secao_corresponde("usuario", "Usuários e perfis")
+    assert secao_corresponde("senha", "Usuários")
+    assert secao_corresponde("usuario", "Usuários")
+    assert secao_corresponde("cargo", "Perfis de acesso")
     assert not secao_corresponde("pix", "Backup")
     assert secao_corresponde("", "Backup")
 
@@ -109,3 +153,22 @@ def test_mascarar_dados_clientes_carrega_e_salva():
     with mock.patch("telas.configuracoes.configuracoes.rodar_em_thread"):
         tela.salvar()
     assert tela._salvar_dados_pendente["mascarar_dados_clientes"] is True
+
+
+def test_pagina_de_auditoria_filtra_por_texto_e_mostra_nome_em_portugues():
+    from datetime import datetime
+    from telas.log_auditoria import PaginaAuditoria
+
+    pagina = PaginaAuditoria()
+    agora = datetime.now().isoformat()
+    pagina._nomes_acao = {"produtos.excluir": "Excluir produtos"}
+    pagina._logs = [
+        {"data": agora, "usuario_nome": "Ana", "acao": "produtos.excluir", "ip": "1.1.1.1", "detalhes": ""},
+        {"data": agora, "usuario_nome": "Bia", "acao": "vendas.cancelar", "ip": "", "detalhes": "venda 9"},
+    ]
+    pagina._escolher_periodo("tudo")
+    assert pagina.tabela.rowCount() == 2
+    assert pagina.tabela.item(0, 2).text() == "Excluir produtos"
+
+    pagina.busca.setText("bia")
+    assert pagina.tabela.rowCount() == 1

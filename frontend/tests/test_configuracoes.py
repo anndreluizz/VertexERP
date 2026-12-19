@@ -109,3 +109,13 @@ def test_mascarar_dados_clientes_carrega_e_salva():
     with mock.patch("telas.configuracoes.configuracoes.rodar_em_thread"):
         tela.salvar()
     assert tela._salvar_dados_pendente["mascarar_dados_clientes"] is True
+
+
+def test_usuarios_e_perfis_e_pagina_da_propria_tela_e_nao_janela():
+    tela = _tela_configuracoes()
+    with mock.patch("telas.gerenciar_usuarios.PaginaUsuarios.carregar"):
+        tela.bt_usuarios_menu.click()
+
+    assert tela.paginas.currentIndex() == 9
+    assert tela.bt_usuarios_menu.isChecked()
+    assert not tela.barra_salvar.isVisible()

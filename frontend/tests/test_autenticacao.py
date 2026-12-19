@@ -340,7 +340,7 @@ def test_alternar_2fa_liga_pra_usuario_desativado(esperar_threads):
     from telas.gerenciar_usuarios import GerenciarUsuariosDialog
 
     tela = GerenciarUsuariosDialog.__new__(GerenciarUsuariosDialog)
-    QDialog.__init__(tela)
+    QWidget.__init__(tela)
     tela.usuarios = [
         {"id": 1, "nome": "Fulano", "email": "fulano@loja.com", "ativo": True,
          "admin": False, "dois_fatores_ativo": False},

@@ -20,7 +20,7 @@ from widgets.dialogs.message_dialog import perguntar
 from services.api import configuracoes, atualizar_configuracoes, usuario_e_admin
 from services.comprovante_service import obter_logo_loja
 from services.worker import rodar_em_thread
-from telas.gerenciar_usuarios import GerenciarUsuariosDialog
+from telas.gerenciar_usuarios import PaginaUsuarios
 
 from design import tokens
 from design.icons import icone
@@ -131,16 +131,10 @@ class Configuracoes(PaginasMixin, ImpressoraMixin, LojasMixin, BackupMixin, QWid
         col_titulo.addWidget(titulo)
         col_titulo.addWidget(subtitulo)
 
-        bt_usuarios = BotaoSecundario("Gerenciar usuários", icone_nome="user")
-        bt_usuarios.clicked.connect(self.abrir_gerenciar_usuarios)
-
         cabecalho.addWidget(self.bt_voltar)
         cabecalho.addSpacing(4)
         cabecalho.addLayout(col_titulo)
         cabecalho.addStretch()
-        # Vertex 2.0: usuarios virou item do menu (Pessoas e sistema)
-        bt_usuarios.hide()
-
         self.bt_voltar.hide()  # Vertex 2.0: a barra de cima ja' navega
 
         # ======================
@@ -176,8 +170,7 @@ class Configuracoes(PaginasMixin, ImpressoraMixin, LojasMixin, BackupMixin, QWid
         self.bt_backup = ItemMenuConfig("download", "Backup")
         self.bt_backup.setVisible(usuario_e_admin())
         self.bt_usuarios_menu = ItemMenuConfig("users", "Usuários e perfis")
-        self.bt_usuarios_menu.setCheckable(False)
-        self.bt_usuarios_menu.clicked.connect(self.abrir_gerenciar_usuarios)
+        self.bt_usuarios_menu.clicked.connect(lambda: self._selecionar_aba(9))
         self.bt_usuarios_menu.setVisible(usuario_e_admin())
 
         # Vertex 2.0: busca no menu (nome da secao ou palavras: "pix",
@@ -260,6 +253,7 @@ class Configuracoes(PaginasMixin, ImpressoraMixin, LojasMixin, BackupMixin, QWid
         self.paginas.addWidget(self._criar_pagina_hardware())
         self.paginas.addWidget(self._criar_pagina_lojas())
         self.paginas.addWidget(self._criar_pagina_backup())
+        self.paginas.addWidget(PaginaUsuarios())
 
         # largura de formulario: campo esticado por 1000px nao parece
         # tela de configuracao (sobra espaco a direita em tela grande)
@@ -334,7 +328,10 @@ class Configuracoes(PaginasMixin, ImpressoraMixin, LojasMixin, BackupMixin, QWid
         self.bt_hardware.setChecked(indice == 6)
         self.bt_lojas.setChecked(indice == 7)
         self.bt_backup.setChecked(indice == 8)
+        self.bt_usuarios_menu.setChecked(indice == 9)
 
+        # lista + ficha de usuários pedem mais largura que um formulário
+        self.paginas.setMaximumWidth(1200 if indice == 9 else 880)
         self.paginas.setCurrentIndex(indice)
         self._atualizar_barra_salvar()
 
@@ -445,13 +442,6 @@ class Configuracoes(PaginasMixin, ImpressoraMixin, LojasMixin, BackupMixin, QWid
 
         campo.setFixedWidth(300)
         return self._linha(layout, rotulo, "", campo)
-
-    # ======================================
-
-    def abrir_gerenciar_usuarios(self):
-
-        dialogo = GerenciarUsuariosDialog(parent=self)
-        dialogo.exec()
 
     # ======================================
 

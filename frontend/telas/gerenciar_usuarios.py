@@ -427,15 +427,13 @@ class RedefinirSenhaDialog(DialogoPadrao):
 # LISTA DE USUÁRIOS + PAINEL DO SELECIONADO
 # ======================================
 
-class GerenciarUsuariosDialog(DialogoPadrao):
+class PaginaUsuarios(QWidget):
+    """Usuários e perfis: página dentro de Configurações (não abre janela
+    por cima). Lista à esquerda, ficha de quem está selecionado à direita."""
 
     def __init__(self, parent=None):
 
-        super().__init__(
-            "Usuários", "Quem acessa o sistema e o que cada um pode fazer",
-            "users", largura=DialogoPadrao.GRANDE, parent=parent,
-        )
-        self.resize(DialogoPadrao.GRANDE, 700)
+        super().__init__(parent)
 
         self.usuarios = []
         self.perfis = []
@@ -443,8 +441,43 @@ class GerenciarUsuariosDialog(DialogoPadrao):
         self.meu_id = None
         self._carregando = False
         self._selecionar_id = None
+        self._ja_abriu = False
 
-        # ---- barra: busca + novo ----
+        raiz = QVBoxLayout(self)
+        raiz.setContentsMargins(0, 0, 0, 0)
+        raiz.setSpacing(16)
+
+        # ---- topo: título + resumo + ações ----
+        topo = QHBoxLayout()
+        topo.setSpacing(8)
+        col_titulo = QVBoxLayout()
+        col_titulo.setSpacing(2)
+        titulo = QLabel("Usuários e perfis")
+        titulo.setStyleSheet(f"""
+            background:transparent; font-size:{tokens.TAMANHO_XL}px; font-weight:600;
+            color:{tokens.TEXTO};
+        """)
+        self.lbl_resumo = QLabel("Quem acessa o sistema e o que cada um pode fazer")
+        self.lbl_resumo.setStyleSheet(f"""
+            background:transparent; font-size:{tokens.TAMANHO_BASE}px;
+            color:{tokens.TEXTO_SECUNDARIO};
+        """)
+        col_titulo.addWidget(titulo)
+        col_titulo.addWidget(self.lbl_resumo)
+        topo.addLayout(col_titulo, 1)
+
+        bt_gerenciar_perfis = BotaoSecundario("Perfis de acesso", icone_nome="lock")
+        bt_gerenciar_perfis.clicked.connect(self.gerenciar_perfis)
+        bt_auditoria = BotaoSecundario("Auditoria", icone_nome="file-text")
+        bt_auditoria.clicked.connect(self.ver_auditoria)
+        bt_novo = BotaoSucesso("Novo usuário", icone_nome="plus")
+        bt_novo.setMinimumHeight(44)
+        bt_novo.clicked.connect(self.novo_usuario)
+        for bt in (bt_gerenciar_perfis, bt_auditoria, bt_novo):
+            topo.addWidget(bt)
+        raiz.addLayout(topo)
+
+        # ---- busca + filtros ----
         barra = QHBoxLayout()
         barra.setSpacing(8)
 
@@ -455,13 +488,8 @@ class GerenciarUsuariosDialog(DialogoPadrao):
         self.busca.setMinimumWidth(200)
         self.busca.setToolTip("Busca por nome ou e-mail (Ctrl+F)")
         self.busca.textChanged.connect(self._filtrar)
-
-        bt_novo = BotaoSucesso("Novo usuário", icone_nome="plus")
-        bt_novo.setAutoDefault(False)
-        bt_novo.setMinimumHeight(44)
-        bt_novo.clicked.connect(self.novo_usuario)
-
         barra.addWidget(self.busca, 1)
+
         self._filtro_perfil = "todos"
         self._chips = {}
         self._rotulos_chip = {"todos": "Todos", "admin": "Administradores",
@@ -473,28 +501,27 @@ class GerenciarUsuariosDialog(DialogoPadrao):
             chip.setFixedHeight(34)
             chip.setCursor(Qt.PointingHandCursor)
             chip.setStyleSheet(f"""
-                QPushButton {{ padding:0 12px; border-radius:17px; font-weight:700;
+                QPushButton {{ padding:0 12px; border-radius:17px; font-weight:600;
                     font-size:{tokens.TAMANHO_SM}px; color:{tokens.TEXTO_SECUNDARIO};
                     background:{tokens.CARD}; border:1px solid {tokens.BORDA}; }}
                 QPushButton:hover {{ background:{tokens.FUNDO}; }}
-                QPushButton:checked {{ font-weight:700; color:{tokens.PRIMARIA};
+                QPushButton:checked {{ color:{tokens.PRIMARIA};
                     background:{tokens.PRIMARIA_CLARA}; border-color:{tokens.PRIMARIA_CLARA}; }}
             """)
             chip.clicked.connect(lambda _=False, c=chave: self._escolher_chip(c))
             self._chips[chave] = chip
             barra.addWidget(chip)
-        barra.addWidget(bt_novo)
-        self.corpo.addLayout(barra)
+        raiz.addLayout(barra)
 
-        # ---- lista | painel ----
+        # ---- lista | ficha ----
         self.tabela = tabela_lista(["Nome", "Perfil", "Situação"])
         cabecalho = self.tabela.horizontalHeader()
         cabecalho.setSectionResizeMode(0, QHeaderView.Stretch)
         # badges são widgets de célula: o ResizeToContents não os enxerga
         cabecalho.setSectionResizeMode(1, QHeaderView.Fixed)
         cabecalho.setSectionResizeMode(2, QHeaderView.Fixed)
-        self.tabela.setColumnWidth(1, 132)
-        self.tabela.setColumnWidth(2, 104)
+        self.tabela.setColumnWidth(1, 156)
+        self.tabela.setColumnWidth(2, 112)
         self.tabela.verticalHeader().setDefaultSectionSize(58)
         self.tabela.itemSelectionChanged.connect(self._mostrar_selecionado)
 
@@ -502,10 +529,11 @@ class GerenciarUsuariosDialog(DialogoPadrao):
         self.painel.setObjectName("painelUsuario")
         self.painel.setStyleSheet(f"""
             QFrame#painelUsuario {{
-                background:{tokens.FUNDO}; border-radius:{tokens.RADIUS_MD}px;
+                background:{tokens.CARD}; border:1px solid {tokens.BORDA};
+                border-radius:{tokens.RADIUS_LG}px;
             }}
         """)
-        self.painel.setMinimumWidth(300)
+        self.painel.setMinimumWidth(320)
         self.painel_layout = QVBoxLayout(self.painel)
         self.painel_layout.setContentsMargins(24, 24, 24, 24)
         self.painel_layout.setSpacing(16)
@@ -515,32 +543,19 @@ class GerenciarUsuariosDialog(DialogoPadrao):
         colunas.setSpacing(16)
         colunas.addWidget(self.tabela, 5)
         colunas.addWidget(self.painel, 3)
-        self.corpo.addLayout(colunas, 1)
-
-        # ---- rodapé ----
-        bt_gerenciar_perfis = BotaoSecundario("Perfis de acesso", icone_nome="lock")
-        bt_gerenciar_perfis.setAutoDefault(False)
-        bt_gerenciar_perfis.clicked.connect(self.gerenciar_perfis)
-
-        bt_auditoria = BotaoSecundario("Auditoria", icone_nome="file-text")
-        bt_auditoria.setAutoDefault(False)
-        bt_auditoria.clicked.connect(self.ver_auditoria)
-
-        bt_fechar = BotaoPrimario("Fechar")
-        bt_fechar.setAutoDefault(False)
-        bt_fechar.setMinimumWidth(140)
-        bt_fechar.clicked.connect(self.accept)
-
-        self.rodape.addWidget(bt_gerenciar_perfis)
-        self.rodape.addWidget(bt_auditoria)
-        self.rodape.addStretch()
-        self.rodape.addWidget(bt_fechar)
+        raiz.addLayout(colunas, 1)
 
         for tecla, acao in (("Ctrl+N", self.novo_usuario), ("Ctrl+F", self.busca.setFocus)):
             atalho = QShortcut(QKeySequence(tecla), self)
+            atalho.setContext(Qt.WidgetWithChildrenShortcut)
             atalho.activated.connect(acao)
 
-        self.carregar()
+    def showEvent(self, evento):
+        super().showEvent(evento)
+        # só vai ao servidor na primeira vez que a página aparece
+        if not self._ja_abriu:
+            self._ja_abriu = True
+            self.carregar()
 
     # ======================================
     # PAINEL DO USUÁRIO SELECIONADO
@@ -553,6 +568,13 @@ class GerenciarUsuariosDialog(DialogoPadrao):
             color:{tokens.TEXTO_SECUNDARIO};
         """)
         return lbl
+
+    @staticmethod
+    def _divisor():
+        linha = QFrame()
+        linha.setFixedHeight(1)
+        linha.setStyleSheet(f"background:{tokens.BORDA}; border:none;")
+        return linha
 
     @staticmethod
     def _esvaziar(layout):
@@ -587,6 +609,9 @@ class GerenciarUsuariosDialog(DialogoPadrao):
         for chave, chip in self._chips.items():
             chip.setText(f"{self._rotulos_chip[chave]}  {contagem[chave]}")
         self._texto_painel_vazio(len(ativos), contagem["admin"], contagem["inativo"])
+        self.lbl_resumo.setText(
+            f"{len(ativos)} com acesso · {contagem['admin']} administrador(es) · "
+            f"{contagem['inativo']} inativo(s)")
 
     def _montar_painel(self):
 
@@ -634,6 +659,8 @@ class GerenciarUsuariosDialog(DialogoPadrao):
         self.linha_badges.setSpacing(8)
         conteudo.addLayout(self.linha_badges)
 
+        conteudo.addWidget(self._divisor())
+
         # perfil (troca na hora, sem caixinha extra)
         conteudo.addWidget(self._rotulo_painel("Perfil de acesso"))
         self.combo_perfil = Seletor(campo=True)
@@ -648,6 +675,8 @@ class GerenciarUsuariosDialog(DialogoPadrao):
         self.combo_loja.setStyleSheet(_estilo_combo())
         self.combo_loja.activated.connect(self._ao_escolher_loja)
         conteudo.addWidget(self.combo_loja)
+
+        conteudo.addWidget(self._divisor())
 
         # segurança
         conteudo.addWidget(self._rotulo_painel("Segurança"))
@@ -664,8 +693,10 @@ class GerenciarUsuariosDialog(DialogoPadrao):
         grade.addWidget(self.bt_2fa, 0, 1)
         conteudo.addLayout(grade)
 
+        conteudo.addWidget(self._divisor())
+
         # acesso
-        conteudo.addWidget(self._rotulo_painel("Acesso"))
+        conteudo.addWidget(self._rotulo_painel("Situação da conta"))
         self.slot_acesso = QGridLayout()
         self.slot_acesso.setSpacing(8)
         conteudo.addLayout(self.slot_acesso)
@@ -1090,3 +1121,7 @@ class GerenciarUsuariosDialog(DialogoPadrao):
             )
         else:
             QMessageBox.critical(self, "Erro", str(_erro_resposta(response)))
+
+
+# nome antigo (era uma janela); os testes e quem importar continuam achando
+GerenciarUsuariosDialog = PaginaUsuarios

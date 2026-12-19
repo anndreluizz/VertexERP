@@ -326,7 +326,7 @@ class FichaClienteDialog(ExecEmPainel, WhatsAppMixin, ObservacoesMixin, Historic
         "Agosto", "Setembro", "Outubro", "Novembro", "Dezembro",
     )
 
-    _LARGURA_PAINEL_LATERAL = 290
+    _LARGURA_PAINEL_LATERAL = 360
 
     def _construir_painel_lateral(self):
         """Painel lateral recolhível: Detalhes (o que não está nos
@@ -345,6 +345,9 @@ class FichaClienteDialog(ExecEmPainel, WhatsAppMixin, ObservacoesMixin, Historic
         layout_wrapper.setSpacing(8)
 
         self.painel_lateral = SecaoCard("Detalhes", "user")
+        # margem menor: com 24 de cada lado sobrava pouco pros valores e eles
+        # saiam cortados na direita ("R$ 2.000,", "09/10/20")
+        self.painel_lateral.layout().setContentsMargins(16, 16, 16, 16)
 
         self.bt_recolher_painel = QPushButton()
         self.bt_recolher_painel.setFixedSize(28, 28)
@@ -509,6 +512,7 @@ class FichaClienteDialog(ExecEmPainel, WhatsAppMixin, ObservacoesMixin, Historic
         linha.setSpacing(16)
 
         lbl_titulo = QLabel(titulo)
+        lbl_titulo.setWordWrap(True)
         lbl_titulo.setStyleSheet(f"""
             background:transparent; color:{tokens.TEXTO_SECUNDARIO};
             font-size:{tokens.TAMANHO_SM}px;

@@ -462,15 +462,15 @@ class PainelCliente(Card):
         self._layout.addLayout(topo)
 
         # ---- 3 quadros: deve / limite / paga em media
-        quadros = QHBoxLayout()
+        quadros = QGridLayout()
         quadros.setSpacing(8)
         limite = float(cliente.get("limite_credito") or 0)
         dias_pag = agr.get("dias_desde_ultimo_pagamento")
-        for rotulo, valor, cor in (
+        for posicao, (rotulo, valor, cor) in enumerate((
             ("Deve", formatar_moeda(saldo), tokens.ERRO if variante == "erro" else tokens.TEXTO),
             ("Limite", formatar_moeda(limite) if limite > 0 else "—", tokens.TEXTO),
             ("Último pagamento", ("Pagou hoje" if dias_pag == 0 else "Pagou há 1 dia" if dias_pag == 1 else f"Pagou há {dias_pag} dias") if dias_pag is not None else "Nunca pagou", tokens.TEXTO),
-        ):
+        )):
             q = QFrame()
             q.setSizePolicy(QSizePolicy.Ignored, QSizePolicy.Preferred)
             q.setStyleSheet(f"QFrame {{ background:{tokens.FUNDO}; border-radius:{tokens.RADIUS_MD}px; }}")
@@ -481,7 +481,12 @@ class PainelCliente(Card):
             lbl = _rotulo(valor, 17, cor, 700)
             lbl.setStyleSheet(lbl.styleSheet() + f" font-family:'{familia_titulo()}';")
             ql.addWidget(lbl)
-            quadros.addWidget(q, stretch=1)
+            # Deve e Limite lado a lado; Último pagamento embaixo, na largura toda
+            # (3 em fila cortavam "R$ 12.345,6" e "Pagou há 1")
+            if posicao < 2:
+                quadros.addWidget(q, 0, posicao)
+            else:
+                quadros.addWidget(q, 1, 0, 1, 2)
         self._layout.addLayout(quadros)
 
         # ---- acoes em grade 2x2

@@ -656,6 +656,7 @@ class ContasPagar(QWidget):
         sub_mes.setText("Quanto já foi pago do que vence no mês")
         lm.addWidget(sub_mes)
         self.lbl_mes_valores = texto(tokens.TAMANHO_LG, tokens.TEXTO, 800)
+        self.lbl_mes_valores.setWordWrap(True)  # valores grandes quebram em vez de cortar
         lm.addWidget(self.lbl_mes_valores)
         self.barra_mes = BarraProgresso(0, tokens.SUCESSO, altura=8)
         lm.addWidget(self.barra_mes)

@@ -29,7 +29,7 @@ class CadastroFornecedorDialog(ProtegeAlteracoes, DialogoPadrao):
         editando = fornecedor is not None
 
         super().__init__(
-            "Editar Fornecedor" if editando else "Novo Fornecedor",
+            "Editar fornecedor" if editando else "Novo fornecedor",
             "Usado na importação de NF-e e no cadastro de compras",
             "truck",
             largura=DialogoPadrao.GRANDE,
@@ -112,7 +112,7 @@ class CadastroFornecedorDialog(ProtegeAlteracoes, DialogoPadrao):
         # ---- rodapé ----
 
         self.bt_salvar = BotaoPrimario(
-            "Salvar Alterações" if editando else "Cadastrar Fornecedor",
+            "Salvar alterações" if editando else "Cadastrar fornecedor",
             icone_nome="check",
         )
         self.bt_salvar.setAutoDefault(False)

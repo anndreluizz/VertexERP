@@ -55,12 +55,12 @@ from utils.erros import mensagem_de_erro
 # rótulo exibido -> chave interna do filtro
 FILTROS = [
     ("Todos", "TODOS"),
-    ("Clientes Ativos", "ATIVOS"),
-    ("Sem Movimento", "SEM_MOVIMENTO"),
+    ("Clientes ativos", "ATIVOS"),
+    ("Sem movimento", "SEM_MOVIMENTO"),
     ("Inadimplentes", "INADIMPLENTES"),
-    ("Em Dia", "EM_DIA"),
-    ("Bons Pagadores", "BONS_PAGADORES"),
-    ("Novos Clientes", "NOVOS"),
+    ("Em dia", "EM_DIA"),
+    ("Bons pagadores", "BONS_PAGADORES"),
+    ("Novos clientes", "NOVOS"),
     # aba so' deles: divida baixada como perda, fora de todo o resto
     ("Negativados", "NEGATIVADOS"),
 ]
@@ -82,13 +82,13 @@ _ICONES_FILTRO = {
 ORDENACOES = [
     ("Último Movimento (mais recente primeiro)", "MOVIMENTO_RECENTE"),
     ("Último Movimento (mais antigo primeiro)", "MOVIMENTO_ANTIGO"),
-    ("Última Compra", "ULTIMA_COMPRA"),
-    ("Maior Compra", "MAIOR_COMPRA"),
-    ("Maior Saldo Devedor", "MAIOR_SALDO"),
+    ("Última compra", "ULTIMA_COMPRA"),
+    ("Maior compra", "MAIOR_COMPRA"),
+    ("Maior saldo devedor", "MAIOR_SALDO"),
     ("Nome (A-Z)", "NOME_AZ"),
     ("Nome (Z-A)", "NOME_ZA"),
-    ("Cliente Mais Antigo", "CADASTRO_ANTIGO"),
-    ("Cliente Mais Novo", "CADASTRO_NOVO"),
+    ("Cliente mais antigo", "CADASTRO_ANTIGO"),
+    ("Cliente mais novo", "CADASTRO_NOVO"),
 ]
 
 def _buscar_dados_clientes(loja_id):
@@ -641,7 +641,7 @@ class Clientes(QWidget):
         self.bt_exportar = BotaoSecundario("Exportar CSV", icone_nome="download")
         self.bt_exportar.clicked.connect(self.exportar_csv)
 
-        self.bt_novo = BotaoPrimario("Novo Cliente", icone_nome="plus")
+        self.bt_novo = BotaoPrimario("Novo cliente", icone_nome="plus")
         self.bt_novo.clicked.connect(self.novo_cliente)
 
         cabecalho.addWidget(self.bt_voltar)
@@ -1405,7 +1405,7 @@ class Clientes(QWidget):
 
         resposta = perguntar(
             self,
-            "Reativar Cliente",
+            "Reativar cliente",
             f"Reativar \"{cliente.get('nome')}\"?", sim="Reativar cliente", nao="Cancelar")
 
         if resposta != QMessageBox.Yes:

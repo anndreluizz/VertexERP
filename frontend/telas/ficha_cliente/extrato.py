@@ -216,7 +216,7 @@ class ExtratoMixin:
 
                 escritor = csv.writer(arquivo, delimiter=";")
                 escritor.writerow(
-                    ["Data", "Tipo", "Descrição", "Forma Pagamento", "Valor", "Saldo Após"]
+                    ["Data", "Tipo", "Descrição", "Forma Pagamento", "Valor", "Saldo após"]
                 )
 
                 for mov, saldo_apos in reversed(self._movimentos):

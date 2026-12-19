@@ -88,7 +88,7 @@ class CadastroDespesaDialog(DialogoPadrao):
         editando = conta is not None
 
         super().__init__(
-            "Editar Despesa" if editando else "Nova Despesa",
+            "Editar despesa" if editando else "Nova despesa",
             "Contas e despesas do estabelecimento",
             "wallet", tokens.ALERTA, tokens.ALERTA_CLARO,
             largura=DialogoPadrao.GRANDE, parent=parent,
@@ -398,7 +398,7 @@ class CadastroDespesaDialog(DialogoPadrao):
         # ======================
 
         self.bt_salvar = BotaoPerigo(
-            "Salvar Alterações" if editando else "Cadastrar Despesa",
+            "Salvar alterações" if editando else "Cadastrar despesa",
             icone_nome="check",
         )
         self.bt_salvar.setAutoDefault(False)
@@ -982,7 +982,7 @@ class CadastroDespesaDialog(DialogoPadrao):
     def escolher_documento(self):
 
         caminho, _ = QFileDialog.getOpenFileName(
-            self, "Anexar Boleto", "",
+            self, "Anexar boleto", "",
             "Documentos (*.pdf *.jpg *.jpeg *.png)",
         )
 

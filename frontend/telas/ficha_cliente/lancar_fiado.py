@@ -101,7 +101,7 @@ class LancarFiadoDialog(DialogoPadrao):
     def __init__(self, cliente, saldo_atual, parent=None):
 
         super().__init__(
-            "Lançar Fiado",
+            "Lançar fiado",
             "Registra uma compra fiada ou uma dívida anterior do cliente.",
             "shopping-cart", tokens.PRIMARIA, tokens.PRIMARIA_CLARA,
             largura=DialogoPadrao.MEDIO, parent=parent,
@@ -175,7 +175,7 @@ class LancarFiadoDialog(DialogoPadrao):
 
         layout.addStretch()
 
-        self.bt_confirmar = BotaoSucesso("Lançar Fiado", icone_nome="check")
+        self.bt_confirmar = BotaoSucesso("Lançar fiado", icone_nome="check")
         self.bt_confirmar.setAutoDefault(False)
         self.bt_confirmar.clicked.connect(self.confirmar)
         self.definir_botoes(self.bt_confirmar)

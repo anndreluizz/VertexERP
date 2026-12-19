@@ -107,7 +107,7 @@ class PagamentoDespesaDialog(QDialog):
 
         self.cabecalho = CabecalhoDialogo(
             "credit-card", tokens.SUCESSO, tokens.SUCESSO_CLARO,
-            "Confirmar Pagamento", "Revise os dados antes de confirmar",
+            "Confirmar pagamento", "Revise os dados antes de confirmar",
             fechavel=True, ao_fechar=self.reject,
         )
         raiz.addWidget(self.cabecalho)
@@ -234,7 +234,7 @@ class PagamentoDespesaDialog(QDialog):
         bt_cancelar.setAutoDefault(False)
         bt_cancelar.clicked.connect(self.reject)
 
-        self.bt_confirmar = BotaoSucesso("Confirmar Pagamento", icone_nome="check")
+        self.bt_confirmar = BotaoSucesso("Confirmar pagamento", icone_nome="check")
         self.bt_confirmar.setMinimumWidth(200)
         self.bt_confirmar.setAutoDefault(False)
         self.bt_confirmar.clicked.connect(self.confirmar)

@@ -30,7 +30,7 @@ class ProdutoCriadoDialog(QDialog):
         self.editar_solicitado = False
         self.cadastrar_outro_solicitado = False
 
-        self.setWindowTitle("Produto Criado")
+        self.setWindowTitle("Produto criado")
         tamanho_fixo_seguro(self, 600, 800)
         self.setStyleSheet(f"background:{tokens.CARD};")
 

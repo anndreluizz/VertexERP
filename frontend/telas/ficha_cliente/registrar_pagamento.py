@@ -76,7 +76,7 @@ class RegistrarPagamentoDialog(DialogoPadrao):
     def __init__(self, cliente, saldo_devedor, parent=None):
 
         super().__init__(
-            "Registrar Pagamento",
+            "Registrar pagamento",
             "Registra um pagamento do cliente no sistema.",
             "dollar-sign", tokens.SECUNDARIA_HOVER, tokens.SUCESSO_CLARO,
             largura=DialogoPadrao.MEDIO, parent=parent,
@@ -256,7 +256,7 @@ class RegistrarPagamentoDialog(DialogoPadrao):
 
         layout.addStretch()
 
-        self.bt_confirmar = BotaoSucesso("Confirmar Pagamento", icone_nome="check")
+        self.bt_confirmar = BotaoSucesso("Confirmar pagamento", icone_nome="check")
         self.bt_confirmar.setAutoDefault(False)
         self.bt_confirmar.clicked.connect(self.confirmar)
         self.definir_botoes(self.bt_confirmar)
@@ -442,7 +442,7 @@ class RegistrarPagamentoDialog(DialogoPadrao):
         # demais, sem perguntar nada).
         resposta = perguntar(
             self,
-            "Pagamento Registrado",
+            "Pagamento registrado",
             "Pagamento registrado com sucesso!\n\n"
             "Deseja imprimir o recibo de pagamento?", sim="Imprimir recibo", nao="Não imprimir")
 

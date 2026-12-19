@@ -223,7 +223,7 @@ class FichaClienteDialog(WhatsAppMixin, ObservacoesMixin, HistoricoMixin, Extrat
         linha_contato.addWidget(self.bt_email)
         linha_contato.addSpacing(6)
 
-        self.bt_editar_cabecalho = BotaoPrimario("Editar Cliente", icone_nome="edit-2")
+        self.bt_editar_cabecalho = BotaoPrimario("Editar cliente", icone_nome="edit-2")
         self.bt_editar_cabecalho.setAutoDefault(False)
         self.bt_editar_cabecalho.clicked.connect(self.editar_cliente)
         linha_contato.addWidget(self.bt_editar_cabecalho)
@@ -291,15 +291,15 @@ class FichaClienteDialog(WhatsAppMixin, ObservacoesMixin, HistoricoMixin, Extrat
         layout = QHBoxLayout()
         layout.setSpacing(8)
 
-        self.bt_lancar_fiado = BotaoPerigo("Lançar Fiado", icone_nome="plus")
+        self.bt_lancar_fiado = BotaoPerigo("Lançar fiado", icone_nome="plus")
         self.bt_lancar_fiado.setAutoDefault(False)
         self.bt_lancar_fiado.clicked.connect(self.lancar_fiado)
 
-        self.bt_pagar = BotaoSucesso("Registrar Pagamento", icone_nome="check")
+        self.bt_pagar = BotaoSucesso("Registrar pagamento", icone_nome="check")
         self.bt_pagar.setAutoDefault(False)
         self.bt_pagar.clicked.connect(self.registrar_pagamento)
 
-        self.bt_extrato = BotaoSecundario("Imprimir Extrato", icone_nome="printer")
+        self.bt_extrato = BotaoSecundario("Imprimir extrato", icone_nome="printer")
         self.bt_extrato.setAutoDefault(False)
         self.bt_extrato.clicked.connect(self.imprimir_extrato)
 
@@ -676,7 +676,7 @@ class FichaClienteDialog(WhatsAppMixin, ObservacoesMixin, HistoricoMixin, Extrat
 
         resposta = perguntar(
             self,
-            "Excluir Cliente",
+            "Excluir cliente",
             f"Deseja desativar o cliente\n\n{self.cliente['nome']} ?", sim="Desativar cliente", nao="Cancelar")
 
         if resposta != QMessageBox.Yes:

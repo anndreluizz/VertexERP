@@ -136,7 +136,7 @@ class CategoriasMarcasMixin:
 
         nome, ok = QInputDialog.getText(
             self,
-            "Nova Marca",
+            "Nova marca",
             "Nome da nova marca:"
         )
 

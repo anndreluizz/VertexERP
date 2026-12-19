@@ -145,7 +145,7 @@ class Fornecedores(QWidget):
         self.bt_importar_nfe = BotaoSecundario("Importar NF-e", icone_nome="arrow-down")
         self.bt_importar_nfe.clicked.connect(self.abrir_importar_nfe)
 
-        self.bt_novo = BotaoPrimario("Novo Fornecedor", icone_nome="plus")
+        self.bt_novo = BotaoPrimario("Novo fornecedor", icone_nome="plus")
         self.bt_novo.clicked.connect(self.novo_fornecedor)
 
         cabecalho.addWidget(self.bt_voltar)

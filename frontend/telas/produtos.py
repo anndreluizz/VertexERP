@@ -217,7 +217,7 @@ class Produtos(QWidget):
         self.bt_exportar = BotaoSecundario("Exportar", icone_nome="arrow-up")
         self.bt_exportar.clicked.connect(self.exportar_csv)
 
-        self.bt_novo = BotaoPrimario("Novo Produto", icone_nome="plus")
+        self.bt_novo = BotaoPrimario("Novo produto", icone_nome="plus")
         self.bt_novo.clicked.connect(self.novo_produto)
 
         cabecalho.addWidget(self.bt_voltar)
@@ -375,7 +375,7 @@ class Produtos(QWidget):
             "Produto",
             "Categoria",
             "Estoque",
-            "Preço de Venda",
+            "Preço de venda",
             "Status",
             "Ações",
         ])
@@ -489,7 +489,7 @@ class Produtos(QWidget):
         rodape = QHBoxLayout()
 
         self.bt_excluir_selecionados = BotaoSecundario(
-            "Excluir Selecionados", icone_nome="trash-2"
+            "Excluir selecionados", icone_nome="trash-2"
         )
         self.bt_excluir_selecionados.clicked.connect(self.excluir_selecionados)
         # hide() e nao setVisible(True): widget ainda sem pai que recebe
@@ -1234,7 +1234,7 @@ class Produtos(QWidget):
                 f"Excluir Selecionados ({quantidade})"
             )
         else:
-            self.bt_excluir_selecionados.setText("Excluir Selecionados")
+            self.bt_excluir_selecionados.setText("Excluir selecionados")
 
     def excluir_selecionados(self):
 
@@ -1252,7 +1252,7 @@ class Produtos(QWidget):
 
         resposta = perguntar(
             self,
-            "Excluir Produtos",
+            "Excluir produtos",
             f"Deseja excluir {len(selecionados)} produto(s)?\n\n{nomes}", sim="Excluir produtos", nao="Cancelar")
 
         if resposta != QMessageBox.Yes:
@@ -1568,7 +1568,7 @@ class Produtos(QWidget):
 
         resposta = perguntar(
             self,
-            "Excluir Produto",
+            "Excluir produto",
             f"Deseja excluir o produto\n\n{produto['nome']} ?", sim="Excluir produto", nao="Cancelar")
 
         if resposta != QMessageBox.Yes:
@@ -1639,7 +1639,7 @@ class Produtos(QWidget):
 
                 escritor = csv.writer(arquivo, delimiter=";")
                 escritor.writerow([
-                    "Código", "Código de Barras", "Produto", "Categoria",
+                    "Código", "Código de barras", "Produto", "Categoria",
                     "Estoque", "Estoque Mínimo", "Preço de Venda", "Status",
                 ])
 

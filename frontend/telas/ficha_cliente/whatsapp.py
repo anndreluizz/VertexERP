@@ -109,15 +109,15 @@ class WhatsAppMixin:
     def _construir_menu_whatsapp(self):
         """O botão WhatsApp do cabeçalho virou um menu com as ações
         mais usadas -- antes eram vários botões espalhados (inclusive
-        "Enviar Último Comprovante", que morava na barra de ações)."""
+        "Enviar último comprovante", que morava na barra de ações)."""
 
         menu = QMenu(self)
 
-        menu.addAction("Enviar Último Comprovante", self.enviar_ultimo_comprovante)
-        menu.addAction("Enviar Extrato Completo", self.enviar_extrato_whatsapp)
-        menu.addAction("Enviar Cobrança", self.enviar_cobranca_whatsapp)
-        menu.addAction("Agradecer Pagamento", self.agradecer_pagamento_whatsapp)
-        menu.addAction("Agradecer Compra", self.agradecer_compra_whatsapp)
+        menu.addAction("Enviar último comprovante", self.enviar_ultimo_comprovante)
+        menu.addAction("Enviar extrato completo", self.enviar_extrato_whatsapp)
+        menu.addAction("Enviar cobrança", self.enviar_cobranca_whatsapp)
+        menu.addAction("Agradecer pagamento", self.agradecer_pagamento_whatsapp)
+        menu.addAction("Agradecer compra", self.agradecer_compra_whatsapp)
 
         return menu
 
@@ -178,7 +178,7 @@ class WhatsAppMixin:
 
         resposta = perguntar(
             self,
-            "Enviar Último Comprovante",
+            "Enviar último comprovante",
             f"Enviar pelo WhatsApp o comprovante da venda #{dados['venda_id']}"
             f" ({data}, {formatar_moeda(dados['valor_total'])})?", sim="Enviar comprovante", nao="Cancelar")
 
@@ -224,7 +224,7 @@ class WhatsAppMixin:
             f"Equipe {nome_loja}"
         )
 
-        self._enviar_texto_whatsapp(texto, "Enviar Último Comprovante")
+        self._enviar_texto_whatsapp(texto, "Enviar último comprovante")
 
     # ======================================
     # MENU "WHATSAPP ▾" -- mensagens de texto livre (extrato, cobrança,
@@ -298,7 +298,7 @@ class WhatsAppMixin:
             self._descricao_com_itens,
             saldo_cliente(self.cliente["id"]),
         )
-        self._enviar_texto_whatsapp(texto, "Extrato Completo")
+        self._enviar_texto_whatsapp(texto, "Extrato completo")
 
     def enviar_cobranca_whatsapp(self):
         """Mensagem de cobrança -- só faz sentido quando existe saldo
@@ -322,7 +322,7 @@ class WhatsAppMixin:
 
         self._enviar_texto_whatsapp(
             texto_cobranca(self.cliente.get("nome", ""), saldo, ultima),
-            "Enviar Cobrança",
+            "Enviar cobrança",
         )
 
     def chamar_de_volta_whatsapp(self):

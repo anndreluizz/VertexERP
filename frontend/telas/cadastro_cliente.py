@@ -78,7 +78,7 @@ class CadastroClienteDialog(ProtegeAlteracoes, DialogoPadrao):
         editando = cliente is not None
 
         super().__init__(
-            "Editar Cliente" if editando else "Novo Cliente",
+            "Editar cliente" if editando else "Novo cliente",
             "Atualize os dados do cliente" if editando
             else "Cadastre o cliente pra liberar o fiado dele",
             "user",
@@ -236,7 +236,7 @@ class CadastroClienteDialog(ProtegeAlteracoes, DialogoPadrao):
         # ======================
 
         self.bt_salvar = BotaoPrimario(
-            "Salvar Alterações" if editando else "Cadastrar Cliente",
+            "Salvar alterações" if editando else "Cadastrar cliente",
             icone_nome="check",
         )
         self.bt_salvar.setAutoDefault(False)
@@ -305,7 +305,7 @@ class CadastroClienteDialog(ProtegeAlteracoes, DialogoPadrao):
     def escolher_foto(self):
 
         caminho, _ = QFileDialog.getOpenFileName(
-            self, "Escolher Foto", "", "Imagens (*.jpg *.jpeg *.png)"
+            self, "Escolher foto", "", "Imagens (*.jpg *.jpeg *.png)"
         )
 
         if not caminho:

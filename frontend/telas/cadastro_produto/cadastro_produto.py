@@ -386,7 +386,7 @@ class CadastroProdutoWindow(FormularioMixin, CategoriasMarcasMixin, KitVariacoes
         self.eh_kit_check.toggled.connect(self._alternar_kit)
 
         self.secao_kit = SecaoRecolhivel(
-            "Kit / Combo", self._RESUMO_KIT, "package", tokens.ALERTA,
+            "Kit / combo", self._RESUMO_KIT, "package", tokens.ALERTA,
             interruptor=self.eh_kit_check,
         )
         cartao_kit, corpo_kit = self.secao_kit, self.secao_kit.corpo

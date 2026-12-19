@@ -20,6 +20,7 @@ from widgets.dialogs.message_dialog import perguntar
 from services.api import configuracoes, atualizar_configuracoes, usuario_e_admin
 from services.comprovante_service import obter_logo_loja
 from services.worker import rodar_em_thread
+from telas.gerenciar_perfis import PaginaPerfis
 from telas.gerenciar_usuarios import PaginaUsuarios
 
 from design import tokens
@@ -48,7 +49,8 @@ PALAVRAS_SECAO = {
     "Hardware e scanner": "leitor scanner codigo de barras balanca gaveta",
     "WhatsApp": "whatsapp mensagem cobranca recibo extrato",
     "E-mail": "email e-mail smtp relatorio",
-    "Usuários e perfis": "usuarios senha perfis vendedor administrador permissao",
+    "Usuários": "usuarios senha vendedor administrador funcionario excluir",
+    "Perfis de acesso": "perfis permissao cargo gerente caixa estoquista acesso",
     "Backup": "backup copia seguranca restaurar onedrive",
 }
 
@@ -169,9 +171,12 @@ class Configuracoes(PaginasMixin, ImpressoraMixin, LojasMixin, BackupMixin, QWid
         self.bt_lojas = ItemMenuConfig("truck", "Lojas e filiais")
         self.bt_backup = ItemMenuConfig("download", "Backup")
         self.bt_backup.setVisible(usuario_e_admin())
-        self.bt_usuarios_menu = ItemMenuConfig("users", "Usuários e perfis")
+        self.bt_usuarios_menu = ItemMenuConfig("users", "Usuários")
         self.bt_usuarios_menu.clicked.connect(lambda: self._selecionar_aba(9))
         self.bt_usuarios_menu.setVisible(usuario_e_admin())
+        self.bt_perfis_menu = ItemMenuConfig("lock", "Perfis de acesso")
+        self.bt_perfis_menu.clicked.connect(lambda: self._selecionar_aba(10))
+        self.bt_perfis_menu.setVisible(usuario_e_admin())
 
         # Vertex 2.0: busca no menu (nome da secao ou palavras: "pix",
         # "cupom", "senha"...)
@@ -214,12 +219,14 @@ class Configuracoes(PaginasMixin, ImpressoraMixin, LojasMixin, BackupMixin, QWid
         self.lbl_grupo_sistema.setVisible(usuario_e_admin())
         submenu_layout.addWidget(self.lbl_grupo_sistema)
         submenu_layout.addWidget(self.bt_usuarios_menu)
+        submenu_layout.addWidget(self.bt_perfis_menu)
         submenu_layout.addWidget(self.bt_backup)
 
         self._itens_menu = [
             self.bt_gerais, self.bt_lojas, self.bt_pix, self.bt_atalhos,
             self.bt_impressora, self.bt_hardware, self.bt_whatsapp,
-            self.bt_email_config, self.bt_usuarios_menu, self.bt_backup,
+            self.bt_email_config, self.bt_usuarios_menu, self.bt_perfis_menu,
+            self.bt_backup,
         ]
         self._visivel_por_permissao = {bt: not bt.isHidden() for bt in self._itens_menu}
         self.busca_config.textChanged.connect(self._filtrar_menu)
@@ -253,7 +260,10 @@ class Configuracoes(PaginasMixin, ImpressoraMixin, LojasMixin, BackupMixin, QWid
         self.paginas.addWidget(self._criar_pagina_hardware())
         self.paginas.addWidget(self._criar_pagina_lojas())
         self.paginas.addWidget(self._criar_pagina_backup())
-        self.paginas.addWidget(PaginaUsuarios())
+        self.pagina_usuarios = PaginaUsuarios()
+        self.pagina_usuarios.abrir_perfis.connect(lambda: self._selecionar_aba(10))
+        self.paginas.addWidget(self.pagina_usuarios)
+        self.paginas.addWidget(PaginaPerfis())
 
         # largura de formulario: campo esticado por 1000px nao parece
         # tela de configuracao (sobra espaco a direita em tela grande)
@@ -329,9 +339,10 @@ class Configuracoes(PaginasMixin, ImpressoraMixin, LojasMixin, BackupMixin, QWid
         self.bt_lojas.setChecked(indice == 7)
         self.bt_backup.setChecked(indice == 8)
         self.bt_usuarios_menu.setChecked(indice == 9)
+        self.bt_perfis_menu.setChecked(indice == 10)
 
-        # lista + ficha de usuários pedem mais largura que um formulário
-        self.paginas.setMaximumWidth(1200 if indice == 9 else 880)
+        # lista + ficha (usuários, perfis) pedem mais largura que um formulário
+        self.paginas.setMaximumWidth(1200 if indice >= 9 else 880)
         self.paginas.setCurrentIndex(indice)
         self._atualizar_barra_salvar()
 

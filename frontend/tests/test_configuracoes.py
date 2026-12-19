@@ -68,8 +68,9 @@ def test_busca_do_menu_de_configuracoes():
     from telas.configuracoes.configuracoes import secao_corresponde
     assert secao_corresponde("cupom", "Impressora e cupom")
     assert secao_corresponde("CHAVE", "Pagamentos e PIX")
-    assert secao_corresponde("senha", "Usuários e perfis")
-    assert secao_corresponde("usuario", "Usuários e perfis")
+    assert secao_corresponde("senha", "Usuários")
+    assert secao_corresponde("usuario", "Usuários")
+    assert secao_corresponde("cargo", "Perfis de acesso")
     assert not secao_corresponde("pix", "Backup")
     assert secao_corresponde("", "Backup")
 
@@ -119,3 +120,13 @@ def test_usuarios_e_perfis_e_pagina_da_propria_tela_e_nao_janela():
     assert tela.paginas.currentIndex() == 9
     assert tela.bt_usuarios_menu.isChecked()
     assert not tela.barra_salvar.isVisible()
+
+
+def test_perfis_de_acesso_e_pagina_e_o_botao_da_lista_de_usuarios_leva_pra_ela():
+    tela = _tela_configuracoes()
+    with mock.patch("telas.gerenciar_usuarios.PaginaUsuarios.carregar"), \
+         mock.patch("telas.gerenciar_perfis.PaginaPerfis.carregar"):
+        tela.pagina_usuarios.abrir_perfis.emit()
+
+    assert tela.paginas.currentIndex() == 10
+    assert tela.bt_perfis_menu.isChecked()

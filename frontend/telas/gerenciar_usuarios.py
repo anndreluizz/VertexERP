@@ -1,4 +1,4 @@
-from PySide6.QtCore import Qt
+from PySide6.QtCore import Qt, Signal
 from PySide6.QtGui import QColor, QKeySequence, QShortcut
 from PySide6.QtWidgets import (
     QComboBox,
@@ -29,7 +29,6 @@ from services.perfil_service import listar_perfis
 from services.loja_service import listar_lojas
 from services import api
 from services.worker import rodar_em_thread, em_paralelo
-from telas.gerenciar_perfis import GerenciarPerfisDialog
 from telas.log_auditoria import LogAuditoriaDialog
 
 from design.seletor import Seletor
@@ -432,6 +431,9 @@ class PaginaUsuarios(QWidget):
     """Usuários e perfis: página dentro de Configurações (não abre janela
     por cima). Lista à esquerda, ficha de quem está selecionado à direita."""
 
+    # "Perfis de acesso" é outra página de Configurações: quem hospeda navega
+    abrir_perfis = Signal()
+
     def __init__(self, parent=None):
 
         super().__init__(parent)
@@ -442,7 +444,6 @@ class PaginaUsuarios(QWidget):
         self.meu_id = None
         self._carregando = False
         self._selecionar_id = None
-        self._ja_abriu = False
 
         raiz = QVBoxLayout(self)
         raiz.setContentsMargins(0, 0, 0, 0)
@@ -553,10 +554,9 @@ class PaginaUsuarios(QWidget):
 
     def showEvent(self, evento):
         super().showEvent(evento)
-        # só vai ao servidor na primeira vez que a página aparece
-        if not self._ja_abriu:
-            self._ja_abriu = True
-            self.carregar()
+        # a cada vez que a página aparece: pega a lista atual (um perfil
+        # pode ter sido criado ou apagado na outra página)
+        self.carregar()
 
     # ======================================
     # PAINEL DO USUÁRIO SELECIONADO
@@ -1097,9 +1097,7 @@ class PaginaUsuarios(QWidget):
 
     def gerenciar_perfis(self):
 
-        dialogo = GerenciarPerfisDialog(parent=self)
-        dialogo.exec()
-        self.carregar()
+        self.abrir_perfis.emit()
 
     def ver_auditoria(self):
 

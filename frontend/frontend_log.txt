@@ -145,3 +145,42 @@ TypeError: 'PySide6.QtWidgets.QLabel.setText' called with wrong argument types:
   PySide6.QtWidgets.QLabel.setText(list)
 Supported signatures:
   PySide6.QtWidgets.QLabel.setText(arg__1: str, /)
+
+[2026-12-19T17:42:03] Excecao nao tratada:
+Traceback (most recent call last):
+  File "C:\dev\VertexERP-inicio\frontend\telas\gerenciar_usuarios.py", line 772, in _mostrar_selecionado
+    item.widget().deleteLater()
+    ^^^^^^^^^^^^^^^^^^^^^^^^^
+AttributeError: 'NoneType' object has no attribute 'deleteLater'
+
+[2026-12-19T17:42:10] Excecao nao tratada:
+Traceback (most recent call last):
+  File "C:\dev\VertexERP-inicio\frontend\telas\gerenciar_usuarios.py", line 772, in _mostrar_selecionado
+    item.widget().deleteLater()
+    ^^^^^^^^^^^^^^^^^^^^^^^^^
+AttributeError: 'NoneType' object has no attribute 'deleteLater'
+
+[2026-12-19T17:42:10] Excecao nao tratada:
+Traceback (most recent call last):
+  File "C:\dev\VertexERP-inicio\frontend\telas\gerenciar_usuarios.py", line 890, in _ao_carregar_sucesso
+    self._mostrar_selecionado()
+  File "C:\dev\VertexERP-inicio\frontend\telas\gerenciar_usuarios.py", line 772, in _mostrar_selecionado
+    item.widget().deleteLater()
+    ^^^^^^^^^^^^^^^^^^^^^^^^^
+AttributeError: 'NoneType' object has no attribute 'deleteLater'
+
+[2026-12-19T17:42:19] Excecao nao tratada:
+Traceback (most recent call last):
+  File "C:\dev\VertexERP-inicio\frontend\telas\gerenciar_usuarios.py", line 890, in _ao_carregar_sucesso
+    self._mostrar_selecionado()
+  File "C:\dev\VertexERP-inicio\frontend\telas\gerenciar_usuarios.py", line 772, in _mostrar_selecionado
+    item.widget().deleteLater()
+    ^^^^^^^^^^^^^^^^^^^^^^^^^
+AttributeError: 'NoneType' object has no attribute 'deleteLater'
+
+[2026-12-19T17:42:20] Excecao nao tratada:
+Traceback (most recent call last):
+  File "C:\dev\VertexERP-inicio\frontend\telas\gerenciar_usuarios.py", line 772, in _mostrar_selecionado
+    item.widget().deleteLater()
+    ^^^^^^^^^^^^^^^^^^^^^^^^^
+AttributeError: 'NoneType' object has no attribute 'deleteLater'

@@ -152,7 +152,7 @@ class PagamentoDespesaDialog(QDialog):
         lbl_forma_titulo = QLabel("Forma de pagamento")
         lbl_forma_titulo.setStyleSheet(f"""
             background:transparent; font-size:{tokens.TAMANHO_SM}px;
-            font-weight:700; color:{tokens.TEXTO_SECUNDARIO};
+            font-weight:600; color:{tokens.TEXTO_SECUNDARIO};
         """)
         layout.addWidget(lbl_forma_titulo)
 
@@ -180,7 +180,7 @@ class PagamentoDespesaDialog(QDialog):
         lbl_obs_titulo = QLabel("Observação (opcional)")
         lbl_obs_titulo.setStyleSheet(f"""
             background:transparent; font-size:{tokens.TAMANHO_SM}px;
-            font-weight:700; color:{tokens.TEXTO_SECUNDARIO};
+            font-weight:600; color:{tokens.TEXTO_SECUNDARIO};
         """)
 
         self.observacao = CampoTexto("Ex: pago com desconto combinado...")
@@ -191,7 +191,7 @@ class PagamentoDespesaDialog(QDialog):
         lbl_comprovante_titulo = QLabel("Comprovante (opcional)")
         lbl_comprovante_titulo.setStyleSheet(f"""
             background:transparent; font-size:{tokens.TAMANHO_SM}px;
-            font-weight:700; color:{tokens.TEXTO_SECUNDARIO};
+            font-weight:600; color:{tokens.TEXTO_SECUNDARIO};
         """)
         layout.addWidget(lbl_comprovante_titulo)
 
@@ -206,7 +206,7 @@ class PagamentoDespesaDialog(QDialog):
             QPushButton {{
                 background:{tokens.FUNDO}; border:1.5px solid {tokens.BORDA};
                 border-radius:{tokens.RADIUS_SM}px; padding:0 14px;
-                font-size:{tokens.TAMANHO_SM}px; font-weight:700; color:{tokens.TEXTO};
+                font-size:{tokens.TAMANHO_SM}px; font-weight:600; color:{tokens.TEXTO};
             }}
             QPushButton:hover {{ background:{tokens.BORDA}; }}
         """)
@@ -266,7 +266,7 @@ class PagamentoDespesaDialog(QDialog):
         tamanho = tokens.TAMANHO_LG if destaque else tokens.TAMANHO_SM
         lbl_valor.setStyleSheet(f"""
             background:transparent; border:none;
-            font-size:{tamanho}px; font-weight:700; color:{cor};
+            font-size:{tamanho}px; font-weight:600; color:{cor};
         """)
 
         linha.addWidget(lbl_rotulo)

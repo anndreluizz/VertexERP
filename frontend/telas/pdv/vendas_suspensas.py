@@ -58,7 +58,7 @@ class VendasSuspensasDialog(QDialog):
         titulo = QLabel("Vendas suspensas")
         titulo.setStyleSheet(f"""
             background:transparent; color:{tokens.TEXTO};
-            font-size:{tokens.TAMANHO_XL}px; font-weight:700;
+            font-size:{tokens.TAMANHO_XL}px; font-weight:600;
         """)
         layout.addWidget(titulo)
 

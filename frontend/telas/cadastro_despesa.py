@@ -40,6 +40,7 @@ from telas.gerenciar_categorias_despesa import (
 from telas.gerenciar_centros_custo import GerenciarCentrosCustoDialog
 from telas.gerenciar_plano_contas import GerenciarPlanoContasDialog
 
+from design.painel_lateral import ExecEmPainel
 from design.seletor import Seletor
 from design import tokens
 from design.widgets import (
@@ -78,7 +79,7 @@ def _parse_valor(texto):
         return 0.0
 
 
-class CadastroDespesaDialog(DialogoPadrao):
+class CadastroDespesaDialog(ExecEmPainel, DialogoPadrao):
     """Nova / Editar despesa no molde padrão das subtelas: duas colunas
     agrupadas em Despesa / Classificação / Pagamento e documento (era
     uma coluna de 440px com rolagem comprida)."""

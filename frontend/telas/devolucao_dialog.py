@@ -84,7 +84,7 @@ class DevolucaoDialog(QDialog):
         titulo = QLabel(f"Devolução / troca — venda #{venda['id']}")
         titulo.setStyleSheet(f"""
             background:transparent; font-size:{tokens.TAMANHO_LG}px;
-            font-weight:700; color:{tokens.TEXTO};
+            font-weight:600; color:{tokens.TEXTO};
         """)
         layout.addWidget(titulo)
 
@@ -156,7 +156,7 @@ class DevolucaoDialog(QDialog):
         self.lbl_total = QLabel()
         self.lbl_total.setStyleSheet(f"""
             background:transparent; font-size:{tokens.TAMANHO_LG}px;
-            font-weight:700; color:{tokens.TEXTO};
+            font-weight:600; color:{tokens.TEXTO};
         """)
         layout.addWidget(self.lbl_total)
 

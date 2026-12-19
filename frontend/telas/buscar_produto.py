@@ -117,7 +117,7 @@ class ItemResultado(QWidget):
         nome = QLabel(produto["nome"].upper())
         nome.setWordWrap(True)
         nome.setStyleSheet(f"""
-            background:transparent; border:none; font-weight:700;
+            background:transparent; border:none; font-weight:600;
             font-size:{tokens.TAMANHO_MD}px; color:{tokens.TEXTO};
         """)
         linha_nome.addWidget(nome, 1)
@@ -162,7 +162,7 @@ class ItemResultado(QWidget):
         preco.setAlignment(Qt.AlignRight)
         preco.setStyleSheet(f"""
             background:transparent; border:none; font-size:{tokens.TAMANHO_LG}px;
-            font-weight:700; color:{tokens.TEXTO};
+            font-weight:600; color:{tokens.TEXTO};
         """)
         col_direita.addWidget(preco)
 
@@ -277,7 +277,7 @@ class BuscarProdutoDialog(QDialog):
         titulo = QLabel("Pesquisar produto")
         titulo.setStyleSheet(f"""
             background:transparent; font-size:{tokens.TAMANHO_XL}px;
-            font-weight:700; color:{tokens.TEXTO};
+            font-weight:600; color:{tokens.TEXTO};
         """)
         cabecalho.addWidget(titulo)
         cabecalho.addStretch()

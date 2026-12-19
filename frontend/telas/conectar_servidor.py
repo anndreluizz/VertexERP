@@ -52,7 +52,7 @@ class ConectarServidorDialog(QDialog):
         titulo.setAlignment(Qt.AlignCenter)
         titulo.setStyleSheet(f"""
             background:transparent; font-size:{tokens.TAMANHO_LG}px;
-            font-weight:700; color:{tokens.TEXTO};
+            font-weight:600; color:{tokens.TEXTO};
         """)
 
         subtitulo = QLabel(
@@ -73,7 +73,7 @@ class ConectarServidorDialog(QDialog):
         lbl_campo = QLabel("Endereço do servidor")
         lbl_campo.setStyleSheet(f"""
             background:transparent; font-size:{tokens.TAMANHO_XS}px;
-            font-weight:700; color:{tokens.TEXTO_TERCIARIO};
+            font-weight:600; color:{tokens.TEXTO_TERCIARIO};
         """)
 
         self.endereco = CampoTexto("Ex.: 192.168.0.10")

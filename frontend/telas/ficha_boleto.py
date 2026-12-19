@@ -240,7 +240,7 @@ class FichaBoleto(QDialog):
         privacidade.definir_texto(valor, formatar_moeda(conta.get("valor", 0)))
         valor.setStyleSheet(
             f"background:transparent; border:none; color:{tokens.TEXTO};"
-            "font-size:34px; font-weight:700;"
+            "font-size:34px; font-weight:600;"
         )
         lay.addWidget(valor)
 

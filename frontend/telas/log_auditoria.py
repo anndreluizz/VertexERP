@@ -38,7 +38,7 @@ class LogAuditoriaDialog(QDialog):
         titulo = QLabel("Log de auditoria")
         titulo.setStyleSheet(f"""
             background:transparent; font-size:{tokens.TAMANHO_LG}px;
-            font-weight:700; color:{tokens.TEXTO};
+            font-weight:600; color:{tokens.TEXTO};
         """)
         layout.addWidget(titulo)
 

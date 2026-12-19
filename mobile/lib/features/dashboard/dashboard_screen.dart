@@ -674,7 +674,7 @@ class _AtalhosRapidos extends StatelessWidget {
       ),
       _Atalho(
         icone: Icons.payments_outlined,
-        rotulo: 'Receber fiado',
+        rotulo: 'Fiado',
         fundo: VertexColors.sucessoClaro,
         cor: claro ? VertexColors.secundaria : VertexColors.sucesso,
         aoTocar: aoReceber,

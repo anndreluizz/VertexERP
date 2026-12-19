@@ -472,3 +472,38 @@ class EstadoVazio extends StatelessWidget {
     );
   }
 }
+
+/// Produto sem foto: a inicial do nome sobre um tom suave (um de quatro,
+/// sempre o mesmo pro mesmo produto), em vez do mesmo ícone de caixa em todos.
+class ProdutoSemFoto extends StatelessWidget {
+  const ProdutoSemFoto({super.key, required this.nome, this.tamanhoLetra = 20});
+
+  final String nome;
+  final double tamanhoLetra;
+
+  @override
+  Widget build(BuildContext context) {
+    final tons = [
+      (VertexColors.primariaClara, VertexColors.primaria),
+      (VertexColors.sucessoClaro, VertexColors.sucesso),
+      (VertexColors.alertaClaro, VertexColors.alertaTexto),
+      (VertexColors.fundo, VertexColors.textoSecundario),
+    ];
+    final limpo = nome.trim();
+    final letra = limpo.isEmpty ? '?' : limpo[0].toUpperCase();
+    final (fundo, cor) = tons[(limpo.isEmpty ? 0 : limpo.codeUnitAt(0)) % tons.length];
+    return ColoredBox(
+      color: fundo,
+      child: Center(
+        child: Text(
+          letra,
+          style: TextStyle(
+            fontSize: tamanhoLetra,
+            fontWeight: FontWeight.w600,
+            color: cor,
+          ),
+        ),
+      ),
+    );
+  }
+}

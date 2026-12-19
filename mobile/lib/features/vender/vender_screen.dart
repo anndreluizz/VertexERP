@@ -1,3 +1,4 @@
+import 'package:mobile/core/texto.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
@@ -122,7 +123,7 @@ class _VenderScreenState extends ConsumerState<VenderScreen> {
                         texto:
                             !caixaAsync.hasValue &&
                                 ref.watch(caixaOtimistaProvider) == null
-                            ? 'CAIXA…'
+                            ? 'Caixa…'
                             : !aberto
                             ? 'Caixa fechado · abrir'
                             : 'Caixa aberto · fechar',
@@ -504,14 +505,7 @@ class _CartaoProduto extends ConsumerWidget {
                             filterQuality: FilterQuality.high,
                             gaplessPlayback: true,
                           )
-                        : ColoredBox(
-                            color: VertexColors.fundo,
-                            child: Icon(
-                              Icons.inventory_2_outlined,
-                              size: 38,
-                              color: VertexColors.textoSecundario,
-                            ),
-                          ),
+                        : ProdutoSemFoto(nome: p.nome, tamanhoLetra: 32),
                     Positioned(
                       top: 6,
                       right: 6,
@@ -544,7 +538,7 @@ class _CartaoProduto extends ConsumerWidget {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Text(
-                      p.nome,
+                      nomeProduto(p.nome),
                       maxLines: 2,
                       overflow: TextOverflow.ellipsis,
                       style: const TextStyle(
@@ -594,7 +588,7 @@ class _LinhaCarrinho extends ConsumerWidget {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Text(
-                    item.nome,
+                    nomeProduto(item.nome),
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
                     style: const TextStyle(

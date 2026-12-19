@@ -76,12 +76,12 @@ class _ClientesScreenState extends ConsumerState<ClientesScreen> {
     );
 
     return Scaffold(
-      floatingActionButton: FloatingActionButton.extended(
+      floatingActionButton: FloatingActionButton(
+        tooltip: 'Novo cliente',
         onPressed: () => Navigator.of(
           context,
         ).push(MaterialPageRoute(builder: (_) => const NovoClienteScreen())),
-        icon: const Icon(Icons.person_add_alt_1_outlined),
-        label: const Text('Novo cliente'),
+        child: const Icon(Icons.person_add_alt_1_outlined),
       ),
       body: SafeArea(
         bottom: false,
@@ -296,7 +296,7 @@ class _LinhaCliente extends StatelessWidget {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Text(
-                    item.cliente.nome,
+                    nomePessoa(item.cliente.nome),
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
                     style: const TextStyle(

@@ -105,15 +105,15 @@ void main() {
     final servidor = await _abrir(tester, permissoes: ['estoque.ajustar']);
 
     // filtro padrao e' "Todos": os dois aparecem
-    expect(find.text('BOLSA AZUL'), findsOneWidget);
-    expect(find.text('CADERNO'), findsOneWidget);
+    expect(find.text('Bolsa Azul'), findsOneWidget);
+    expect(find.text('Caderno'), findsOneWidget);
     await tester.tap(find.byTooltip('Buscar'));
     await tester.pumpAndSettle();
     await tester.enterText(find.byType(TextField), 'bolsa');
     await tester.pumpAndSettle();
-    expect(find.text('CADERNO'), findsNothing);
+    expect(find.text('Caderno'), findsNothing);
 
-    await tester.tap(find.text('BOLSA AZUL'));
+    await tester.tap(find.text('Bolsa Azul'));
     await tester.pumpAndSettle();
     expect(find.text('Adicionar ao estoque'), findsOneWidget);
     await tester.enterText(find.byType(TextField).last, '4');
@@ -133,7 +133,7 @@ void main() {
     await tester.pumpAndSettle();
     await tester.enterText(find.byType(TextField), '7891');
     await tester.pumpAndSettle();
-    await tester.tap(find.text('CADERNO'));
+    await tester.tap(find.text('Caderno'));
     await tester.pumpAndSettle();
 
     expect(find.text('Adicionar ao estoque'), findsNothing);
@@ -153,10 +153,10 @@ void main() {
     expect(find.textContaining(' un.').evaluate().length, lessThan(100));
 
     await tester.scrollUntilVisible(
-      find.text('ITEM 0249'),
+      find.text('Item 0249'),
       500,
       scrollable: find.byType(Scrollable).last,
     );
-    expect(find.text('ITEM 0249'), findsOneWidget);
+    expect(find.text('Item 0249'), findsOneWidget);
   });
 }

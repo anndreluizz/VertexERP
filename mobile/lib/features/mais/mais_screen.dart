@@ -1,3 +1,4 @@
+import 'package:mobile/core/texto.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
@@ -234,7 +235,7 @@ class _Perfil extends StatelessWidget {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text(nome, style: tema.titleMedium),
+                Text(nomePessoa(nome), style: tema.titleMedium),
                 const SizedBox(height: 2),
                 Text(
                   [cargo, loja ?? ''].where((p) => p.isNotEmpty).join(' · '),

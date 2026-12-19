@@ -46,6 +46,7 @@ from telas.relatorios import (
 )
 from design.seletor import Seletor
 from design import tokens
+from design.fonts import familia_titulo
 from design.widgets import BotaoSecundario
 from design.icons import icone
 from utils.formatacao import formatar_moeda
@@ -320,13 +321,13 @@ class VisaoGeral(QWidget):
 
         titulo = QLabel(nome_loja)
         titulo.setStyleSheet(
-            f"background:transparent; font-size:{tokens.TAMANHO_XXL}px; "
+            f"background:transparent; font-size:{tokens.TAMANHO_XXL}px; font-family:'{familia_titulo()}'; "
             f"font-weight:700; color:{tokens.TEXTO};"
         )
 
         subtitulo = QLabel("Visão geral · como a loja está indo")
         subtitulo.setStyleSheet(
-            f"background:transparent; font-size:{tokens.TAMANHO_SM}px; "
+            f"background:transparent; font-size:{tokens.TAMANHO_MD}px; "
             f"color:{tokens.TEXTO_SECUNDARIO};"
         )
 

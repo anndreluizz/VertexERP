@@ -20,6 +20,7 @@ from PySide6.QtWidgets import (
 
 from design.seletor import Seletor
 from design import tokens
+from design.fonts import familia_titulo
 from design.widgets import Badge, BotaoSecundario, CardKPI, SecaoCard, pedir_texto, tabela_lista
 from services.bi_service import informar_dinheiro_guardado, resumo
 from services.loja_service import listar_lojas
@@ -125,6 +126,22 @@ class InteligenciaNegocios(QWidget):
         layout = QVBoxLayout(conteudo)
         layout.setContentsMargins(24, 16, 24, 24)
         layout.setSpacing(16)
+
+        # ---------------- titulo ----------------
+        col_titulo = QVBoxLayout()
+        col_titulo.setSpacing(0)
+        titulo = QLabel("Inteligência")
+        titulo.setStyleSheet(
+            f"background:transparent; font-size:{tokens.TAMANHO_XXL}px; font-family:'{familia_titulo()}'; "
+            f"font-weight:700; color:{tokens.TEXTO};"
+        )
+        subtitulo = QLabel("O que os números da loja pedem para fazer agora")
+        subtitulo.setStyleSheet(
+            f"background:transparent; font-size:{tokens.TAMANHO_MD}px; color:{tokens.TEXTO_SECUNDARIO};"
+        )
+        col_titulo.addWidget(titulo)
+        col_titulo.addWidget(subtitulo)
+        layout.addLayout(col_titulo)
 
         # ---------------- filtros ----------------
         estilo_campo = f"""

@@ -23,7 +23,10 @@ import '../sessoes/sessoes_screen.dart';
 /// evita lotar a barra conforme o app cresce (o roteiro completo tem
 /// mais telas planejadas: Perfil, Configuracoes...).
 class MaisScreen extends ConsumerWidget {
-  const MaisScreen({super.key});
+  const MaisScreen({super.key, this.aoNavegar});
+
+  /// Chamado ao abrir uma tela (o menu lateral se fecha).
+  final VoidCallback? aoNavegar;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -44,7 +47,10 @@ class MaisScreen extends ConsumerWidget {
               .length;
 
     return Scaffold(
-      appBar: AppBar(title: const Text('Mais')),
+      appBar: AppBar(
+        title: const Text('Menu'),
+        automaticallyImplyLeading: false,
+      ),
       body: ListView(
         padding: const EdgeInsets.fromLTRB(16, 4, 16, 24),
         children: [
@@ -188,6 +194,7 @@ class MaisScreen extends ConsumerWidget {
   }
 
   void _abrir(BuildContext context, Widget tela) {
+    aoNavegar?.call();
     Navigator.of(context).push(MaterialPageRoute(builder: (context) => tela));
   }
 }

@@ -41,7 +41,6 @@ from widgets.dialogs.message_dialog import perguntar
 from design import tokens
 from design.icons import icone
 from design.busca_rapida import BuscaRapida
-from design.animations import fade_in
 from design.navegacao import BarraMenu, CHAVE_INICIO
 from design.header import Header
 from design.janela import pintar_barra_titulo
@@ -57,9 +56,6 @@ from widgets.toast import informar
 # plano (ver Header.definir_online) -- nao precisa ser rapido, e so'
 # um indicador; 20s equilibra perceber a queda logo sem gerar trafego
 # nenhum digno de nota.
-# telas que abrem na hora, sem fade: o PDV nao pode ter nada entre o atalho e a tela
-_SEM_ENTRADA_ANIMADA = {"pdv"}
-
 _INTERVALO_CONEXAO_MS = 20_000
 
 # checagem do status do backup (so' pra admin, ver FaixaAvisoBackup) --
@@ -515,8 +511,6 @@ class PrincipalWindow(QMainWindow):
         self.paginas.setCurrentWidget(pagina)
         self.header.definir_titulo(self._titulos.get(chave, ""))
         self.menu.selecionar(chave)
-        if chave not in _SEM_ENTRADA_ANIMADA:
-            fade_in(pagina, 140)
 
     def _navegar(self, chave):
 

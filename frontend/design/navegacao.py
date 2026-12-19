@@ -5,7 +5,8 @@ da tela aberta; o que não cabe na barra fica em "Mais".
 A tela em si continua sendo um widget único dentro da PilhaPaginas -- a
 barra só avisa qual foi escolhida (sinal `escolhida`) e destaca a atual.
 """
-from PySide6.QtCore import QEasingCurve, QEvent, QPropertyAnimation, QSize, Qt, QTimer, Signal
+from PySide6.QtCore import QEasingCurve, QEvent, QPropertyAnimation, QSize, Qt, QTimer, QVariantAnimation, Signal
+from PySide6.QtGui import QBrush, QColor, QLinearGradient, QPainter, QPainterPath
 from PySide6.QtWidgets import QFrame, QHBoxLayout, QLabel, QMenu, QPushButton, QSizePolicy, QWidget
 
 from design import tokens
@@ -43,6 +44,61 @@ class _Chip(QPushButton):
         """)
 
 
+class _Marca(QWidget):
+    """Logo: triângulo do Vertex num quadrado azul. Um reflexo de luz passa
+    ao abrir o app e quando o mouse encosta (ideia do ShinyText)."""
+
+    def __init__(self):
+        super().__init__()
+        self.setFixedSize(34, 34)
+        self.setCursor(Qt.PointingHandCursor)
+        self._pos = None
+        self._anim = None
+        self._icone = icone("vertex-mark", cor=tokens.TEXTO_CLARO, tamanho=20).pixmap(20, 20)
+
+    def brilho(self):
+        if movimento_reduzido() or (self._anim and self._anim.state() == QVariantAnimation.Running):
+            return
+        anim = QVariantAnimation(self)
+        anim.setStartValue(-0.5)
+        anim.setEndValue(1.5)
+        anim.setDuration(700)
+        anim.setEasingCurve(QEasingCurve.InOutCubic)
+        anim.valueChanged.connect(self._mover)
+        anim.finished.connect(lambda: self._mover(None))
+        self._anim = anim
+        anim.start()
+
+    def _mover(self, valor):
+        self._pos = valor
+        self.update()
+
+    def enterEvent(self, evento):
+        self.brilho()
+        super().enterEvent(evento)
+
+    def showEvent(self, evento):
+        super().showEvent(evento)
+        QTimer.singleShot(400, self.brilho)
+
+    def paintEvent(self, _evento):
+        p = QPainter(self)
+        p.setRenderHint(QPainter.Antialiasing)
+        caminho = QPainterPath()
+        caminho.addRoundedRect(self.rect(), 10, 10)
+        p.fillPath(caminho, QColor(tokens.PRIMARIA))
+        p.drawPixmap((self.width() - 20) // 2, (self.height() - 20) // 2, self._icone)
+        if self._pos is not None:
+            p.setClipPath(caminho)
+            x = self.width() * self._pos
+            grad = QLinearGradient(x - 8, 0, x + 8, 0)
+            cor = QColor(tokens.TEXTO_SOBRE_COR)
+            for t, a in ((0.0, 0), (0.5, 90), (1.0, 0)):
+                cor.setAlpha(a)
+                grad.setColorAt(t, QColor(cor))
+            p.fillRect(self.rect(), QBrush(grad))
+
+
 class BarraMenu(QFrame):
 
     escolhida = Signal(str)
@@ -58,37 +114,46 @@ class BarraMenu(QFrame):
         self._layout.setContentsMargins(24, 0, 16, 0)
         self._layout.setSpacing(24)
 
-        marca = QLabel("Vertex")
-        marca.setStyleSheet(
+        nome = QLabel("Vertex")
+        nome.setStyleSheet(
             f"background:transparent; color:{tokens.TEXTO_CLARO}; font-size:{tokens.TAMANHO_XL}px; "
             f"font-weight:700; font-family:'{familia_titulo()}';"
         )
-        selo = QLabel("ERP")
-        selo.setStyleSheet(
-            f"background:{tokens.PRIMARIA}; color:{tokens.TEXTO_SOBRE_COR}; border-radius:6px; "
-            f"padding:2px 8px; font-size:{tokens.TAMANHO_XS}px; font-weight:700;"
+        erp = QLabel("ERP")
+        erp.setStyleSheet(
+            f"background:transparent; color:{tokens.TEXTO_SIDEBAR}; font-size:{tokens.TAMANHO_SM}px; "
+            f"font-weight:600;"
         )
         bloco_marca = QHBoxLayout()
-        bloco_marca.setSpacing(8)
-        bloco_marca.addWidget(marca)
-        bloco_marca.addWidget(selo)
+        bloco_marca.setSpacing(10)
+        bloco_marca.addWidget(_Marca())
+        bloco_marca.addWidget(nome)
+        bloco_marca.addWidget(erp)
         self._layout.addLayout(bloco_marca)
 
         titulos = {chave: titulo for chave, _, titulo in itens_menu}
         icones = {chave: nome for chave, nome, _ in itens_menu}
         visiveis = [c for c, _, _ in itens_menu if pode_abrir(c)]
 
-        self._trilho = QWidget()
-        self._trilho.setStyleSheet("background:transparent;")
+        self._trilho = QFrame()
+        self._trilho.setObjectName("trilhoMenu")
+        self._trilho.setFixedHeight(44)
+        self._trilho.setStyleSheet(
+            f"QFrame#trilhoMenu {{ background:{tokens.SIDEBAR_HOVER}; border:none; border-radius:{tokens.RADIUS_MD}px; }}"
+        )
         trilho_layout = QHBoxLayout(self._trilho)
-        trilho_layout.setContentsMargins(0, 0, 0, 0)
+        trilho_layout.setContentsMargins(4, 4, 4, 4)
         trilho_layout.setSpacing(4)
         # criado antes dos chips, fica atras deles
         self._indicador = QFrame(self._trilho)
         self._indicador.setStyleSheet(
-            f"background:{tokens.SIDEBAR_ATIVO}; border-radius:{tokens.RADIUS_SM}px;"
+            f"background:{tokens.PRIMARIA}; border-radius:{tokens.RADIUS_SM}px;"
         )
         self._indicador.hide()
+        # "tubelight": filete de luz no topo do item ativo, acompanha o indicador
+        self._lampada = QFrame(self._trilho)
+        self._lampada.setStyleSheet(f"background:{tokens.TEXTO_CLARO}; border-radius:2px;")
+        self._lampada.hide()
         self._animacao = None
 
         self._chips = {}
@@ -167,6 +232,7 @@ class BarraMenu(QFrame):
         chip = self._chip_ativo()
         if chip is None:
             self._indicador.hide()
+            self._lampada.hide()
             return
         self._trilho.layout().activate()  # o texto do chip pode ter mudado de largura
         alvo = chip.geometry()
@@ -175,11 +241,18 @@ class BarraMenu(QFrame):
             animacao.setDuration(180)
             animacao.setEndValue(alvo)
             animacao.setEasingCurve(QEasingCurve.OutCubic)
+            animacao.valueChanged.connect(self._acompanhar_lampada)
             self._animacao = animacao  # guarda a referencia, senao o GC derruba no meio
             animacao.start()
         else:
             self._indicador.setGeometry(alvo)
+        self._acompanhar_lampada(self._indicador.geometry()) if animar and self._animacao else self._acompanhar_lampada(alvo)
         self._indicador.show()
+        self._lampada.show()
+        self._lampada.raise_()
+
+    def _acompanhar_lampada(self, geo):
+        self._lampada.setGeometry(geo.x() + (geo.width() - 28) // 2, 0, 28, 3)
 
     def eventFilter(self, objeto, evento):
         # o item ativo mudou de lugar ou de largura (janela, texto do "Mais"): o indicador acompanha

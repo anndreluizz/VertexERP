@@ -32,6 +32,7 @@ from services.cliente_service import (
 from services import cliente_analise
 from services.worker import rodar_em_thread
 from design import tokens
+from design.painel_lateral import ExecEmPainel
 from design.icons import icone
 from utils.formatacao import formatar_moeda
 from design.widgets import (
@@ -79,7 +80,7 @@ class _BarraLimite(QFrame):
         self._ajustar()
 
 
-class FichaClienteDialog(WhatsAppMixin, ObservacoesMixin, HistoricoMixin, ExtratoMixin, QDialog):
+class FichaClienteDialog(ExecEmPainel, WhatsAppMixin, ObservacoesMixin, HistoricoMixin, ExtratoMixin, QDialog):
 
     _TIMELINE_PAGINA = 30  # scroll incremental: 30 lançamentos por vez
 

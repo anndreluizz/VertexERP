@@ -17,6 +17,7 @@ from PySide6.QtWidgets import (
 
 from design.alteracoes import ProtegeAlteracoes
 from design import tokens
+from design.painel_lateral import ExecEmPainel
 from design.icons import icone
 from design.widgets import (
     BotaoPrimario, CampoTexto, DialogoPadrao, campo_rotulado, grade_formulario,
@@ -68,7 +69,7 @@ def _foto_redonda(pixmap, lado=_TAMANHO_FOTO):
     return resultado
 
 
-class CadastroClienteDialog(ProtegeAlteracoes, DialogoPadrao):
+class CadastroClienteDialog(ExecEmPainel, ProtegeAlteracoes, DialogoPadrao):
     """Novo cliente e Editar cliente usam a mesma tela: formulário em
     duas colunas agrupado em Dados pessoais e contato / Endereço /
     Fiado, com a foto ao lado do nome."""

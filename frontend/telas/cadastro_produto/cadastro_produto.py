@@ -478,7 +478,8 @@ class CadastroProdutoWindow(ExecEmPainel, FormularioMixin, CategoriasMarcasMixin
         self.lbl_foto.setPixmap(icone_pixmap("package", cor=tokens.TEXTO_TERCIARIO, tamanho=44))
         corpo_foto.addWidget(self.lbl_foto, 0, Qt.AlignHCenter)
 
-        self.bt_adicionar_imagem = QPushButton("Escolher imagem  ·  PNG, JPG ou WEBP")
+        self.bt_adicionar_imagem = QPushButton("Escolher imagem")
+        self.bt_adicionar_imagem.setToolTip("PNG, JPG ou WEBP")
         self.bt_adicionar_imagem.setCursor(Qt.PointingHandCursor)
         self.bt_adicionar_imagem.setMinimumHeight(40)
         self.bt_adicionar_imagem.setIcon(icone("plus", cor=tokens.PRIMARIA, tamanho=15))
@@ -486,7 +487,7 @@ class CadastroProdutoWindow(ExecEmPainel, FormularioMixin, CategoriasMarcasMixin
             QPushButton {{
                 background:{tokens.CARD}; border:1.5px dashed {tokens.BORDA_FORTE};
                 border-radius:{tokens.RADIUS_SM}px; color:{tokens.PRIMARIA};
-                font-weight:700; font-size:{tokens.TAMANHO_SM}px; padding:0 12px;
+                font-weight:600; font-size:{tokens.TAMANHO_SM}px; padding:0 12px;
             }}
             QPushButton:hover {{ background:{tokens.PRIMARIA_CLARA}; border-color:{tokens.PRIMARIA}; }}
         """)

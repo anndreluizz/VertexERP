@@ -7,13 +7,14 @@ principal ativa (testes, ou aberto de dentro de outro dialogo) cai no
 comportamento antigo de janela modal.
 """
 from PySide6.QtCore import QEasingCurve, QEvent, QEventLoop, QObject, QPoint, QPropertyAnimation, Qt
-from PySide6.QtWidgets import QApplication, QDialog, QMainWindow, QWidget
+from PySide6.QtWidgets import QApplication, QDialog, QMainWindow, QPushButton, QWidget
 
 from design import tokens
+from design.icons import icone
 from utils.acessibilidade import movimento_reduzido
 
 _LARGURA_MIN = 560
-_FRACAO_MAX = 0.92
+_FRACAO_MAX = 0.85
 _FRACAO_MIN = 0.75  # o painel ocupa pelo menos 3/4 da janela
 
 
@@ -28,6 +29,22 @@ class _Cortina(QWidget):
         self.setAttribute(Qt.WA_StyledBackground, True)
         self.setStyleSheet("background: rgba(14, 26, 51, 0.38);")
         self.setCursor(Qt.PointingHandCursor if ao_clicar else Qt.ArrowCursor)
+        # botao de fechar sempre visivel, ao lado do painel (nao depende do
+        # que o formulario tem por dentro)
+        self.bt_fechar = QPushButton(self)
+        self.bt_fechar.setFixedSize(40, 40)
+        self.bt_fechar.setIcon(icone("x", cor="#FFFFFF", tamanho=18))
+        self.bt_fechar.setCursor(Qt.PointingHandCursor)
+        self.bt_fechar.setToolTip("Fechar")
+        self.bt_fechar.setAccessibleName("Fechar")
+        self.bt_fechar.setFocusPolicy(Qt.NoFocus)
+        self.bt_fechar.setStyleSheet(
+            f"QPushButton {{ background:rgba(255,255,255,0.16); color:white; border:none;"
+            f" border-radius:{tokens.RADIUS_MD}px; font-size:{tokens.TAMANHO_LG}px; }}"
+            "QPushButton:hover { background:rgba(255,255,255,0.28); }"
+        )
+        if ao_clicar:
+            self.bt_fechar.clicked.connect(ao_clicar)
 
     def mousePressEvent(self, evento):
         if self._ao_clicar:
@@ -52,6 +69,7 @@ class _Acompanha(QObject):
         self._cortina.setGeometry(0, 0, j.width(), j.height())
         largura = self._largura_de()
         self._painel.setGeometry(j.width() - largura, 0, largura, j.height())
+        self._cortina.bt_fechar.move(max(8, j.width() - largura - 48), 16)
 
 
 class ExecEmPainel:

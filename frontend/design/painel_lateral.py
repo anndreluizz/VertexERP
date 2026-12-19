@@ -14,17 +14,24 @@ from utils.acessibilidade import movimento_reduzido
 
 _LARGURA_MIN = 560
 _FRACAO_MAX = 0.92
+_FRACAO_MIN = 0.75  # o painel ocupa pelo menos 3/4 da janela
 
 
 class _Cortina(QWidget):
-    """Fundo escurecido atras do painel; clicar nele nao fecha (evita perder
-    o que foi digitado)."""
+    """Fundo escurecido atras do painel; clicar nele fecha o painel (quem tem
+    alteracao pendente pergunta antes, via ProtegeAlteracoes.reject)."""
 
-    def __init__(self, janela):
+    def __init__(self, janela, ao_clicar=None):
         super().__init__(janela)
+        self._ao_clicar = ao_clicar
+        self.setToolTip("Clique aqui para fechar")
         self.setAttribute(Qt.WA_StyledBackground, True)
         self.setStyleSheet("background: rgba(14, 26, 51, 0.38);")
-        self.setCursor(Qt.ArrowCursor)
+        self.setCursor(Qt.PointingHandCursor if ao_clicar else Qt.ArrowCursor)
+
+    def mousePressEvent(self, evento):
+        if self._ao_clicar:
+            self._ao_clicar()
 
 
 class _Acompanha(QObject):
@@ -54,12 +61,12 @@ class ExecEmPainel:
         if not isinstance(janela, QMainWindow) or not janela.isVisible():
             return super().exec()
 
-        cortina = _Cortina(janela)
+        cortina = _Cortina(janela, self.reject)
         # largura: o que o formulario pede, dentro de [560, 92% da janela]
         pedida = max(self.sizeHint().width(), self.minimumSizeHint().width(), self.minimumWidth(), self.width(), _LARGURA_MIN)
 
         def largura():
-            return int(min(pedida, janela.width() * _FRACAO_MAX))
+            return int(min(max(pedida, janela.width() * _FRACAO_MIN), janela.width() * _FRACAO_MAX))
 
         self.setParent(janela, Qt.Widget)
         self.setMinimumWidth(0)

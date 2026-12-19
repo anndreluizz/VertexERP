@@ -544,7 +544,7 @@ class FichaClienteDialog(ExecEmPainel, WhatsAppMixin, ObservacoesMixin, Historic
         layout.setContentsMargins(24, 16, 24, 16)
         layout.setSpacing(8)
 
-        bt_fechar = BotaoSecundario("Fechar")
+        bt_fechar = BotaoPerigo("Fechar")
         bt_fechar.setMinimumHeight(42)
         bt_fechar.setAutoDefault(False)
         bt_fechar.clicked.connect(self.accept)

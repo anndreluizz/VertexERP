@@ -15,7 +15,7 @@ def test_toda_tela_principal_existe_no_menu():
 def test_o_que_nao_cabe_na_barra_vai_pro_mais():
     barra = _barra()
     assert list(barra._chips) == list(PRINCIPAIS)
-    assert set(barra._extras) == {c for c, _, _ in ITENS_MENU} - set(PRINCIPAIS)
+    assert set(barra._extras) == {c for c, _, _ in ITENS_MENU} - set(PRINCIPAIS) - {"config"}  # a engrenagem do Header cobre
 
 
 def test_vendedor_nao_ve_telas_de_admin():

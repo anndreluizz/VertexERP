@@ -1,15 +1,13 @@
-"""Cadastro de cliente, produto e conta a pagar em etapas.
+"""Cadastro de cliente, fornecedor, categoria e usuário em etapas.
 
 Cada função devolve um AssistenteDialogo que se usa como o diálogo de
 cadastro de sempre (`.exec()`, depois lê `cliente_salvo`/`dados`): por trás
 dele há o diálogo de cadastro original, que é preenchido no fim e salva.
 Editar continua abrindo o diálogo completo."""
 
-from PySide6.QtCore import QDate, QTimer
-
 from design.assistente import (
-    AssistenteDialogo, CampoEtapa, Contador, DataRapida, Escolha, Opcoes,
-    ValoresRapidos, campo_dinheiro, campo_percentual,
+    AssistenteDialogo, CampoEtapa, Escolha,
+    ValoresRapidos, campo_percentual,
 )
 from design.widgets import CampoTexto
 from utils.formatacao import formatar_moeda
@@ -109,109 +107,6 @@ def novo_cliente_assistente(parent=None):
     ]
     assistente = AssistenteDialogo(
         "Novo cliente", "users", passos, "Cadastrar cliente", concluir, interno=interno, parent=parent,
-    )
-    interno.accepted.connect(assistente.accept)
-    return assistente
-
-
-# ----------------------------------------------------------------------
-# CONTA A PAGAR (boleto)
-# ----------------------------------------------------------------------
-
-_REPETICOES = ("Uma vez", "Parcelado", "Todo mês")
-
-
-def nova_despesa_assistente(parent=None):
-    from telas.cadastro_despesa import CadastroDespesaDialog
-
-    interno = CadastroDespesaDialog(parent=parent)
-    campos = {}
-
-    def etapa_boleto():
-        campos["codigo"] = CampoTexto("Bipe o código de barras ou cole a linha digitável")
-        campos["descricao"] = CampoTexto("Fornecedor ou o que é a conta (ex.: luz, aluguel)")
-        # o código vai pro cadastro original, que lê o boleto sozinho
-        # (valor, vencimento, fornecedor): a etapa seguinte já usa isso
-        campos["codigo"].textChanged.connect(lambda t: interno.numero_boleto.setText(t))
-        campos["codigo"].textChanged.connect(
-            lambda _t: QTimer.singleShot(2500, preencher_descricao)
-        )
-
-        def preencher_descricao():
-            if not campos["descricao"].text().strip() and interno.descricao.text().strip():
-                campos["descricao"].setText(interno.descricao.text().strip())
-
-        return [
-            CampoEtapa(
-                "Código do boleto", campos["codigo"],
-                dica="Bipou ou colou? O Vertex lê o valor, o vencimento e o beneficiário sozinho.",
-            ),
-            CampoEtapa("Descrição", campos["descricao"], obrigatorio=True),
-        ]
-
-    def etapa_valor():
-        campos["valor"] = campo_dinheiro()
-        campos["vencimento"] = DataRapida()
-        # o que o boleto lido já preencheu no cadastro original
-        try:
-            lido = float(interno.valor.text().replace(".", "").replace(",", "."))
-        except ValueError:
-            lido = 0.0
-        if lido > 0:
-            campos["valor"].setValue(lido)
-        if interno.vencimento.date() != QDate.currentDate():
-            campos["vencimento"].campo.setDate(interno.vencimento.date())
-        return [
-            CampoEtapa("Valor (R$)", campos["valor"], obrigatorio=True),
-            CampoEtapa("Vencimento", campos["vencimento"], obrigatorio=True),
-        ]
-
-    def etapa_pagamento():
-        campos["repeticao"] = Opcoes(list(_REPETICOES))
-        campos["parcelas"] = Contador(3, minimo=2)
-        campos["categoria"] = Escolha(_itens(interno.categoria))
-        return [
-            CampoEtapa("Como você paga?", _agrupar(campos["repeticao"], "Quantas parcelas?", campos["parcelas"])),
-            CampoEtapa("Categoria", campos["categoria"]),
-        ]
-
-    def resumo():
-        repeticao = campos["repeticao"].texto()
-        if campos["repeticao"].atual == 1:
-            repeticao += f" em {int(campos['parcelas'].value())}x"
-        return [
-            ("Código do boleto", campos["codigo"].text()),
-            ("Descrição", campos["descricao"].text()),
-            ("Valor", formatar_moeda(campos["valor"].value())),
-            ("Vencimento", campos["vencimento"].text()),
-            ("Pagamento", repeticao),
-            ("Categoria", campos["categoria"].texto()),
-        ]
-
-    def concluir(assistente):
-        interno.descricao.setText(campos["descricao"].text().strip())
-        interno.valor.setText(_decimal_br(campos["valor"].value()))
-        interno.vencimento.setDate(campos["vencimento"].date())
-        interno.repeticao.setCurrentIndex(campos["repeticao"].atual)
-        if campos["repeticao"].atual == 1:
-            interno.parcelas.setValue(int(campos["parcelas"].value()))
-        if campos["categoria"].texto():
-            interno.categoria.setCurrentText(campos["categoria"].texto())
-        interno.salvar()
-        assistente.aguardar_salvamento(interno.bt_salvar)
-
-    passos = [
-        dict(nome="Boleto", titulo="Qual é a conta?", campos=etapa_boleto,
-             dica="Bipe ou cole o código do boleto, ou só diga o que é. A descrição é obrigatória."),
-        dict(nome="Valor", titulo="Quanto e quando vence?", campos=etapa_valor,
-             dica="Valor e vencimento são obrigatórios. Toque num atalho de data ou escolha no calendário."),
-        dict(nome="Pagamento", titulo="Como você paga?", campos=etapa_pagamento, opcional=True,
-             dica="Conta fixa do mês, parcelada ou única. A categoria ajuda nos relatórios."),
-        dict(nome="Revisão", titulo="Tudo certo?", revisao=True, resumo=resumo,
-             dica="Pix, centro de custo, descontos e anexo do boleto você completa depois, em Editar."),
-    ]
-    assistente = AssistenteDialogo(
-        "Novo boleto", "wallet", passos, "Cadastrar boleto", concluir, interno=interno, parent=parent,
     )
     interno.accepted.connect(assistente.accept)
     return assistente
@@ -445,32 +340,3 @@ def novo_usuario_assistente(perfis=None, parent=None):
     )
     interno.accepted.connect(assistente.accept)
     return assistente
-
-
-def _agrupar(opcoes, rotulo_extra, extra):
-    """Opções + (quando aparece) um campo extra logo abaixo."""
-    from PySide6.QtWidgets import QHBoxLayout, QLabel, QVBoxLayout, QWidget
-
-    from design import tokens
-
-    caixa = QWidget()
-    caixa.setStyleSheet("background:transparent;")
-    lay = QVBoxLayout(caixa)
-    lay.setContentsMargins(0, 0, 0, 0)
-    lay.setSpacing(8)
-    lay.addWidget(opcoes)
-    linha = QWidget()
-    ll = QHBoxLayout(linha)
-    ll.setContentsMargins(0, 0, 0, 0)
-    lbl = QLabel(rotulo_extra)
-    lbl.setStyleSheet(
-        f"background:transparent; color:{tokens.TEXTO_SECUNDARIO};"
-        f"font-size:{tokens.TAMANHO_SM}px; font-weight:700;"
-    )
-    ll.addWidget(lbl)
-    ll.addWidget(extra)
-    lay.addWidget(linha)
-    # a linha do campo extra só aparece com a 2ª opção ("Parcelado")
-    opcoes.mudou = lambda i: linha.setVisible(i == 1)
-    linha.setVisible(False)
-    return caixa

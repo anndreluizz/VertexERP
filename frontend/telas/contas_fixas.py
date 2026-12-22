@@ -41,7 +41,7 @@ def _erro(response):
 
 class ContasFixasDialog(DialogoPadrao):
     """Contas que se repetem todo mês (luz, funcionária, aluguel). Pra
-    criar uma, é na Nova despesa → "Todo mês". Aqui só muda o valor dos
+    criar uma, é na Novo boleto → "Todo mês". Aqui só muda o valor dos
     próximos meses ou para de repetir -- as contas já criadas continuam
     em Contas a Pagar."""
 
@@ -57,7 +57,7 @@ class ContasFixasDialog(DialogoPadrao):
         self.fixas = []
 
         ajuda = QLabel(
-            "Para cadastrar uma conta fixa: Nova despesa → Repetição: Todo mês."
+            "Para cadastrar uma conta fixa: Novo boleto → Repetição: Todo mês."
         )
         ajuda.setWordWrap(True)
         ajuda.setStyleSheet(f"""

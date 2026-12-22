@@ -89,7 +89,7 @@ class CadastroDespesaDialog(ExecEmPainel, DialogoPadrao):
         editando = conta is not None
 
         super().__init__(
-            "Editar despesa" if editando else "Nova despesa",
+            "Editar despesa" if editando else "Novo boleto",
             "Contas e despesas do estabelecimento",
             "wallet", tokens.ALERTA, tokens.ALERTA_CLARO,
             largura=DialogoPadrao.GRANDE, parent=parent,
@@ -399,7 +399,7 @@ class CadastroDespesaDialog(ExecEmPainel, DialogoPadrao):
         # ======================
 
         self.bt_salvar = BotaoPerigo(
-            "Salvar alterações" if editando else "Cadastrar despesa",
+            "Salvar alterações" if editando else "Cadastrar boleto",
             icone_nome="check",
         )
         self.bt_salvar.setAutoDefault(False)
@@ -414,7 +414,8 @@ class CadastroDespesaDialog(ExecEmPainel, DialogoPadrao):
         self._atualizar_valor_final()
 
         self.ajustar_altura()
-        self.descricao.setFocus()
+        # boleto novo começa pelo código, como o produto novo
+        (self.descricao if editando else self.numero_boleto).setFocus()
 
     def _spin(self, minimo, maximo, valor, sufixo):
         spin = QSpinBox()

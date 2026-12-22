@@ -22,7 +22,7 @@ def _tela(monkeypatch):
 
 def test_secoes_opcionais_comecam_fechadas(_qapp, monkeypatch):
     tela = _tela(monkeypatch)
-    for secao in (tela.secao_detalhes, tela.secao_promo, tela.secao_vitrine, tela.secao_kit):
+    for secao in (tela.secao_detalhes, tela.secao_promo, tela.secao_kit):
         assert not secao._corpo.isVisible()
     tela.close()
 

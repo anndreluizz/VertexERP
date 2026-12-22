@@ -3,7 +3,6 @@ from telas.pdv import PDV
 from telas.vendas import Vendas
 from telas.caixa import Caixa
 from telas.produtos import Produtos
-from telas.vitrine import Vitrine
 from telas.ajuste_estoque import AjusteEstoque
 from telas.transferencia_estoque import TransferenciaEstoque
 from telas.contagem_estoque import ContagemEstoque
@@ -128,7 +127,6 @@ PERMISSAO_TELA = {
     "ajuste_estoque": "estoque.ajustar",
     "transferencia_estoque": "estoque.ajustar",
     "contagem_estoque": "estoque.ajustar",
-    "vitrine": "financeiro.ver",  # decide o que o publico ve no site
     "fornecedores": "financeiro.ver",
     "contas_pagar": "financeiro.ver",
     "conciliacao_bancaria": "financeiro.ver",
@@ -161,7 +159,6 @@ ITENS_MENU = [
     ("pdv", "shopping-cart", "PDV"),
     ("vendas", "file-text", "Vendas"),
     ("produtos", "package", "Produtos"),
-    ("vitrine", "globe", "Vitrine"),
     ("ajuste_estoque", "refresh-cw", "Ajuste de estoque"),
     ("transferencia_estoque", "store", "Transferência entre lojas"),
     ("contagem_estoque", "check", "Contagem de inventário"),
@@ -321,7 +318,6 @@ class PrincipalWindow(QMainWindow):
         "pdv": lambda s: PDV(),
         "vendas": lambda s: Vendas(),
         "produtos": lambda s: Produtos(),
-        "vitrine": lambda s: Vitrine(),
         "ajuste_estoque": lambda s: AjusteEstoque(),
         "transferencia_estoque": lambda s: TransferenciaEstoque(),
         "contagem_estoque": lambda s: ContagemEstoque(),
@@ -372,7 +368,7 @@ class PrincipalWindow(QMainWindow):
 
         # "Voltar" das telas leva pro Início
         if nome in (
-            "pdv", "produtos", "vitrine", "vendas", "clientes", "fornecedores",
+            "pdv", "produtos", "vendas", "clientes", "fornecedores",
             "config", "relatorios", "contas_pagar", "visao_geral",
             "ajuste_estoque", "transferencia_estoque",
         ):
@@ -495,8 +491,6 @@ class PrincipalWindow(QMainWindow):
             self.clientes.carregar()
         elif chave == "vendas":
             self.vendas.carregar()
-        elif chave == "vitrine":
-            self.vitrine.carregar()
         elif chave == "fornecedores":
             self.fornecedores.carregar()
         elif chave == "ajuste_estoque":

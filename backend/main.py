@@ -5,7 +5,6 @@ from alembic import command
 from alembic.config import Config
 from fastapi import Depends, FastAPI, Request
 from app.auth.dependencies import auditar_escrita, exigir_financeiro
-from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
 from fastapi.staticfiles import StaticFiles
 
@@ -52,7 +51,6 @@ from app.api.v1.aprovacoes import router as aprovacoes_router
 from app.api.v1.lojas import router as lojas_router
 from app.api.v1.fornecedores import router as fornecedores_router
 from app.api.v1.compras import router as compras_router
-from app.api.v1.vitrine import router as vitrine_router
 from app.services.aviso_vencimento_service import iniciar_verificacao_diaria
 from app.services.backup_service import iniciar_aviso_backup
 from app.services.whatsapp_lembrete_service import (
@@ -71,17 +69,6 @@ app = FastAPI(
     redoc_url="/redoc" if _DOCS else None,
     openapi_url="/openapi.json" if _DOCS else None,
 )
-
-# site da vitrine (outro dominio) lendo /vitrine direto do navegador --
-# so' liga com VITRINE_ORIGENS no .env, e so' GET (as demais rotas exigem
-# bearer token de qualquer jeito, sem cookie nenhum pra vazar).
-if os.getenv("VITRINE_ORIGENS"):
-    app.add_middleware(
-        CORSMiddleware,
-        allow_origins=[o.strip() for o in os.getenv("VITRINE_ORIGENS").split(",")],
-        allow_methods=["GET"],
-    )
-
 
 @app.get("/")
 def home():
@@ -146,7 +133,6 @@ app.include_router(aprovacoes_router)
 app.include_router(lojas_router)
 app.include_router(fornecedores_router, dependencies=[Depends(auditar_escrita)])
 app.include_router(compras_router, dependencies=[Depends(auditar_escrita)])
-app.include_router(vitrine_router)
 
 # Versao web do app do celular (iPhone pelo Safari, via Tailscale HTTPS):
 # build do Flutter servido em /app, mesma origem da API. Empacotado vai

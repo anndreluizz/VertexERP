@@ -13,7 +13,6 @@ import '../financeiro/financeiro_screen.dart';
 import '../financeiro/financeiro_provider.dart';
 import '../financeiro/status_conta.dart';
 import '../vendas/movimento_screen.dart';
-import '../estoque/vitrine_screen.dart';
 import '../notificacoes/notificacoes_provider.dart';
 import '../notificacoes/notificacoes_screen.dart';
 import '../relatorios/relatorios_screen.dart';
@@ -78,14 +77,6 @@ class MaisScreen extends ConsumerWidget {
                       : '$vencidas vencida${vencidas == 1 ? '' : 's'}',
                   contador: vencidas,
                   aoTocar: () => _abrir(context, const FinanceiroScreen()),
-                ),
-              // decide o que o publico ve no site: gerente/admin (igual ao Desktop)
-              if (sessao.usuario?.financeiro ?? true)
-                _ItemMenu(
-                  icone: Icons.storefront_outlined,
-                  titulo: 'Vitrine',
-                  subtitulo: 'Produtos do site, destaque e foto',
-                  aoTocar: () => _abrir(context, const VitrineScreen()),
                 ),
               // historico de caixas tem valores: so' financeiro
               if (sessao.usuario?.financeiro ?? true)

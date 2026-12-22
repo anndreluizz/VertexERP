@@ -193,9 +193,8 @@ class Produto(Base):
         server_default="false",
     )
 
-    # vitrine virtual (site da loja, ver app/api/v1/vitrine.py): so'
-    # aparece la' produto ativo com vitrine_publicar=True; destaque
-    # escolhe o que vai no banner/secao "Destaques".
+    # sem uso: a vitrine (site da loja) saiu do sistema em 12/2026. As
+    # colunas ficam no banco pra nao apagar o que a loja tinha marcado.
     vitrine_publicar: Mapped[bool] = mapped_column(
         Boolean,
         default=False,

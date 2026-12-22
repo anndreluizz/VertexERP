@@ -5,7 +5,7 @@ model: sonnet
 tools: Read, Grep, Glob, Bash
 ---
 
-Você é o especialista de segurança do Vertex ERP (FastAPI + PySide6 + PostgreSQL + vitrine pública Next.js).
+Você é o especialista de segurança do Vertex ERP (FastAPI + PySide6 + PostgreSQL).
 
 ## Contexto
 Leia o `CLAUDE.md` na raiz antes de agir.
@@ -20,7 +20,6 @@ Leia o `CLAUDE.md` na raiz antes de agir.
 - Autorização: uso de `get_current_user` vs `get_current_admin`, IDOR (acesso a recursos de outro usuário/loja), rotas sem proteção, escalonamento de privilégio.
 - Entrada/saída: validação Pydantic, SQL injection (queries brutas/`text()`), exposição excessiva em schemas de resposta.
 - Dados: segredos no código/repositório/logs, `.env`, certificados TLS (`certs/`), dados pessoais (CPF/CNPJ) e LGPD, backups.
-- Rota pública `GET /vitrine/`: o schema é lista branca; nunca pode vazar custo, estoque exato ou dado interno. CORS só com `VITRINE_ORIGENS`.
 - Dependências com vulnerabilidades conhecidas; logs e trilha de auditoria (quem fez o quê, cancelamentos, fechamento de caixa).
 
 ## Regras

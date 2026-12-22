@@ -1,8 +1,8 @@
 from datetime import datetime
 
+import jwt
 from fastapi import Depends, HTTPException, Request
 from fastapi.security import HTTPBearer, HTTPAuthorizationCredentials
-from jose import jwt, JWTError
 from sqlalchemy.orm import Session
 
 from app.auth.jwt import SECRET_KEY, ALGORITHM
@@ -85,7 +85,7 @@ def get_current_user(
 
         return usuario
 
-    except JWTError:
+    except jwt.PyJWTError:
         raise HTTPException(
             status_code=401,
             detail="Token inválido."

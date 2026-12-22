@@ -1,5 +1,7 @@
 from services.api import get, post, endpoint_com_loja
 
+_TAMANHO_PAGINA = 500
+
 
 # ==========================================
 # LISTAR MOVIMENTOS
@@ -39,13 +41,27 @@ def ajustar_estoque(dados):
 # ==========================================
 
 def listar_transferencias():
+    """Todos os registros, varrendo as páginas (sem isso o histórico
+    parava nos 100 mais recentes, limite padrão da API)."""
 
-    response = get("/estoque/transferencias")
+    registros = []
 
-    if response.status_code != 200:
-        return []
+    while True:
 
-    return response.json()
+        response = get(
+            f"/estoque/transferencias?skip={len(registros)}&limit={_TAMANHO_PAGINA}"
+        )
+
+        if response.status_code != 200:
+            break
+
+        lote = response.json()
+        registros.extend(lote)
+
+        if len(lote) < _TAMANHO_PAGINA:
+            break
+
+    return registros
 
 
 def transferir_estoque(dados):

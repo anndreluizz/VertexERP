@@ -9,8 +9,6 @@ class Produto {
     required this.estoque,
     required this.estoqueMinimo,
     required this.ativo,
-    this.vitrinePublicar = false,
-    this.vitrineDestaque = false,
     this.temFoto = false,
     double? precoEfetivo,
   }) : precoEfetivo = precoEfetivo ?? precoVenda;
@@ -25,8 +23,6 @@ class Produto {
       estoque: json['estoque'] as num,
       estoqueMinimo: json['estoque_minimo'] as num,
       ativo: json['ativo'] as bool,
-      vitrinePublicar: json['vitrine_publicar'] as bool? ?? false,
-      vitrineDestaque: json['vitrine_destaque'] as bool? ?? false,
       temFoto: json['tem_foto'] as bool? ?? false,
       precoEfetivo: (json['preco_efetivo'] as num?)?.toDouble(),
     );
@@ -44,9 +40,6 @@ class Produto {
   final num estoqueMinimo;
   final bool ativo;
 
-  /// Site da loja (vitrine virtual): aparece la' e esta' em destaque.
-  final bool vitrinePublicar;
-  final bool vitrineDestaque;
   final bool temFoto;
 
   bool get semEstoque => estoque <= 0;

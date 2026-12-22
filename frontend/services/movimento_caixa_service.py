@@ -1,4 +1,4 @@
-from services.api import get, post, endpoint_com_loja
+from services.api import post, endpoint_com_loja
 
 
 # ==========================================
@@ -48,17 +48,3 @@ def criar_suprimento(
         valor,
         descricao,
     )
-
-
-# ==========================================
-# Listar movimentos
-# ==========================================
-
-def listar_movimentos():
-
-    response = get("/movimentos-caixa/")
-
-    if response.status_code != 200:
-        return []
-
-    return response.json()

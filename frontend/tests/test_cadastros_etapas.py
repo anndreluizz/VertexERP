@@ -76,33 +76,6 @@ def test_enter_vai_pro_proximo_campo_e_so_no_ultimo_avanca(_qapp, monkeypatch):
     assert a._i == 1
 
 
-def test_boleto_em_etapas_preenche_o_cadastro(_qapp, monkeypatch):
-    _sem_rede(monkeypatch)
-    from telas import cadastro_despesa
-    from telas.cadastros_etapas import nova_despesa_assistente
-
-    visto = {}
-
-    def salvar(self):
-        visto.update(
-            descricao=self.descricao.text(), valor=self.valor.text(),
-            repeticao=self.repeticao.currentData(), parcelas=self.parcelas.value(),
-        )
-
-    monkeypatch.setattr(cadastro_despesa.CadastroDespesaDialog, "salvar", salvar)
-    a = nova_despesa_assistente()
-    a._campos[1].w.setText("Energia")
-    a.avancar()
-    a._campos[0].w.setValue(612)
-    a.avancar()
-    from design.assistente import Opcoes
-    a._campos[0].w.findChild(Opcoes).marcar(1)  # Parcelado
-    a.avancar()
-    a.avancar()  # Cadastrar boleto
-    assert visto["descricao"] == "Energia" and visto["valor"] == "612,00"
-    assert visto["repeticao"] == "PARCELADO"
-
-
 def test_usuario_em_etapas_valida_senha_e_preenche_o_cadastro(_qapp, monkeypatch):
     _sem_rede(monkeypatch)
     from telas import gerenciar_usuarios

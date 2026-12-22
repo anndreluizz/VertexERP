@@ -1235,9 +1235,7 @@ class ContasPagar(QWidget):
 
     def nova_despesa(self):
 
-        from telas.cadastros_etapas import nova_despesa_assistente
-
-        dialogo = nova_despesa_assistente(self)
+        dialogo = CadastroDespesaDialog(parent=self)
 
         if dialogo.exec() == dialogo.DialogCode.Accepted:
             self.carregar()

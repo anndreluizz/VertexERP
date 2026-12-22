@@ -581,6 +581,7 @@ class Clientes(QWidget):
         self._selecionado_id = None
         self._linhas = {}
         self._ordem_grid = []
+        self._limite_linhas = MAX_LINHAS
         self.filtro_status = "TODOS"
         self._carregando = False
         self.ordenacao = "MAIOR_SALDO"
@@ -652,6 +653,7 @@ class Clientes(QWidget):
         # tudo abaixo do cabeçalho rola junto: os cards somem ao descer a
         # lista em vez de ficarem fixos ocupando a tela
         rolagem_pagina, layout = pagina_rolavel(layout)
+        rolagem_pagina.verticalScrollBar().valueChanged.connect(self._ao_rolar)
 
         self.faixa_atencao = FaixaAtencao()
         layout.addWidget(self.faixa_atencao)
@@ -1224,16 +1226,22 @@ class Clientes(QWidget):
             "1 cliente encontrado" if len(clientes) == 1
             else f"{len(clientes)} clientes encontrados"
         )
-        if len(clientes) > MAX_LINHAS:
+        if len(clientes) > self._limite_linhas:
             self.lbl_contagem.setText(
                 self.lbl_contagem.text()
-                + f" · mostrando {MAX_LINHAS}, busque ou filtre pra ver os outros"
+                + f" · mostrando {self._limite_linhas}, role para ver os outros"
             )
 
         # cada linha custa ~7 ms pra montar (500 clientes = ~4 s de tela
-        # travada): so' as primeiras viram widget, a exportacao usa a
-        # lista completa acima
-        self.preencher_grid(clientes[:MAX_LINHAS])
+        # travada): entram de MAX_LINHAS em MAX_LINHAS conforme a pessoa
+        # rola (ver _ao_rolar); a exportacao usa a lista completa acima
+        self.preencher_grid(clientes[:self._limite_linhas])
+
+    def _ao_rolar(self, posicao):
+        fim = self.sender().maximum()
+        if posicao >= fim - 200 and len(self._clientes_filtrados) > self._limite_linhas:
+            self._limite_linhas += MAX_LINHAS
+            self.filtrar_clientes()
 
     def _ordenar(self, clientes):
 

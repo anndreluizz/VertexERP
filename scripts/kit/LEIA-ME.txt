@@ -54,9 +54,6 @@ PASSO A PASSO
    precisa ser lancado de novo.
 
 5. O QUE FICA PRA DEPOIS (a loja ja' funciona sem isso):
-   - Site da loja (anndreluizz.github.io/3la-variedades): continua no ar,
-     mas para de atualizar precos e fotos ate o desenvolvedor configurar
-     a publicacao no PC novo (tarefa "VertexERP Vitrine").
    - Backup extra das 20h (tarefa "VertexERP Backup Diario"): o Vertex
      ja' faz backup sozinho de hora em hora; esse e' so' um a mais.
 

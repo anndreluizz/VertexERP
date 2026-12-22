@@ -56,7 +56,6 @@ class CadastroProdutoWindow(ExecEmPainel, FormularioMixin, CategoriasMarcasMixin
     # texto de cada seção recolhível quando ainda não tem nada preenchido
     _RESUMO_DETALHES = "Opcional. Marca, cor, tamanho, estoque mínimo e descrição."
     _RESUMO_PROMO = "Desligada. Preço especial por um período, volta ao normal sozinho."
-    _RESUMO_VITRINE = "Fora do site. Mostra nome, preço, fotos e se tem estoque, nunca o custo."
     _RESUMO_KIT = "Não é kit. O estoque baixado é o dos componentes, não o do kit."
 
     def __init__(self, produto=None, produto_pai=None):
@@ -363,24 +362,6 @@ class CadastroProdutoWindow(ExecEmPainel, FormularioMixin, CategoriasMarcasMixin
         self._alternar_promocao(False)
         esquerda.addWidget(cartao_promo)
 
-        # ---------- Vitrine (site da loja) ----------
-
-        self.vitrine_publicar_check = self._interruptor("Mostrar", "Mostrar na vitrine")
-        self.vitrine_destaque_check = self._interruptor(
-            "Destaque (banner e seção Destaques)", "Destaque na vitrine",
-        )
-
-        self.secao_vitrine = SecaoRecolhivel(
-            "Vitrine virtual", self._RESUMO_VITRINE, "store", tokens.SUCESSO,
-            interruptor=self.vitrine_publicar_check,
-        )
-        cartao_vitrine, corpo_vitrine = self.secao_vitrine, self.secao_vitrine.corpo
-        corpo_vitrine.addWidget(self.vitrine_destaque_check)
-        self.vitrine_destaque_check.setEnabled(False)
-        self.vitrine_publicar_check.toggled.connect(self.vitrine_destaque_check.setEnabled)
-
-        esquerda.addWidget(cartao_vitrine)
-
         # ---------- Kit / Combo ----------
 
         self.eh_kit_check = self._interruptor("É kit", "Este produto é um kit/combo")
@@ -628,8 +609,6 @@ class CadastroProdutoWindow(ExecEmPainel, FormularioMixin, CategoriasMarcasMixin
         self.marca.currentIndexChanged.connect(self._atualizar_margem)
         self.promocao_inicio.dateChanged.connect(self._atualizar_margem)
         self.promocao_fim.dateChanged.connect(self._atualizar_margem)
-        self.vitrine_publicar_check.toggled.connect(self._atualizar_margem)
-        self.vitrine_destaque_check.toggled.connect(self._atualizar_margem)
         self.eh_kit_check.toggled.connect(self._atualizar_margem)
 
         self._atualizar_estilo_favorito(False)
@@ -732,11 +711,6 @@ class CadastroProdutoWindow(ExecEmPainel, FormularioMixin, CategoriasMarcasMixin
         else:
             self.secao_promo.definir_resumo(self._RESUMO_PROMO)
 
-        self.secao_vitrine.definir_resumo(
-            ("No site, em destaque." if self.vitrine_destaque_check.isChecked()
-             else "No site da loja.")
-            if self.vitrine_publicar_check.isChecked() else self._RESUMO_VITRINE
-        )
         self.secao_kit.definir_resumo(
             "É um kit. Baixa o estoque dos componentes."
             if self.eh_kit_check.isChecked() else self._RESUMO_KIT
@@ -935,9 +909,6 @@ class CadastroProdutoWindow(ExecEmPainel, FormularioMixin, CategoriasMarcasMixin
 
         self.eh_kit_check.setChecked(self.produto.get("eh_kit", False))
 
-        self.vitrine_publicar_check.setChecked(self.produto.get("vitrine_publicar", False))
-        self.vitrine_destaque_check.setChecked(self.produto.get("vitrine_destaque", False))
-
         preco_promocional = self.produto.get("preco_promocional")
         self.em_promocao_check.setChecked(preco_promocional is not None)
 
@@ -1109,11 +1080,4 @@ class CadastroProdutoWindow(ExecEmPainel, FormularioMixin, CategoriasMarcasMixin
             "favorito": self.favorito.isChecked(),
 
             "eh_kit": self.eh_kit_check.isChecked(),
-
-            "vitrine_publicar": self.vitrine_publicar_check.isChecked(),
-
-            "vitrine_destaque": (
-                self.vitrine_publicar_check.isChecked()
-                and self.vitrine_destaque_check.isChecked()
-            ),
         }

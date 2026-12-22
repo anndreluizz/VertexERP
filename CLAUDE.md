@@ -31,7 +31,7 @@ Frontend (executar a partir de `frontend/`):
 - Rodar o app desktop: `python app.py` (requer o backend rodando em `https://127.0.0.1:8000` com TLS, ver acima; sem ele, o login falha com um diálogo "Servidor Offline" — e se o backend estiver em HTTP puro, falha com erro de SSL em vez disso)
 
 Notas de setup:
-- O `requirements.txt` na raiz (ASCII/UTF-8 com CRLF, não UTF-16) lista apenas dependências do backend (FastAPI, SQLAlchemy, Alembic, psycopg, python-jose, passlib, pytest, etc.). Pacotes exclusivos do frontend (`PySide6`, `requests`) não estão listados ali e precisam ser instalados separadamente.
+- O `requirements.txt` na raiz (ASCII/UTF-8 com CRLF, não UTF-16) lista apenas dependências do backend (FastAPI, SQLAlchemy, Alembic, psycopg, PyJWT, passlib, pytest, etc.). Pacotes exclusivos do frontend (`PySide6`, `requests`) não estão listados ali e precisam ser instalados separadamente.
 - A configuração do backend vem de `backend/.env` (`DB_HOST`, `DB_PORT`, `DB_NAME`, `DB_USER`, `DB_PASSWORD`, `SECRET_KEY`, ...), carregada diretamente via `python-dotenv` + `os.getenv` em `app/database/session.py` e `migrations/env.py`. `app/config/settings.py` define uma classe `Settings` (pydantic), mas ela está sem uso atualmente — não assuma que é a fonte de verdade.
 - Postgres é o único banco suportado (URL `postgresql+psycopg://` montada manualmente em dois lugares, citados acima).
 - `backend/migrations/` (incluindo `versions/`) é normalmente versionado no git, não está no `.gitignore` — toda migração nova precisa ser commitada junto com o código que depende dela.

@@ -2,8 +2,8 @@ import os
 import secrets
 import sys
 
+import jwt
 from dotenv import load_dotenv
-from jose import jwt
 from datetime import datetime, timedelta
 
 # Precisa carregar o .env AQUI: este modulo e' importado (via

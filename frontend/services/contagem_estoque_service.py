@@ -1,5 +1,7 @@
 from services.api import get, post, put, endpoint_com_loja
 
+_TAMANHO_PAGINA = 500
+
 
 def contagem_aberta():
 
@@ -37,10 +39,24 @@ def cancelar_contagem(contagem_id):
 
 
 def listar_contagens():
+    """Todos os registros, varrendo as páginas (sem isso o histórico
+    parava nos 100 mais recentes, limite padrão da API)."""
 
-    response = get("/estoque/contagens")
+    registros = []
 
-    if response.status_code != 200:
-        return []
+    while True:
 
-    return response.json()
+        response = get(
+            f"/estoque/contagens?skip={len(registros)}&limit={_TAMANHO_PAGINA}"
+        )
+
+        if response.status_code != 200:
+            break
+
+        lote = response.json()
+        registros.extend(lote)
+
+        if len(lote) < _TAMANHO_PAGINA:
+            break
+
+    return registros

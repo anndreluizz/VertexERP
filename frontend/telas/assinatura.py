@@ -25,9 +25,9 @@ def _data(iso):
 
 
 def texto_economia(mensal, anual):
-    """'Economize R$ X por ano' -- vazio se o anual nao sai mais barato."""
+    """Texto da promocao -- vazio se o anual nao sai mais barato."""
     economia = mensal * 12 - anual
-    return f"Economize {formatar_moeda(economia)} por ano" if economia > 0 else ""
+    return f"Promoção: no anual você economiza {formatar_moeda(economia)}" if economia > 0 else ""
 
 
 class PaginaAssinatura(QWidget):

@@ -52,7 +52,7 @@ def test_menu_aparece_quando_a_situacao_chega_depois():
 
 
 def test_economia_do_anual():
-    assert "200" in texto_economia(100, 1000)
+    assert "118,80" in texto_economia(59.90, 600)
     assert texto_economia(100, 1200) == ""
 
 

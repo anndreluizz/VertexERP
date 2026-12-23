@@ -5,6 +5,7 @@ from unittest import mock
 import pytest
 from PySide6.QtWidgets import QWidget
 
+from services import api
 from design.header import Header
 from design.login_visual import FundoLogin
 from design.navegacao import BarraMenu
@@ -222,3 +223,24 @@ def test_bloqueio_leva_pros_planos(admin, resposta, abre):
          mock.patch("telas.assinatura.DialogoBloqueio.exec", return_value=resposta):
         assert avisar_bloqueio(QWidget(janela)) is abre
     assert janela._abrir_assinatura.called is abre
+
+
+@pytest.mark.parametrize("status,corpo,esperado", [
+    (200, {"dias_gratis": 30}, 30), (200, {"dias_gratis": None}, None), (404, {}, None),
+])
+def test_dias_gratis_antes_de_entrar(monkeypatch, status, corpo, esperado):
+    monkeypatch.setattr(api, "TOKEN", None)  # no login ninguem entrou ainda
+    resposta = mock.Mock(status_code=status, json=lambda: corpo)
+    with mock.patch.object(api, "_requisitar", return_value=resposta):
+        assert api.dias_gratis() == esperado
+
+
+@pytest.mark.parametrize("tela", ["login", "cadastro_inicial"])
+def test_telas_de_entrada_pedem_e_mostram_os_dias(esperar_threads, tela):
+    from telas.cadastro_inicial import CadastroInicialWindow
+    from telas.login import LoginWindow
+    with mock.patch.object(api, "dias_gratis", return_value=30):
+        janela = {"login": LoginWindow, "cadastro_inicial": CadastroInicialWindow}[tela]()
+        esperar_threads(janela)
+    assert janela._fundo.selo == "30 dias grátis"
+    janela.close()

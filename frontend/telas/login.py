@@ -24,7 +24,7 @@ from design import tokens
 from design.fonts import familia_titulo
 from design.icons import icone
 from design.login_visual import BotaoEntrar, FundoLogin, Onda
-from services import api, licenca_service
+from services import api
 from services.api import login, me, configuracoes
 from services.preferencias_service import carregar_tema_escuro, salvar_tema_escuro
 from services.worker import rodar_em_thread, em_paralelo
@@ -102,7 +102,7 @@ class LoginWindow(QWidget):
 
         self.usuario.setFocus()
         # sem ao_erro: servidor fora do ar fica com o painel de sempre
-        rodar_em_thread(self, licenca_service.convite, ao_sucesso=self._ao_convite)
+        rodar_em_thread(self, api.dias_gratis, ao_sucesso=self._ao_convite)
 
     def _ao_convite(self, dias):
         self._fundo.mostrar_gratis(dias)

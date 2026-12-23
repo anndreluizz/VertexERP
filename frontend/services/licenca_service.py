@@ -15,11 +15,6 @@ def consultar():
     return _dados(get("/licenca/"), "Não foi possível consultar a assinatura.")
 
 
-def convite():
-    """Dias gratis que faltam, sem precisar de login (None: nao mostra nada)."""
-    return _dados(get("/licenca/convite"), "").get("dias_gratis")
-
-
 def verificar():
     return _dados(
         post("/licenca/verificar", {}), "Não foi possível verificar o pagamento."

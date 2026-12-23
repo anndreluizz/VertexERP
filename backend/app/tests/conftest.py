@@ -14,6 +14,7 @@ from sqlalchemy.orm import sessionmaker
 from app.database.base import Base
 from app.database.session import DATABASE_URL
 from app.auth.hash import gerar_hash
+from app.services import licenca_service
 
 # Garante que todos os models estejam registrados em Base.metadata
 # antes do create_all/drop_all (mesmo motivo do import manual em
@@ -163,6 +164,13 @@ def _limpar_tabelas():
         )
         conn.execute(sa.text(f"TRUNCATE TABLE {tabelas} RESTART IDENTITY CASCADE"))
     yield
+
+
+@pytest.fixture(autouse=True)
+def _cobranca_desligada(monkeypatch):
+    # o servidor de assinaturas e' o de verdade: teste nenhum fala com ele
+    # (quem testa a cobranca liga com endereco e chave de mentira)
+    monkeypatch.setattr(licenca_service, "URL_SERVIDOR", "")
 
 
 @pytest.fixture(autouse=True)

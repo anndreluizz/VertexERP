@@ -25,10 +25,9 @@ from sqlalchemy.orm import Session
 from app.database.session import SessionLocal
 from app.models.licenca import Licenca
 
-# Preenchidos quando o servidor de licencas entrar no ar. Constantes, e nao
-# .env, pra loja nao apontar pra outro servidor editando um arquivo.
-URL_SERVIDOR = ""
-CHAVE_PUBLICA = ""  # base64 dos 32 bytes
+# Constantes, e nao .env, pra loja nao apontar pra outro servidor editando um arquivo.
+URL_SERVIDOR = "https://assinatura.vertexerp.workers.dev"
+CHAVE_PUBLICA = "tyhQrw9JRsid9T3g6e8FKPrFBg9oYtPScsqBIBPvuWw="  # base64 dos 32 bytes
 
 DIAS_TESTE = 30
 DIAS_ATRASO = 10

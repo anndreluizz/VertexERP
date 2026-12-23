@@ -186,8 +186,8 @@ def preparar_banco():
     # app/services/backup_service.py::iniciar_aviso_backup)
     iniciar_aviso_backup()
 
-    # mensalidade: busca a licenca assinada de tempos em tempos (desligada
-    # enquanto nao houver servidor de licencas, ver licenca_service.py)
+    # mensalidade: busca a licenca assinada de tempos em tempos
+    # (ver licenca_service.py)
     iniciar_verificacao_licenca()
 
 

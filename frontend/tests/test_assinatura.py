@@ -292,7 +292,10 @@ def test_loja_vitalicia_nao_ve_planos():
     pagina._ao_situacao({"situacao": "ISENTA", "plano": "VITALICIO", "codigo": "abc-1"})
     assert pagina.selo.text() == "Acesso vitalício"
     assert all(c.isHidden() for c in pagina.cartoes.values())
-    assert "abc-1" in pagina.lbl_codigo.text()
+    with mock.patch("telas.assinatura.QGuiApplication.clipboard") as area, mock.patch("telas.assinatura.informar"):
+        pagina.bt_copiar.click()
+    assert not pagina.bt_copiar.isHidden()
+    area.return_value.setText.assert_called_once_with("abc-1")
     pagina._ao_situacao({"situacao": "TESTE", "plano": "TESTE", "vence_em": "2027-01-22"})
     assert not any(c.isHidden() for c in pagina.cartoes.values())
 

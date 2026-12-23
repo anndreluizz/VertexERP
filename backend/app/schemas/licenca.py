@@ -18,6 +18,7 @@ class LicencaResponse(Schema):
     limita_em: date | None = None
     pode_vender: bool
     aviso: str | None = None
+    codigo: str | None = None  # identifica a loja no servidor de licencas
 
 
 class ConviteResponse(Schema):

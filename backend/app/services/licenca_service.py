@@ -57,7 +57,7 @@ class LicencaService:
         licenca = db.get(Licenca, 1)
         if licenca is None:
             licenca = Licenca(
-                id=1, instalacao_id=str(uuid.uuid4()), isenta=False,
+                id=1, instalacao_id=str(uuid.uuid4()),
                 inicio_teste=date.today(),
             )
             db.add(licenca)
@@ -90,18 +90,17 @@ class LicencaService:
         def resposta(situacao, **extra):
             return {
                 "situacao": situacao, "plano": None, "vence_em": None,
-                "limita_em": None, "pode_vender": True, "aviso": None, **extra,
+                "limita_em": None, "pode_vender": True, "aviso": None, "codigo": None, **extra,
             }
 
         if not LicencaService.ligada():
             return resposta("DESLIGADA")
 
         licenca = LicencaService.obter(db)
-        if licenca.isenta:
-            return resposta("ISENTA")
-
         hoje = hoje or date.today()
         dados = LicencaService.ler_token(licenca.token, licenca.instalacao_id)
+        if dados and dados["plano"] == "VITALICIO":
+            return resposta("ISENTA", plano="VITALICIO", codigo=licenca.instalacao_id)
         if dados:
             plano, vence = dados["plano"], dados["pago_ate"]
             # relogio atrasado nao estica o prazo pra antes da ultima conferencia
@@ -111,7 +110,10 @@ class LicencaService:
 
         limita = vence + timedelta(days=DIAS_ATRASO)
         teste = plano == "TESTE"
-        comum = {"plano": plano, "vence_em": vence, "limita_em": limita}
+        comum = {
+            "plano": plano, "vence_em": vence, "limita_em": limita,
+            "codigo": licenca.instalacao_id,
+        }
 
         if hoje > limita:
             return resposta(
@@ -201,8 +203,7 @@ def _loop() -> None:
     while True:
         db = SessionLocal()
         try:
-            if not LicencaService.obter(db).isenta:
-                LicencaService.verificar(db)
+            LicencaService.verificar(db)
         except Exception as erro:
             # sem internet: vale o ultimo token, tenta de novo depois
             print(f"licenca: {erro}", file=sys.stderr)

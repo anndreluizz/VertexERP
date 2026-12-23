@@ -38,7 +38,7 @@ def ligada(monkeypatch):
 
 
 def gravar(db, **campos):
-    db.add(Licenca(**{"id": 1, "instalacao_id": LOJA, "isenta": False,
+    db.add(Licenca(**{"id": 1, "instalacao_id": LOJA,
                       "inicio_teste": HOJE, **campos}))
     db.commit()
 
@@ -76,9 +76,20 @@ def test_mensalidade(db, ligada, vence, situacao, avisa):
     assert (r["situacao"], bool(r["aviso"])) == (situacao, avisa)
 
 
-def test_isenta_nunca_trava(db, ligada):
-    gravar(db, isenta=True, inicio_teste=dias(-999))
-    assert LicencaService.situacao(db)["pode_vender"] is True
+def test_vitalicia_nunca_trava_nem_sem_internet(db, ligada):
+    gravar(db, inicio_teste=dias(-999), token=token(date(2099, 12, 31), "VITALICIO", emitido=dias(-900)))
+    r = LicencaService.situacao(db)
+    assert (r["situacao"], r["pode_vender"], r["aviso"]) == ("ISENTA", True, None)
+
+
+def test_vitalicia_de_outra_loja_nao_serve(db, ligada):
+    gravar(db, inicio_teste=dias(-999), token=token(date(2099, 12, 31), "VITALICIO", instalacao="outra"))
+    assert LicencaService.situacao(db)["pode_vender"] is False
+
+
+def test_situacao_traz_o_codigo_da_loja(db, ligada):
+    gravar(db)
+    assert LicencaService.situacao(db)["codigo"] == LOJA
 
 
 def test_token_forjado_ou_de_outra_loja_nao_vale(ligada):
@@ -154,7 +165,7 @@ def test_assinar_so_admin_e_so_https(client, auth_headers, auth_headers_comum, d
 
 @pytest.mark.parametrize("campos,esperado", [
     ({}, 30), ({"inicio_teste": dias(-29)}, 1), ({"inicio_teste": dias(-31)}, None),
-    ({"isenta": True}, None), ({"token": token(dias(20))}, None),
+    ({"token": token(date(2099, 12, 31), "VITALICIO")}, None), ({"token": token(dias(20))}, None),
 ])
 def test_convite_do_login_sem_autenticacao(client, db, ligada, campos, esperado):
     gravar(db, **campos)

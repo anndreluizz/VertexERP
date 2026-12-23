@@ -1,7 +1,7 @@
 from datetime import date
 
 from PySide6.QtCore import Qt, QUrl, Signal
-from PySide6.QtGui import QDesktopServices
+from PySide6.QtGui import QDesktopServices, QGuiApplication
 from PySide6.QtWidgets import (
     QDialog, QFrame, QHBoxLayout, QLabel, QScrollArea, QVBoxLayout, QWidget,
 )
@@ -69,6 +69,8 @@ def resumo_situacao(dados, hoje=None):
             f"{'A mensalidade venceu' if plano else 'O período grátis terminou'} em {vence}. Seus dados estão "
             "guardados, e consultas, recebimentos e relatórios continuam liberados."
         )
+    if situacao == "ISENTA":
+        return "Acesso vitalício", "sucesso", "Tudo liberado, para sempre", "Esta loja não tem mensalidade."
     return "Sem cobrança", "neutro", "Esta loja não tem mensalidade", ""
 
 
@@ -270,6 +272,15 @@ class PaginaAssinatura(QWidget):
         )
         self.lbl_rodape.setAlignment(Qt.AlignCenter)
         raiz.addWidget(self.lbl_rodape)
+        # quem da' suporte pede este codigo pra achar a loja no servidor
+        self.lbl_codigo = _texto("", tokens.TAMANHO_XS, tokens.TEXTO_TERCIARIO)
+        self.lbl_codigo.setAlignment(Qt.AlignCenter)
+        self.lbl_codigo.setTextInteractionFlags(Qt.TextSelectableByMouse)
+        self.bt_copiar = BotaoSecundario("Copiar código da loja", icone_nome="copy")
+        self.bt_copiar.clicked.connect(self._copiar_codigo)
+        self.bt_copiar.hide()
+        raiz.addWidget(self.lbl_codigo)
+        raiz.addWidget(self.bt_copiar, alignment=Qt.AlignCenter)
         raiz.addStretch()
 
     def carregar(self):
@@ -305,8 +316,18 @@ class PaginaAssinatura(QWidget):
         self.selo.definir_variante(variante)
         self.lbl_situacao.setText(titulo)
         self.lbl_detalhe.setText(detalhe)
+        codigo = dados.get("codigo")
+        self.lbl_codigo.setText(f"Código desta loja: {codigo}" if codigo else "")
+        self.bt_copiar.setVisible(bool(codigo))
+        isenta = dados.get("situacao") == "ISENTA"
+        for peca in (self.lbl_planos, self.lbl_rodape, self.bt_verificar, *self.cartoes.values()):
+            peca.setVisible(not isenta)
         self._atualizar_cartoes()
         self.situacao_mudou.emit(dados)
+
+    def _copiar_codigo(self):
+        QGuiApplication.clipboard().setText(self._situacao.get("codigo") or "")
+        informar(self, "Assinatura", "Código copiado.")
 
     def _ao_planos(self, precos):
         self._precos = {"MENSAL": precos["mensal"], "ANUAL": precos["anual"]}
@@ -359,7 +380,8 @@ class PaginaAssinatura(QWidget):
 
     def _ao_verificar(self, dados):
         self._ao_situacao(dados)
-        informar(self, "Assinatura", "Pagamento confirmado. Obrigado!" if dados.get("situacao") == "ATIVA"
+        informar(self, "Assinatura", "Acesso vitalício liberado." if dados.get("situacao") == "ISENTA"
+                 else "Pagamento confirmado. Obrigado!" if dados.get("situacao") == "ATIVA"
                  else "O pagamento ainda não apareceu. Boleto demora mais que Pix para cair.")
 
     def _assinar(self, plano):

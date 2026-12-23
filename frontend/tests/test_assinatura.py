@@ -244,3 +244,13 @@ def test_telas_de_entrada_pedem_e_mostram_os_dias(esperar_threads, tela):
         esperar_threads(janela)
     assert janela._fundo.selo == "30 dias grátis"
     janela.close()
+
+
+def test_loja_vitalicia_nao_ve_planos():
+    pagina = PaginaAssinatura()
+    pagina._ao_situacao({"situacao": "ISENTA", "plano": "VITALICIO", "codigo": "abc-1"})
+    assert pagina.selo.text() == "Acesso vitalício"
+    assert all(c.isHidden() for c in pagina.cartoes.values())
+    assert "abc-1" in pagina.lbl_codigo.text()
+    pagina._ao_situacao(ATRASADA)
+    assert not any(c.isHidden() for c in pagina.cartoes.values())

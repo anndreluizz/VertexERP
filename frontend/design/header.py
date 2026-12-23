@@ -669,6 +669,7 @@ class Header(QFrame):
     solicitou_configuracoes = Signal()
     solicitou_assinatura = Signal()
     solicitou_ajuda = Signal()
+    solicitou_suporte = Signal()
 
     def __init__(self, nome_loja, nome_usuario, cargo, admin=False, parent=None,
                  na_barra=False):
@@ -833,6 +834,12 @@ class Header(QFrame):
         privacidade.mudou.connect(self._atualizar_olho)
         self._atualizar_olho(privacidade.ocultos)
         layout.addWidget(self.bt_valores)
+
+        self.bt_suporte = self._botao_icone("message-circle")
+        self.bt_suporte.setToolTip("Ajuda e suporte")
+        self.bt_suporte.setAccessibleName("Ajuda e suporte")
+        self.bt_suporte.clicked.connect(self.solicitou_suporte)
+        layout.addWidget(self.bt_suporte)
 
         self.bt_notificacoes = self._botao_icone("bell")
         self.bt_notificacoes.setToolTip("Notificações")
@@ -1190,6 +1197,11 @@ class Header(QFrame):
         item_ajuda.clicked.connect(popover.close)
         item_ajuda.clicked.connect(self.solicitou_ajuda)
         popover.layout_corpo.addWidget(item_ajuda)
+
+        item_suporte = _ItemMenu("Ajuda e suporte", icone_nome="message-circle")
+        item_suporte.clicked.connect(popover.close)
+        item_suporte.clicked.connect(self.solicitou_suporte)
+        popover.layout_corpo.addWidget(item_suporte)
 
         item_senha = _ItemMenu("Trocar senha", icone_nome="lock")
         item_senha.clicked.connect(popover.close)

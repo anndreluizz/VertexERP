@@ -19,6 +19,7 @@ from telas.abrir_caixa import AbrirCaixaWindow
 from telas.trocar_senha import TrocarSenhaDialog
 from telas.assinatura import DialogoPagamentoEfetuado, TelaAssinatura
 from telas.boas_vindas import PASSOS, PassoAPasso
+from telas.suporte import DialogoSuporte
 
 import os
 import sys
@@ -276,6 +277,8 @@ class PrincipalWindow(QMainWindow):
         self.header.solicitou_configuracoes.connect(lambda: self._navegar("config"))
         self.header.solicitou_assinatura.connect(self._abrir_assinatura)
         self.header.solicitou_ajuda.connect(self._abrir_passo_a_passo)
+        self.header.solicitou_suporte.connect(self._abrir_suporte)
+        self._licenca, self._nome_loja, self._suporte = {}, config.get("nome_loja") or "", None
         self.menu.anexar(self.header)
 
         self.faixa_backup = FaixaAvisoBackup()
@@ -530,7 +533,20 @@ class PrincipalWindow(QMainWindow):
             ao_sucesso=self._ao_licenca,
         )
 
+    def _abrir_suporte(self):
+        # sem travar a janela: da' pra ler a resposta e ir fazendo na tela
+        if self._suporte is not None:
+            self._suporte.close()
+        cobranca = self._admin and self._licenca.get("situacao") not in (None, "DESLIGADA", "ISENTA")
+        self._suporte = DialogoSuporte(
+            self._nome_loja, self._licenca.get("codigo") or "", cobranca, parent=self,
+        )
+        self._suporte.finished.connect(self._suporte.deleteLater)
+        self._suporte.finished.connect(lambda _: setattr(self, "_suporte", None))
+        self._suporte.show()
+
     def _ao_licenca(self, dados):
+        self._licenca = dados
         self.faixa_assinatura.definir_status(dados)
         self.header.definir_assinatura(dados)
         self._avisar_pagamento(dados)

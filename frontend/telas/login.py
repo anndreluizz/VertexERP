@@ -31,7 +31,6 @@ from services.worker import rodar_em_thread, em_paralelo
 from utils.acessibilidade import movimento_reduzido
 from telas.verificar_2fa import Verificar2FADialog
 from telas.principal import PrincipalWindow
-from widgets.toast import informar
 
 
 def _saudacao():
@@ -386,11 +385,9 @@ class LoginWindow(QWidget):
 
     def esqueceu_senha(self):
 
-        informar(
-            self,
-            "Esqueceu a senha?",
-            "Entre em contato com o suporte pra redefinir sua senha.",
-        )
+        from telas.suporte import DialogoSuporte
+
+        DialogoSuporte(busca="esqueci senha", parent=self).exec()
 
     def configurar_servidor(self):
 

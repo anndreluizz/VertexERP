@@ -1,0 +1,211 @@
+"""Ajuda e suporte: perguntas mais comuns, com busca, e o contato de quem
+da' suporte. Abre pelo botao do balao na barra do topo e pelo "Esqueceu a
+senha?" do login (sem ninguem conectado: so' as perguntas gerais)."""
+from urllib.parse import quote
+
+from PySide6.QtCore import Qt, QUrl
+from PySide6.QtGui import QDesktopServices
+from PySide6.QtWidgets import QFrame, QHBoxLayout, QLabel, QPushButton, QVBoxLayout, QWidget
+
+from design import tokens
+from design.busca_rapida import _norm
+from design.icons import icone_pixmap
+from design.widgets import BotaoSucesso, CampoTexto, DialogoPadrao
+
+# So' numeros, com 55 e DDD. Vazio = a janela mostra so' as perguntas.
+WHATSAPP = ""
+
+# (assunto, pergunta, resposta)
+PERGUNTAS = (
+    ("Vendas e caixa", "Como faço uma venda?",
+     "Abra o PDV (tecla F3), leia o código de barras ou digite o nome do produto e escolha a forma "
+     "de pagamento. O estoque baixa sozinho."),
+    ("Vendas e caixa", "Como vendo no fiado?",
+     "No PDV, escolha o cliente (tecla F2) e, no pagamento, use Crediário. A dívida entra na ficha dele."),
+    ("Vendas e caixa", "Como recebo o pagamento de um fiado?",
+     "Abra Clientes, escolha o cliente e clique em Receber."),
+    ("Vendas e caixa", "Como faço troca ou devolução?",
+     "Abra Vendas, escolha a venda e clique em Devolução / troca. Se o botão não aparecer, "
+     "peça a liberação para o administrador."),
+    ("Vendas e caixa", "Como abro e fecho o caixa?",
+     "Na tela Caixa, clique em Abrir Caixa e informe o troco. No fim do dia, clique em Fechar caixa, "
+     "conte o dinheiro e confira o resultado."),
+    ("Produtos", "Como cadastro um produto?",
+     "Abra Produtos e clique em Novo produto. Para trazer muitos de uma vez, use o botão Importar."),
+    ("Produtos", "O estoque está errado. Como corrijo?",
+     "Abra Ajuste de estoque para acertar um produto. Para conferir a loja toda, use Contagem de inventário."),
+    ("Computador e impressora", "A impressora não imprime. O que faço?",
+     "Veja se ela está ligada, com papel e com o cabo firme. Depois abra Configurações, Impressora e "
+     "cupom, e clique em Imprimir teste."),
+    ("Computador e impressora", "Aparece “Servidor Offline”. O que faço?",
+     "Veja se o computador principal da loja está ligado, com o Vertex aberto, e se os dois estão na "
+     "mesma rede. Depois tente entrar de novo."),
+    ("Computador e impressora", "O Vertex funciona sem internet?",
+     "Sim. As vendas, o estoque e o caixa ficam no computador da loja. A internet é usada para "
+     "atualizar, mandar mensagens e conferir a assinatura."),
+    ("Computador e impressora", "Como atualizo o Vertex?",
+     "Quando sai uma versão nova, o Vertex avisa. Escolha Atualizar agora e espere ele abrir de novo. "
+     "Seus dados continuam guardados."),
+    ("Senha e segurança", "Esqueci minha senha. E agora?",
+     "Peça ao administrador da loja: em Configurações, Usuários, ele escolhe seu nome e clica em "
+     "Redefinir senha. Se você é o administrador, fale com o suporte."),
+    ("Senha e segurança", "Meus dados têm cópia de segurança?",
+     "Sim. O Vertex faz backup sozinho enquanto está aberto no computador principal. O administrador "
+     "confere em Configurações, Backup."),
+)
+# so' pro administrador de loja que tem cobranca
+PERGUNTAS_ASSINATURA = (
+    ("Assinatura", "Como pago a assinatura?",
+     "Clique no seu nome, no canto de cima, e em Minha assinatura. Dá para pagar por Pix, boleto ou "
+     "cartão. Quando o pagamento cai, o Vertex libera sozinho."),
+    ("Assinatura", "Posso trocar de plano ou cancelar?",
+     "Sim, em Minha assinatura. O que você já pagou vale até o fim do período."),
+    ("Assinatura", "O que acontece se eu atrasar?",
+     "Você continua vendendo por mais 10 dias. Depois disso, só as vendas novas param até o pagamento. "
+     "Seus dados e as outras telas continuam abertos."),
+)
+
+
+def link_whatsapp(loja="", codigo=""):
+    linhas = ["Olá! Preciso de ajuda com o Vertex ERP."]
+    if loja:
+        linhas.append(f"Loja: {loja}")
+    if codigo:
+        linhas.append(f"Código da loja: {codigo}")
+    return f"https://wa.me/{WHATSAPP}?text={quote(chr(10).join(linhas) + chr(10))}"
+
+
+def _numero_legivel():
+    n = WHATSAPP[2:]
+    return f"({n[:2]}) {n[2:-4]}-{n[-4:]}"
+
+
+def _texto(texto, tamanho, cor, peso=400):
+    lbl = QLabel(texto)
+    lbl.setWordWrap(True)
+    lbl.setStyleSheet(
+        f"background:transparent; border:none; color:{cor}; font-size:{tamanho}px; font-weight:{peso};"
+    )
+    return lbl
+
+
+class ItemPergunta(QFrame):
+    """A pergunta e' um botao; clicar abre ou fecha a resposta."""
+
+    def __init__(self, assunto, pergunta, resposta, parent=None):
+        super().__init__(parent)
+        self._busca = _norm(f"{assunto} {pergunta} {resposta}")
+        self.setObjectName("itemPergunta")
+        self.setStyleSheet(
+            f"#itemPergunta {{ background:{tokens.FUNDO}; border:none; border-radius:{tokens.RADIUS_MD}px; }}"
+        )
+        col = QVBoxLayout(self)
+        col.setContentsMargins(0, 0, 0, 0)
+        col.setSpacing(0)
+        self.botao = QPushButton(pergunta)
+        self.botao.setCursor(Qt.PointingHandCursor)
+        self.botao.setAutoDefault(False)
+        self.botao.setMinimumHeight(48)
+        self.botao.setStyleSheet(
+            f"QPushButton {{ background:transparent; border:2px solid transparent; text-align:left;"
+            f" padding:0 44px 0 14px; border-radius:{tokens.RADIUS_MD}px; color:{tokens.TEXTO};"
+            f" font-size:{tokens.TAMANHO_MD}px; font-weight:600; }}"
+            f"QPushButton:hover {{ color:{tokens.PRIMARIA}; }}"
+            f"QPushButton:focus {{ border-color:{tokens.PRIMARIA}; }}"
+        )
+        dentro = QHBoxLayout(self.botao)
+        dentro.setContentsMargins(0, 0, 14, 0)
+        dentro.addStretch()
+        self._seta = QLabel()
+        self._seta.setStyleSheet("background:transparent; border:none;")
+        self._seta.setAttribute(Qt.WA_TransparentForMouseEvents)
+        dentro.addWidget(self._seta)
+        col.addWidget(self.botao)
+        self.lbl_resposta = _texto(resposta, tokens.TAMANHO_MD, tokens.TEXTO_SECUNDARIO)
+        self.lbl_resposta.setContentsMargins(16, 0, 16, 16)
+        col.addWidget(self.lbl_resposta)
+        self.abrir(False)
+
+    def abrir(self, aberta):
+        self.lbl_resposta.setVisible(aberta)
+        self._seta.setPixmap(
+            icone_pixmap("chevron-down" if aberta else "chevron-right", cor=tokens.TEXTO_SECUNDARIO, tamanho=18)
+        )
+
+    def combina(self, palavras):
+        return all(p in self._busca for p in palavras)
+
+
+class DialogoSuporte(DialogoPadrao):
+
+    def __init__(self, loja="", codigo="", cobranca=False, busca="", parent=None):
+        super().__init__(
+            "Ajuda e suporte", "Veja as respostas ou fale com a gente", "message-circle",
+            largura=DialogoPadrao.MEDIO, parent=parent,
+        )
+        self._loja, self._codigo = loja, codigo
+
+        self.campo = CampoTexto("O que você precisa? Ex.: impressora, fiado, senha")
+        self.campo.setClearButtonEnabled(True)
+        self.campo.textChanged.connect(self._filtrar)
+        self.corpo.addWidget(self.campo)
+
+        self.grupos, self.itens = {}, []
+        for assunto, pergunta, resposta in PERGUNTAS + (PERGUNTAS_ASSINATURA if cobranca else ()):
+            if assunto not in self.grupos:
+                grupo = QWidget()
+                col = QVBoxLayout(grupo)
+                col.setContentsMargins(0, 8, 0, 0)
+                col.setSpacing(8)
+                col.addWidget(_texto(assunto, tokens.TAMANHO_LG, tokens.TEXTO, 700))
+                self.grupos[assunto] = (grupo, [])
+                self.corpo.addWidget(grupo)
+            grupo, itens = self.grupos[assunto]
+            item = ItemPergunta(assunto, pergunta, resposta)
+            item.botao.clicked.connect(lambda _=False, i=item: self._alternar(i))
+            grupo.layout().addWidget(item)
+            itens.append(item)
+            self.itens.append(item)
+
+        self.lbl_vazio = _texto("", tokens.TAMANHO_MD, tokens.TEXTO_SECUNDARIO)
+        self.lbl_vazio.setAlignment(Qt.AlignCenter)
+        self.lbl_vazio.hide()
+        self.corpo.addWidget(self.lbl_vazio)
+        self.corpo.addStretch()
+
+        self.bt_whatsapp = BotaoSucesso("Chamar no WhatsApp", icone_nome="message-circle")
+        self.bt_whatsapp.setAutoDefault(False)
+        self.bt_whatsapp.clicked.connect(self._chamar)
+        if WHATSAPP:
+            contato = QVBoxLayout()
+            contato.setSpacing(0)
+            contato.addWidget(_texto("Não achou a resposta?", tokens.TAMANHO_MD, tokens.TEXTO, 600))
+            contato.addWidget(_texto(_numero_legivel(), tokens.TAMANHO_SM, tokens.TEXTO_SECUNDARIO))
+            self.rodape.addLayout(contato, 1)
+        self.definir_botoes(self.bt_whatsapp, "Fechar")
+        self.bt_whatsapp.setVisible(bool(WHATSAPP))
+        self.ajustar_altura()
+        self.campo.setText(busca)
+        self.campo.setFocus()
+
+    def _alternar(self, item):
+        abrir = item.lbl_resposta.isHidden()
+        for outro in self.itens:
+            outro.abrir(outro is item and abrir)
+
+    def _filtrar(self, texto):
+        palavras = _norm(texto).split()
+        achados = [i for i in self.itens if i.combina(palavras)]
+        for grupo, itens in self.grupos.values():
+            for item in itens:
+                item.setVisible(item in achados)
+                item.abrir(len(achados) == 1 and item in achados)
+            grupo.setVisible(any(i in achados for i in itens))
+        self.lbl_vazio.setText(
+            "Nenhuma resposta com essas palavras. "
+            + ("Chame no WhatsApp que a gente ajuda." if WHATSAPP else "Tente uma palavra mais simples.")
+        )
+        self.lbl_vazio.setVisible(not achados)
+
+    def _chamar(self):
+        QDesktopServices.openUrl(QUrl(link_whatsapp(self._loja, self._codigo)))

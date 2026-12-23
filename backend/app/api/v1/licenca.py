@@ -5,6 +5,7 @@ from app.auth.dependencies import get_current_admin, get_current_user, get_db
 from app.schemas.licenca import (
     AssinarRequest,
     AssinarResponse,
+    ConviteResponse,
     LicencaResponse,
     PlanosResponse,
 )
@@ -23,6 +24,12 @@ def exigir_licenca_para_vender(db: Session = Depends(get_db)):
 @router.get("/", response_model=LicencaResponse)
 def consultar(db: Session = Depends(get_db), usuario=Depends(get_current_user)):
     return LicencaService.situacao(db)
+
+
+@router.get("/convite", response_model=ConviteResponse)
+def convite(db: Session = Depends(get_db)):
+    """Tela de login, antes de entrar: so' os dias gratis que faltam."""
+    return {"dias_gratis": LicencaService.dias_gratis(db)}
 
 
 @router.get("/planos", response_model=PlanosResponse)

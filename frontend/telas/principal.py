@@ -17,9 +17,12 @@ from telas.configuracoes import Configuracoes
 from telas.caixa_bloqueado import CaixaBloqueadoDialog
 from telas.abrir_caixa import AbrirCaixaWindow
 from telas.trocar_senha import TrocarSenhaDialog
+from telas.assinatura import TelaAssinatura
+from telas.boas_vindas import PASSOS, PassoAPasso
 
 import os
 import sys
+from datetime import date
 
 from PySide6.QtCore import Qt, QTimer, Signal
 from PySide6.QtGui import QShortcut, QKeySequence
@@ -44,7 +47,9 @@ from design.navegacao import BarraMenu, CHAVE_INICIO
 from design.header import Header
 from design.janela import pintar_barra_titulo
 from design.widgets import BotaoSecundario, PilhaPaginas
-from services import api, atualizacao_terminal, backup_service, licenca_service
+from services import (
+    api, atualizacao_terminal, backup_service, licenca_service, preferencias_service,
+)
 from services.caixa_service import caixa_aberto, abrir_caixa
 from services.preferencias_service import salvar_tema_escuro
 from services.worker import rodar_em_thread
@@ -64,7 +69,7 @@ _INTERVALO_CONEXAO_MS = 20_000
 _ATRASO_PRIMEIRA_CHECAGEM_BACKUP_MS = 60_000
 _ATRASO_CHECAGEM_TERMINAL_MS = 15_000
 _INTERVALO_BACKUP_MS = 30 * 60_000
-_ATRASO_CHECAGEM_LICENCA_MS = 5_000
+_ATRASO_CHECAGEM_LICENCA_MS = 1_500  # cedo: as boas-vindas saem daqui
 _INTERVALO_LICENCA_MS = 30 * 60_000
 
 
@@ -156,6 +161,7 @@ PERMISSAO_TELA = {
     "relatorios": "financeiro.ver",
     "inteligencia": "bi.ver",
     "config": "admin",
+    "assinatura": "admin",
 }
 
 
@@ -268,6 +274,8 @@ class PrincipalWindow(QMainWindow):
         self.header.solicitou_trocar_senha.connect(self._abrir_trocar_senha)
         self.header.tema_alternado.connect(self._alternar_tema)
         self.header.solicitou_configuracoes.connect(lambda: self._navegar("config"))
+        self.header.solicitou_assinatura.connect(self._abrir_assinatura)
+        self.header.solicitou_ajuda.connect(self._abrir_passo_a_passo)
         self.menu.anexar(self.header)
 
         self.faixa_backup = FaixaAvisoBackup()
@@ -284,6 +292,9 @@ class PrincipalWindow(QMainWindow):
         # as demais telas sao criadas so' na 1a vez que abrem (ver __getattr__):
         # criar as 17 de uma vez travava o arranque por ~5 s ("nao esta respondendo")
         self._usuario_id = info_usuario.get("id")
+        self._primeiro_nome = (info_usuario.get("nome") or "").split(" ")[0]
+        self._admin = bool(info_usuario.get("admin"))
+        self._passo_a_passo = None
 
         layout.addWidget(area_central, stretch=1)
 
@@ -361,6 +372,7 @@ class PrincipalWindow(QMainWindow):
         "relatorios": lambda s: Relatorios(),
         "inteligencia": lambda s: InteligenciaNegocios(),
         "config": lambda s: Configuracoes(),
+        "assinatura": lambda s: TelaAssinatura(),
     }
 
     def __getattr__(self, nome):
@@ -396,6 +408,10 @@ class PrincipalWindow(QMainWindow):
             pagina.loja_atualizada.connect(
                 lambda loja: self.setWindowTitle(f"Vertex ERP · {loja}")
             )
+
+        elif nome == "assinatura":
+            # pagou: a faixa e o botao do topo somem na hora
+            pagina.pagina.situacao_mudou.connect(self._ao_licenca)
 
         # "Voltar" das telas leva pro Início
         if nome in (
@@ -513,14 +529,51 @@ class PrincipalWindow(QMainWindow):
 
     def _ao_licenca(self, dados):
         self.faixa_assinatura.definir_status(dados)
-        # a tela de Configuracoes pode ainda nao existir (ver __getattr__)
-        config = self.__dict__.get("config")
-        if config is not None:
-            config.atualizar_menu_assinatura()
+        self.header.definir_assinatura(dados)
+        # boas-vindas: uma vez so', pra quem esta' comecando e parado no Inicio
+        if (
+            self._admin and dados.get("situacao") == "TESTE"
+            and self.menu.atual == CHAVE_INICIO
+            and QApplication.activeModalWidget() is None
+            and not preferencias_service.carregar(self._usuario_id, "boas_vindas_vista", False)
+        ):
+            preferencias_service.salvar(self._usuario_id, "boas_vindas_vista", True)
+            self._abrir_passo_a_passo(dados)
 
     def _abrir_assinatura(self):
-        self._exibir_pagina("config", self.config)
-        self.config._selecionar_aba(12)
+        if pode_abrir_tela("assinatura"):
+            self._exibir_pagina("assinatura", self.assinatura)
+
+    def _abrir_passo_a_passo(self, licenca=None):
+        if self._passo_a_passo is not None:
+            return
+        dias, ate = None, ""
+        if licenca:
+            try:
+                vence = date.fromisoformat(licenca["vence_em"])
+                dias, ate = (vence - date.today()).days, vence.strftime("%d/%m/%Y")
+            except (KeyError, TypeError, ValueError):
+                pass
+        passos = [p for p in PASSOS if pode_abrir_tela(p[0]) and self.menu.item(p[0])]
+        self._passo_a_passo = PassoAPasso(
+            self, self.menu, passos, self._mostrar_no_passo, dias, ate, self._primeiro_nome,
+        )
+        self._passo_a_passo.terminou.connect(self._fim_passo_a_passo)
+        self._passo_a_passo.abrir()
+
+    def _mostrar_no_passo(self, chave):
+        # direto na tela: ir_para_pdv pergunta do caixa no meio da explicacao
+        self._exibir_pagina(chave, self._pagina(chave))
+
+    def _fim_passo_a_passo(self, chave):
+        self._passo_a_passo = None
+        self._navegar(chave)
+
+    def resizeEvent(self, evento):
+        super().resizeEvent(evento)
+        header = self.__dict__.get("header")
+        if header is not None:
+            header.compactar(self.width() < 1360)
 
     def _checar_conexao(self):
         rodar_em_thread(
@@ -551,6 +604,8 @@ class PrincipalWindow(QMainWindow):
             self.contagem_estoque.carregar()
         elif chave == "conciliacao_bancaria":
             self.conciliacao_bancaria.carregar()
+        elif chave == "assinatura":
+            self.assinatura.carregar()
 
         self.paginas.setCurrentWidget(pagina)
         self.header.definir_titulo(self._titulos.get(chave, ""))

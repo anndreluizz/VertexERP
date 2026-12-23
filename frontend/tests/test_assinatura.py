@@ -1,24 +1,20 @@
 """Mensalidade do Vertex: faixa de aviso, menu e pagina Assinatura."""
-from datetime import date
+from datetime import date, timedelta
 from unittest import mock
 
 import pytest
+from PySide6.QtWidgets import QWidget
 
-from services import licenca_service
-from telas.assinatura import DialogoAssinar, PaginaAssinatura, resumo_situacao, texto_economia
-from telas.principal import FaixaAvisoAssinatura
-from tests.test_configuracoes_backup import _tela_configuracoes
+from design.header import Header
+from design.login_visual import FundoLogin
+from design.navegacao import BarraMenu
+from telas.boas_vindas import PASSOS, PassoAPasso
+from telas.assinatura import DialogoAssinar, avisar_bloqueio, PaginaAssinatura, resumo_situacao, texto_economia
+from telas.principal import ITENS_MENU, FaixaAvisoAssinatura, PrincipalWindow
 
 ATRASADA = {"situacao": "ATRASADA", "plano": "MENSAL", "vence_em": "2027-02-01",
             "pode_vender": True, "aviso": "A mensalidade venceu."}
 LIMITADA = {**ATRASADA, "situacao": "LIMITADA", "pode_vender": False}
-
-
-@pytest.fixture(autouse=True)
-def _sem_situacao_guardada():
-    licenca_service._guardar({})
-    yield
-    licenca_service._guardar({})
 
 
 @pytest.mark.parametrize("admin,dados,aparece", [
@@ -35,21 +31,12 @@ def test_faixa(admin, dados, aparece):
     assert faixa.bt_ver.isHidden() is not admin
 
 
-@pytest.mark.parametrize("situacao,admin,aparece", [
-    (None, True, False), ("DESLIGADA", True, False), ("ISENTA", True, False),
-    ("TESTE", True, True), ("LIMITADA", True, True), ("TESTE", False, False),
-])
-def test_menu_so_aparece_pra_admin_com_cobranca(situacao, admin, aparece):
-    licenca_service._guardar({"situacao": situacao})
-    assert _tela_configuracoes(admin=admin).bt_assinatura.isHidden() is not aparece
-
-
-def test_menu_aparece_quando_a_situacao_chega_depois():
-    tela = _tela_configuracoes(admin=True)
-    licenca_service._guardar({"situacao": "TESTE"})
-    with mock.patch("telas.configuracoes.configuracoes.usuario_e_admin", return_value=True):
-        tela.atualizar_menu_assinatura()
-    assert tela.bt_assinatura.isHidden() is False
+def test_pagamento_confirmado_avisa_a_janela():
+    pagina = PaginaAssinatura()
+    recebidos = []
+    pagina.situacao_mudou.connect(recebidos.append)
+    pagina._ao_situacao(ATRASADA)
+    assert recebidos == [ATRASADA]
 
 
 def test_economia_do_anual():
@@ -141,3 +128,97 @@ def test_carregar_e_verificar(esperar_threads):
     assert pagina.selo.text() == "Em dia"
     assert "confirmado" in informar.call_args.args[2]
     assert pagina.bt_verificar.isEnabled()
+
+
+def _header(admin):
+    with mock.patch.object(Header, "_atualizar_contagem_aprovacoes"), \
+         mock.patch.object(Header, "_atualizar_contagem_notificacoes"):
+        header = Header("Loja", "Ana", "Dona", admin=admin, na_barra=True)
+    for timer in (header._timer_aprovacoes, header._timer_notificacoes, header._timer_relogio):
+        if timer:
+            timer.stop()
+    return header
+
+
+def _em(dias):
+    return (date.today() + timedelta(days=dias)).isoformat()
+
+
+@pytest.mark.parametrize("dados,admin,texto", [
+    ({"situacao": "TESTE", "vence_em": _em(30)}, True, "30 dias grátis"),
+    ({"situacao": "TESTE", "vence_em": _em(1)}, True, "1 dia grátis"),
+    ({"situacao": "LIMITADA", "plano": "TESTE"}, True, "Escolher plano"),
+    ({"situacao": "ATRASADA", "plano": "MENSAL"}, True, "Renovar plano"),
+    ({"situacao": "TESTE", "vence_em": _em(30)}, False, None),
+    ({"situacao": "ATIVA", "plano": "ANUAL"}, True, None),
+    ({"situacao": "ISENTA"}, True, None),
+    ({"situacao": "DESLIGADA"}, True, None),
+])
+def test_botao_do_plano_na_barra(dados, admin, texto):
+    header = _header(admin)
+    header.definir_assinatura(dados)
+    assert header.bt_plano.isHidden() is (texto is None)
+    if texto:
+        assert header.bt_plano.text() == texto
+        header.compactar(True)
+        assert header.bt_plano.text() == ""
+
+
+def test_passo_a_passo_abre_cada_tela_e_termina_nos_produtos():
+    janela = QWidget()
+    janela.resize(1400, 800)
+    menu = BarraMenu(ITENS_MENU, lambda c: True)
+    abertas, fim = [], []
+    passo = PassoAPasso(janela, menu, PASSOS, abertas.append, 30, "22/01/2027", "Ana")
+    passo.terminou.connect(fim.append)
+    assert "Ana" in passo.lbl_titulo.text()
+    assert "30 dias grátis" in passo.lbl_texto.text()
+    for _ in range(len(PASSOS)):
+        passo.avancar()
+    assert abertas == [p[0] for p in PASSOS]
+    passo.avancar()
+    assert fim == ["produtos"]
+
+
+def test_passo_a_passo_sem_periodo_gratis_nao_fala_dele():
+    janela = QWidget()
+    passo = PassoAPasso(janela, BarraMenu(ITENS_MENU, lambda c: True), PASSOS, lambda c: None)
+    fim = []
+    passo.terminou.connect(fim.append)
+    assert "grátis" not in passo.lbl_texto.text()
+    passo.pular()
+    assert fim == ["dashboard"]
+
+
+@pytest.mark.parametrize("situacao,admin,vista,abre", [
+    ("TESTE", True, False, True), ("TESTE", True, True, False),
+    ("TESTE", False, False, False), ("ATIVA", True, False, False),
+])
+def test_boas_vindas_uma_vez_so_pro_admin_no_periodo_gratis(situacao, admin, vista, abre):
+    janela = mock.Mock(_admin=admin, _usuario_id=1)
+    janela.menu.atual = "dashboard"
+    with mock.patch("telas.principal.preferencias_service") as prefs, \
+         mock.patch("telas.principal.QApplication.activeModalWidget", return_value=None):
+        prefs.carregar.return_value = vista
+        PrincipalWindow._ao_licenca(janela, {"situacao": situacao})
+    assert janela._abrir_passo_a_passo.called is abre
+    assert prefs.salvar.called is abre
+
+
+@pytest.mark.parametrize("dias,mostra", [(30, True), (1, True), (0, False), (None, False)])
+def test_login_mostra_os_dias_gratis(dias, mostra):
+    fundo = FundoLogin()
+    fundo.mostrar_gratis(dias)
+    fundo.parar_animacao()
+    assert bool(fundo.selo) is mostra
+    assert hasattr(fundo, "card_como") is mostra
+
+
+@pytest.mark.parametrize("admin,resposta,abre", [(True, 1, True), (True, 0, False), (False, 1, False)])
+def test_bloqueio_leva_pros_planos(admin, resposta, abre):
+    janela = QWidget()
+    janela._abrir_assinatura = mock.Mock()
+    with mock.patch("telas.assinatura.usuario_e_admin", return_value=admin), \
+         mock.patch("telas.assinatura.DialogoBloqueio.exec", return_value=resposta):
+        assert avisar_bloqueio(QWidget(janela)) is abre
+    assert janela._abrir_assinatura.called is abre

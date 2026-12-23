@@ -116,8 +116,9 @@ class LicencaService:
         if hoje > limita:
             return resposta(
                 "LIMITADA", **comum, pode_vender=False,
-                aviso="Assinatura vencida: novas vendas estão bloqueadas. "
-                      "Consultas, recebimentos e relatórios continuam liberados.",
+                aviso=f"{'Seu período grátis terminou' if teste else 'Sua assinatura venceu'}. "
+                      "Para voltar a vender, escolha um plano. "
+                      "Seus dados estão guardados.",
             )
         if hoje > vence:
             motivo = "O período grátis terminou" if teste else "A mensalidade venceu"
@@ -134,6 +135,15 @@ class LicencaService:
                 if teste else f"A mensalidade vence em {_data(vence)}."
             )
         return resposta("TESTE" if teste else "ATIVA", **comum, aviso=aviso)
+
+    @staticmethod
+    def dias_gratis(db: Session, hoje: date | None = None) -> int | None:
+        """Dias que faltam do periodo gratis (None fora dele)."""
+        hoje = hoje or date.today()
+        situacao = LicencaService.situacao(db, hoje)
+        if situacao["situacao"] != "TESTE":
+            return None
+        return max(0, (situacao["vence_em"] - hoje).days)
 
     @staticmethod
     def _chamar(caminho: str, dados: dict) -> dict:

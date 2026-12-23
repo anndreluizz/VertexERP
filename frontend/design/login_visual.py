@@ -242,6 +242,16 @@ class Fundo(QWidget):
                 self.card_avisos: QPointF(w - 340 - w * 0.07, h * 0.36),
                 self.card_pag: QPointF(w * 0.14, h * 0.50)}
 
+    def mostrar_gratis(self, dias):
+        """Loja no periodo gratis: diz isso e mostra como o sistema funciona."""
+        if not dias:
+            return
+        self.selo = f"{dias} dia{'' if dias == 1 else 's'} grátis"
+        self.sub = "Tudo liberado, sem cartão. Você só assina se gostar."
+        self.update()
+
+    selo = ""
+
     def __init__(self):
         super().__init__()
         self.setMouseTracking(True)
@@ -330,6 +340,15 @@ class Fundo(QWidget):
         p.drawText(QRectF(44, 38, 42, 42), Qt.AlignCenter, "V")
         p.setFont(fonte(21, 700, True))
         p.drawText(QRectF(98, 38, 240, 42), Qt.AlignLeft | Qt.AlignVCenter, "Vertex ERP")
+        if self.selo:
+            p.setFont(fonte(15, 700))
+            larg = p.fontMetrics().horizontalAdvance(self.selo) + 58
+            selo = QRectF(44, h - 218, larg, 36)
+            p.setPen(Qt.NoPen); p.setBrush(QColor(T.SOBRE_ESCURO_SUCESSO))
+            p.drawRoundedRect(selo, 18, 18)
+            p.drawPixmap(int(selo.x() + 14), int(selo.y() + 9), icone("gift", T.SIDEBAR, 18).pixmap(18, 18))
+            p.setPen(QColor(T.SIDEBAR))
+            p.drawText(selo.adjusted(40, 0, 0, 0), Qt.AlignLeft | Qt.AlignVCenter, self.selo)
         # frase
         p.setFont(fonte(34, 800, True)); p.setPen(QColor("white"))
         p.drawText(QRectF(44, h - 168, w - 88, 44), Qt.AlignLeft | Qt.AlignVCenter, self.frase1)
@@ -587,6 +606,74 @@ class CardCupom(QWidget):
                     p.fillRect(QRectF(x0 + xx * lado / 9, y0 + yy * lado / 9, lado / 9 - 1, lado / 9 - 1), QColor("#E2E8F0"))
 
 
+COMO_FUNCIONA = (
+    ("Cadastre seus produtos", "Nome, preço e quantidade."),
+    ("Abra o caixa", "Informe o troco da gaveta."),
+    ("Venda no PDV", "Pix, cartão, dinheiro ou fiado."),
+    ("Acompanhe o dia", "Vendas, estoque e quem deve."),
+)
+
+
+class CardComoFunciona(QWidget):
+    """Os 4 passos do dia a dia, acendendo um de cada vez."""
+
+    SEGUNDOS = 2.6
+
+    def __init__(self, pai):
+        super().__init__(pai)
+        self.setFixedSize(340, 336)
+        self.t = 0.0
+
+    def passo(self, t, _dt):
+        self.t = t
+        self.update()
+
+    def paintEvent(self, _):
+        p = QPainter(self)
+        p.setRenderHint(QPainter.Antialiasing)
+        vidro(p, QRectF(self.rect()).adjusted(1, 1, -1, -1), 20, 0.16)
+        p.setPen(QColor("white")); p.setFont(fonte(16, 700, True))
+        p.drawText(QRectF(24, 18, 290, 26), Qt.AlignLeft | Qt.AlignVCenter, "Como funciona")
+        atual = int(self.t / self.SEGUNDOS) % len(COMO_FUNCIONA)
+        for i, (titulo, texto) in enumerate(COMO_FUNCIONA):
+            y = 62 + i * 66
+            aceso = i == atual
+            if i < len(COMO_FUNCIONA) - 1:
+                p.setPen(QPen(QColor(255, 255, 255, 60), 2))
+                p.drawLine(QPointF(42, y + 40), QPointF(42, y + 62))
+            p.setPen(QPen(QColor(255, 255, 255, 255 if aceso else 110), 1.6))
+            p.setBrush(QColor("white") if aceso else QColor(255, 255, 255, 30))
+            p.drawEllipse(QPointF(42, y + 20), 17, 17)
+            p.setPen(QColor(T.SIDEBAR) if aceso else QColor("white")); p.setFont(fonte(14, 700))
+            p.drawText(QRectF(25, y + 3, 34, 34), Qt.AlignCenter, str(i + 1))
+            p.setPen(QColor("white")); p.setFont(fonte(15, 700))
+            p.drawText(QRectF(74, y, 250, 22), Qt.AlignLeft | Qt.AlignVCenter, titulo)
+            p.setPen(QColor(255, 255, 255, 200)); p.setFont(fonte(13, 400))
+            p.drawText(QRectF(74, y + 21, 250, 20), Qt.AlignLeft | Qt.AlignVCenter, texto)
+
+
+class FundoLogin(Fundo):
+    """Painel do login; no periodo gratis troca os cards pelo passo a passo."""
+
+    def mostrar_gratis(self, dias):
+        if not dias:
+            return
+        super().mostrar_gratis(dias)
+        self.frase1, self.frase2 = "Conheça o Vertex", "na sua loja, sem pagar nada."
+        self.card_pag.hide()
+        self.card_como = CardComoFunciona(self)
+        self.itens = [(self.card_como, 14, 0.0), (self.card_vendas, 22, 1.7), (self.card_avisos, 28, 3.1)]
+        self.posicoes = lambda w, h: {
+            self.card_como: QPointF(w * 0.06, h * 0.15),
+            self.card_vendas: QPointF(w - 310 - w * 0.06, h * 0.17),
+            self.card_avisos: QPointF(w - 340 - w * 0.04, h * 0.45),
+        }
+        self.base = self.posicoes(self.width(), self.height())
+        for card, _fator, _fase in self.itens:
+            card.setVisible(self.width() >= 720)
+        self.tick()
+
+
 class FundoBV(Fundo):
     frase1, frase2 = "Bem-vindo ao Vertex.", "Vamos montar a sua loja."
     sub = "Em poucos minutos você está vendendo."
@@ -600,7 +687,8 @@ class FundoBV(Fundo):
     def posicoes(self, w, h):
         return {self.passos: QPointF(w * 0.07, h * 0.15),
                 self.loja: QPointF(w - 340 - w * 0.07, h * 0.18),
-                self.cupom: QPointF(w - 236 - w * 0.13, h * 0.18 + 226)}
+                # 470: nao cobre a frase em tela de 1366
+                self.cupom: QPointF(max(470, w - 236 - w * 0.13), h * 0.18 + 226)}
 
 
 # ----------------------------------------------------------------- confete

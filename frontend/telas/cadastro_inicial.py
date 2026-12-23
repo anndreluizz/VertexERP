@@ -30,6 +30,7 @@ from design.login_visual import (
     Onda,
     forca,
 )
+from services import licenca_service
 from services.api import atualizar_configuracoes, cadastrar_usuario, configuracoes, login, me
 from services.worker import em_paralelo, rodar_em_thread
 from utils.acessibilidade import movimento_reduzido
@@ -166,6 +167,10 @@ class CadastroInicialWindow(QWidget):
         self.campos = []
         self.eh_primeiro_usuario = True
         self.ir(0)
+        rodar_em_thread(self, licenca_service.convite, ao_sucesso=self._ao_convite)
+
+    def _ao_convite(self, dias):
+        self._fundo.mostrar_gratis(dias)
 
     def resizeEvent(self, event):
         super().resizeEvent(event)

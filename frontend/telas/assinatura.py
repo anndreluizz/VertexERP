@@ -1,8 +1,10 @@
 from datetime import date
 
-from PySide6.QtCore import Qt, QUrl
+from PySide6.QtCore import Qt, QUrl, Signal
 from PySide6.QtGui import QDesktopServices
-from PySide6.QtWidgets import QDialog, QFrame, QHBoxLayout, QLabel, QVBoxLayout, QWidget
+from PySide6.QtWidgets import (
+    QDialog, QFrame, QHBoxLayout, QLabel, QScrollArea, QVBoxLayout, QWidget,
+)
 
 from design import tokens
 from design.icons import icone_pixmap
@@ -10,7 +12,7 @@ from design.widgets import (
     Badge, BotaoPrimario, BotaoSecundario, CampoTexto, Card, DialogoPadrao, campo_rotulado,
 )
 from services import licenca_service
-from services.api import configuracoes
+from services.api import configuracoes, usuario_e_admin
 from services.worker import rodar_em_thread
 from utils.erros import mensagem_de_erro
 from utils.formatacao import formatar_moeda
@@ -220,6 +222,8 @@ class PaginaAssinatura(QWidget):
     """Mensalidade do Vertex: situacao e vitrine de planos. O pagamento em
     si e' na pagina do Asaas, aberta no navegador."""
 
+    situacao_mudou = Signal(object)
+
     def __init__(self, parent=None):
         super().__init__(parent)
         self._precos = {}
@@ -302,6 +306,7 @@ class PaginaAssinatura(QWidget):
         self.lbl_situacao.setText(titulo)
         self.lbl_detalhe.setText(detalhe)
         self._atualizar_cartoes()
+        self.situacao_mudou.emit(dados)
 
     def _ao_planos(self, precos):
         self._precos = {"MENSAL": precos["mensal"], "ANUAL": precos["anual"]}
@@ -365,3 +370,74 @@ class PaginaAssinatura(QWidget):
         self.lbl_detalhe.setText(
             "A fatura abriu no navegador. Depois de pagar, volte aqui e clique em \"Já paguei\"."
         )
+
+
+class TelaAssinatura(QScrollArea):
+    """A pagina de planos como tela propria, no centro da janela."""
+
+    def __init__(self, parent=None):
+        super().__init__(parent)
+        self.setWidgetResizable(True)
+        self.setHorizontalScrollBarPolicy(Qt.ScrollBarAlwaysOff)
+        self.setStyleSheet("QScrollArea { background:transparent; border:none; }")
+        fundo = QWidget()
+        fundo.setStyleSheet("background:transparent;")
+        linha = QHBoxLayout(fundo)
+        linha.setContentsMargins(24, 32, 24, 32)
+        self.pagina = PaginaAssinatura()
+        self.pagina.setMaximumWidth(960)
+        linha.addStretch(1)
+        linha.addWidget(self.pagina, 20)
+        linha.addStretch(1)
+        self.setWidget(fundo)
+
+    def carregar(self):
+        self.pagina.carregar()
+
+
+class DialogoBloqueio(DialogoPadrao):
+    """Venda recusada porque o prazo acabou (402)."""
+
+    def __init__(self, admin, no_carrinho=False, parent=None):
+        super().__init__(
+            "Escolha um plano para continuar vendendo", "Seu prazo no Vertex terminou", "credit-card",
+            largura=DialogoPadrao.PEQUENO, parent=parent,
+        )
+        linhas = ["Seus produtos, clientes e histórico estão guardados."]
+        if no_carrinho:
+            linhas.append("Esta venda continua no carrinho. É só finalizar depois.")
+        linhas.append(
+            "Pague por Pix, boleto ou cartão, clique em \"Já paguei\" e volte a vender."
+            if admin else "Peça ao administrador da loja para escolher o plano."
+        )
+        for texto in linhas:
+            linha = QHBoxLayout()
+            linha.setSpacing(12)
+            marca = QLabel()
+            marca.setStyleSheet("background:transparent;")
+            marca.setPixmap(icone_pixmap("check", cor=tokens.SUCESSO, tamanho=18))
+            linha.addWidget(marca, alignment=Qt.AlignTop)
+            linha.addWidget(_texto(texto, tokens.TAMANHO_MD, tokens.TEXTO), 1)
+            self.corpo.addLayout(linha)
+        self.corpo.addStretch()
+        self.bt_planos = BotaoPrimario("Ver planos" if admin else "Entendi")
+        self.bt_planos.clicked.connect(self.accept)
+        self.definir_botoes(self.bt_planos, "Agora não")
+        self.bt_cancelar.setVisible(admin)
+        self.ajustar_altura()
+
+
+def avisar_bloqueio(widget, no_carrinho=False):
+    """Explica o bloqueio; "Ver planos" leva pra tela Assinatura. Devolve
+    True quando a pessoa foi ver os planos."""
+    admin = usuario_e_admin()
+    janela = widget.window()
+    if DialogoBloqueio(admin, no_carrinho, janela).exec() != QDialog.Accepted or not admin:
+        return False
+    # um dialogo (ex.: lancar fiado) tem a janela principal como ancestral
+    while janela is not None and not hasattr(janela, "_abrir_assinatura"):
+        janela = janela.parentWidget()
+    if janela is None:
+        return False
+    janela._abrir_assinatura()
+    return True

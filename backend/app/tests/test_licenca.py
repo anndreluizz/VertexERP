@@ -103,7 +103,7 @@ def test_limitada_bloqueia_so_venda_nova(client, auth_headers, db, produto, clie
     gravar(db, inicio_teste=dias(-41))
     r = vender(client, auth_headers, produto)
     assert r.status_code == 402
-    assert "vencida" in r.json()["detail"]
+    assert "escolha um plano" in r.json()["detail"]
     fiado = {"cliente_id": cliente.id, "tipo": "COMPRA", "valor": 50.0}
     r = client.post("/fiado/movimentos", json={**fiado, "registrar_venda": True}, headers=auth_headers)
     assert r.status_code == 402
@@ -150,3 +150,18 @@ def test_assinar_so_admin_e_so_https(client, auth_headers, auth_headers_comum, d
     assert post.call_args.kwargs["json"]["cpf_cnpj"] == "12345678909"
     with _resposta({"url": "file:///c:/x.exe"}):
         assert client.post("/licenca/assinar", json=dados, headers=auth_headers).status_code == 400
+
+
+@pytest.mark.parametrize("campos,esperado", [
+    ({}, 30), ({"inicio_teste": dias(-29)}, 1), ({"inicio_teste": dias(-31)}, None),
+    ({"isenta": True}, None), ({"token": token(dias(20))}, None),
+])
+def test_convite_do_login_sem_autenticacao(client, db, ligada, campos, esperado):
+    gravar(db, **campos)
+    r = client.get("/licenca/convite")
+    assert r.status_code == 200
+    assert r.json() == {"dias_gratis": esperado}
+
+
+def test_convite_com_cobranca_desligada(client):
+    assert client.get("/licenca/convite").json() == {"dias_gratis": None}

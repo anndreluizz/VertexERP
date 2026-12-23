@@ -217,6 +217,10 @@ class BarraMenu(QFrame):
         """Bloco no fim da barra (o Header em modo na_barra)."""
         self._layout.addWidget(widget)
 
+    def item(self, chave):
+        """Botao da tela na barra (None se ela fica no "Mais")."""
+        return self._chips.get(chave)
+
     @property
     def atual(self):
         return self._atual

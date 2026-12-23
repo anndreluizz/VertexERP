@@ -20,6 +20,10 @@ class LicencaResponse(Schema):
     aviso: str | None = None
 
 
+class ConviteResponse(Schema):
+    dias_gratis: int | None = None
+
+
 class AssinarRequest(Schema):
     plano: PlanoLicenca
     nome: str = Field(min_length=2, max_length=150)

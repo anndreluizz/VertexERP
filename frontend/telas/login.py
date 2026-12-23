@@ -23,8 +23,8 @@ from widgets.dialogs.message_dialog import perguntar
 from design import tokens
 from design.fonts import familia_titulo
 from design.icons import icone
-from design.login_visual import BotaoEntrar, Fundo, Onda
-from services import api
+from design.login_visual import BotaoEntrar, FundoLogin, Onda
+from services import api, licenca_service
 from services.api import login, me, configuracoes
 from services.preferencias_service import carregar_tema_escuro, salvar_tema_escuro
 from services.worker import rodar_em_thread, em_paralelo
@@ -80,7 +80,7 @@ class LoginWindow(QWidget):
         raiz.setContentsMargins(0, 0, 0, 0)
         raiz.setSpacing(0)
 
-        self._fundo = Fundo()
+        self._fundo = FundoLogin()
         raiz.addWidget(self._fundo, 58)
 
         self._painel = QWidget()
@@ -101,6 +101,11 @@ class LoginWindow(QWidget):
         self._tremor_i = 0
 
         self.usuario.setFocus()
+        # sem ao_erro: servidor fora do ar fica com o painel de sempre
+        rodar_em_thread(self, licenca_service.convite, ao_sucesso=self._ao_convite)
+
+    def _ao_convite(self, dias):
+        self._fundo.mostrar_gratis(dias)
 
     def resizeEvent(self, event):
         super().resizeEvent(event)

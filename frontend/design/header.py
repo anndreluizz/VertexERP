@@ -1,4 +1,4 @@
-from datetime import datetime
+from datetime import date, datetime
 
 from PySide6.QtCore import QSize, QTimer, Qt, Signal
 from PySide6.QtWidgets import (
@@ -667,6 +667,8 @@ class Header(QFrame):
     solicitou_logout = Signal()
     solicitou_trocar_senha = Signal()
     solicitou_configuracoes = Signal()
+    solicitou_assinatura = Signal()
+    solicitou_ajuda = Signal()
 
     def __init__(self, nome_loja, nome_usuario, cargo, admin=False, parent=None,
                  na_barra=False):
@@ -812,6 +814,18 @@ class Header(QFrame):
         # na barra azul nao cabe: o tema vai pro menu do perfil
         self.bt_tema.setVisible(not na_barra)
 
+        # periodo gratis/assinatura vencida (ver definir_assinatura)
+        self._tem_cobranca = False
+        self._texto_plano = ""
+        self._compacto = False
+        self.bt_plano = QPushButton()
+        self.bt_plano.setFixedHeight(32)
+        self.bt_plano.setCursor(Qt.PointingHandCursor)
+        self.bt_plano.setIconSize(QSize(16, 16))
+        self.bt_plano.clicked.connect(self.solicitou_assinatura)
+        self.bt_plano.hide()
+        layout.addWidget(self.bt_plano)
+
         # olhinho: esconde/mostra os valores em dinheiro (cards, caixa)
         # pra cliente no balcao nao ver -- ver design/privacidade.py
         self.bt_valores = self._botao_icone("eye-off")
@@ -953,6 +967,43 @@ class Header(QFrame):
             }}
         """)
         return botao
+
+    def definir_assinatura(self, dados):
+        """Botao do plano na barra, so' pro admin: dias gratis que faltam
+        ou o convite pra assinar. Em dia, nao aparece nada."""
+        situacao = dados.get("situacao")
+        self._tem_cobranca = situacao not in (None, "DESLIGADA", "ISENTA")
+        fundo, cor = tokens.SOBRE_ESCURO_SUCESSO, tokens.SIDEBAR
+        texto = ""
+        if situacao == "TESTE":
+            try:
+                dias = (date.fromisoformat(dados["vence_em"]) - date.today()).days
+            except (KeyError, TypeError, ValueError):
+                dias = None
+            if dias is None:
+                texto = "Período grátis"
+            elif dias <= 0:
+                texto = "Último dia grátis"
+            else:
+                texto = f"{dias} dia{'' if dias == 1 else 's'} grátis"
+        elif situacao in ("ATRASADA", "LIMITADA"):
+            texto, fundo = "Escolher plano" if dados.get("plano") == "TESTE" else "Renovar plano", tokens.SOBRE_ESCURO_ALERTA
+        self._texto_plano = texto
+        self.bt_plano.setIcon(icone("gift" if situacao == "TESTE" else "credit-card", cor=cor, tamanho=16))
+        self.bt_plano.setToolTip(f"{texto} · ver os planos")
+        self.bt_plano.setAccessibleName(texto)
+        self.bt_plano.setStyleSheet(
+            f"QPushButton {{ background:{fundo}; color:{cor}; border:2px solid {fundo}; border-radius:16px;"
+            f" padding:0 12px; font-size:{tokens.TAMANHO_SM}px; font-weight:700; }}"
+            f"QPushButton:hover, QPushButton:focus {{ border-color:{tokens.TEXTO_CLARO}; }}"
+        )
+        self.bt_plano.setVisible(bool(texto) and bool(self._admin))
+        self.compactar(self._compacto)
+
+    def compactar(self, compacto):
+        """Janela estreita: o botao do plano fica so' com o icone."""
+        self._compacto = compacto
+        self.bt_plano.setText("" if compacto else self._texto_plano)
 
     def definir_titulo(self, texto):
         self.lbl_titulo.setText(texto)
@@ -1125,6 +1176,17 @@ class Header(QFrame):
             item_tema.clicked.connect(popover.close)
             item_tema.clicked.connect(self._alternar_tema)
             popover.layout_corpo.addWidget(item_tema)
+
+        if self._admin and self._tem_cobranca:
+            item_plano = _ItemMenu("Minha assinatura", icone_nome="credit-card")
+            item_plano.clicked.connect(popover.close)
+            item_plano.clicked.connect(self.solicitou_assinatura)
+            popover.layout_corpo.addWidget(item_plano)
+
+        item_ajuda = _ItemMenu("Como usar o Vertex", icone_nome="lightbulb")
+        item_ajuda.clicked.connect(popover.close)
+        item_ajuda.clicked.connect(self.solicitou_ajuda)
+        popover.layout_corpo.addWidget(item_ajuda)
 
         item_senha = _ItemMenu("Trocar senha", icone_nome="lock")
         item_senha.clicked.connect(popover.close)

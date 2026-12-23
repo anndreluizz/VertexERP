@@ -1,5 +1,6 @@
 import uuid
 
+from telas.assinatura import avisar_bloqueio
 from telas.pagamento import PagamentoWindow
 from telas.buscar_produto import BuscarProdutoDialog
 from telas.venda_concluida import VendaConcluidaDialog
@@ -841,6 +842,12 @@ class PDV(LayoutMixin, CarrinhoMixin, VendasSuspensasMixin, OrcamentoMixin, Suge
                 )
 
             self.limpar_venda()
+
+        elif response.status_code == 402:
+
+            # assinatura vencida: nada foi gravado e o carrinho fica como esta'
+            self._chave_venda = None
+            avisar_bloqueio(self, no_carrinho=True)
 
         else:
 

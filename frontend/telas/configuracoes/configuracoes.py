@@ -20,7 +20,6 @@ from widgets.dialogs.message_dialog import perguntar
 from services.api import configuracoes, atualizar_configuracoes, usuario_e_admin, usuario_tem_permissao
 from services.comprovante_service import obter_logo_loja
 from services.worker import rodar_em_thread
-from telas.assinatura import PaginaAssinatura
 from telas.gerenciar_perfis import PaginaPerfis
 from telas.log_auditoria import PaginaAuditoria
 from telas.gerenciar_usuarios import PaginaUsuarios
@@ -38,7 +37,6 @@ from telas.configuracoes.impressora import ImpressoraMixin
 from telas.configuracoes.lojas import LojasMixin
 from telas.configuracoes.paginas import PaginasMixin
 from widgets.toast import informar
-from services import licenca_service
 from utils.erros import mensagem_de_erro
 
 
@@ -56,7 +54,6 @@ PALAVRAS_SECAO = {
     "Auditoria": "auditoria registro log historico quem fez acoes",
     "Perfis de acesso": "perfis permissao cargo gerente caixa estoquista acesso",
     "Backup": "backup copia seguranca restaurar onedrive",
-    "Assinatura": "assinatura mensalidade plano pagamento licenca vertex",
 }
 
 
@@ -186,10 +183,6 @@ class Configuracoes(PaginasMixin, ImpressoraMixin, LojasMixin, BackupMixin, QWid
         self.bt_auditoria_menu.clicked.connect(lambda: self._selecionar_aba(11))
         self.bt_auditoria_menu.setVisible(usuario_tem_permissao("auditoria.ver"))
 
-        self.bt_assinatura = ItemMenuConfig("credit-card", "Assinatura")
-        self.bt_assinatura.clicked.connect(lambda: self._selecionar_aba(12))
-        self.bt_assinatura.setVisible(self._mostra_assinatura())
-
         # Vertex 2.0: busca no menu (nome da secao ou palavras: "pix",
         # "cupom", "senha"...)
         self.busca_config = QLineEdit()
@@ -237,13 +230,12 @@ class Configuracoes(PaginasMixin, ImpressoraMixin, LojasMixin, BackupMixin, QWid
         self.lbl_grupo_sistema.setVisible(usuario_e_admin())
         submenu_layout.addWidget(self.lbl_grupo_sistema)
         submenu_layout.addWidget(self.bt_backup)
-        submenu_layout.addWidget(self.bt_assinatura)
 
         self._itens_menu = [
             self.bt_gerais, self.bt_lojas, self.bt_pix, self.bt_atalhos,
             self.bt_impressora, self.bt_hardware, self.bt_whatsapp,
             self.bt_email_config, self.bt_usuarios_menu, self.bt_perfis_menu,
-            self.bt_auditoria_menu, self.bt_backup, self.bt_assinatura,
+            self.bt_auditoria_menu, self.bt_backup,
         ]
         self._visivel_por_permissao = {bt: not bt.isHidden() for bt in self._itens_menu}
         self.busca_config.textChanged.connect(self._filtrar_menu)
@@ -284,8 +276,6 @@ class Configuracoes(PaginasMixin, ImpressoraMixin, LojasMixin, BackupMixin, QWid
         self.paginas.addWidget(self.pagina_perfis)
         self.pagina_auditoria = PaginaAuditoria()
         self.paginas.addWidget(self.pagina_auditoria)
-        self.pagina_assinatura = PaginaAssinatura()
-        self.paginas.addWidget(self.pagina_assinatura)
         self.pagina_usuarios.abrir_auditoria.connect(lambda: self._selecionar_aba(11))
 
         # largura de formulario: campo esticado por 1000px nao parece
@@ -350,15 +340,6 @@ class Configuracoes(PaginasMixin, ImpressoraMixin, LojasMixin, BackupMixin, QWid
             rotulo = bt.property("rotulo") or bt.text().strip()
             bt.setVisible(self._visivel_por_permissao[bt] and secao_corresponde(termo, rotulo))
 
-    @staticmethod
-    def _mostra_assinatura():
-        return usuario_e_admin() and licenca_service.tem_cobranca()
-
-    def atualizar_menu_assinatura(self):
-        """A situacao chega depois da tela aberta (PrincipalWindow)."""
-        self._visivel_por_permissao[self.bt_assinatura] = self._mostra_assinatura()
-        self._filtrar_menu(self.busca_config.text())
-
     def _selecionar_aba(self, indice):
 
         self.bt_gerais.setChecked(indice == 0)
@@ -373,18 +354,16 @@ class Configuracoes(PaginasMixin, ImpressoraMixin, LojasMixin, BackupMixin, QWid
         self.bt_usuarios_menu.setChecked(indice == 9)
         self.bt_perfis_menu.setChecked(indice == 10)
         self.bt_auditoria_menu.setChecked(indice == 11)
-        self.bt_assinatura.setChecked(indice == 12)
 
         # lista + ficha (usuários, perfis) pedem mais largura que um formulário
-        self.paginas.setMaximumWidth(1200 if 9 <= indice <= 11 else 880)
+        self.paginas.setMaximumWidth(1200 if indice >= 9 else 880)
         self.paginas.setCurrentIndex(indice)
         self._atualizar_barra_salvar()
 
         # usuários, perfis e auditoria pegam a lista atual do servidor a
         # cada vez que a página é aberta (e só aí, não quando a tela de
         # Configurações aparece por outro motivo)
-        pagina_com_lista = {9: self.pagina_usuarios, 10: self.pagina_perfis, 11: self.pagina_auditoria,
-                            12: self.pagina_assinatura}.get(indice)
+        pagina_com_lista = {9: self.pagina_usuarios, 10: self.pagina_perfis, 11: self.pagina_auditoria}.get(indice)
         if pagina_com_lista is not None:
             pagina_com_lista.carregar()
 

@@ -1,8 +1,8 @@
 name: Release
 
 # Cada push no main que passa no CI vira uma versao nova (Release no
-# GitHub) com o pacote de atualizacao do PC-Servidor. O launcher da loja
-# (atualizador.py) acha essa Release, pergunta "Atualizar agora?" e roda
+# GitHub + endereco proprio no Cloudflare) com o pacote de atualizacao do
+# PC-Servidor. O launcher da loja (atualizador.py) acha a versao nova, pergunta "Atualizar agora?" e roda
 # o atualizar.ps1 que vai dentro do pacote.
 #
 # Versao = AAAA.MM.DD.<numero do run> (so' cresce; atualizador.py compara
@@ -119,3 +119,17 @@ jobs:
             --target "${{ github.event.workflow_run.head_sha }}" \
             --title "Vertex ERP $versao" \
             --notes-file notas.txt
+
+      # sem os segredos do Cloudflare as lojas continuam pelo GitHub
+      - name: Publicar no endereco proprio
+        shell: bash
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+        run: |
+          if [[ -z "$CLOUDFLARE_API_TOKEN" ]]; then
+            echo "::warning::Sem CLOUDFLARE_API_TOKEN: versao publicada so' no GitHub."
+            exit 0
+          fi
+          python scripts/atualizacoes/preparar.py "$ZIP" notas.txt
+          npx --yes wrangler@4 deploy --config scripts/atualizacoes/wrangler.toml

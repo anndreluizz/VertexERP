@@ -1,13 +1,15 @@
-"""Atualizacao automatica pelo GitHub (usado pelo launcher.py).
+"""Atualizacao automatica (usado pelo launcher.py).
 
-Cada merge no main com o CI verde vira uma Release no GitHub (ver
-.github/workflows/release.yml) com o pacote zipado + o sha256 dele. O
+Cada merge no main com o CI verde vira uma versao nova (ver
+.github/workflows/release.yml), publicada no endereco proprio do Vertex
+(o pacote em partes + o sha256 dele) e tambem como Release no GitHub,
+que e' a reserva se o endereco proprio nao responder. O
 launcher pergunta de tempos em tempos se tem versao nova; se tiver,
 pergunta pra loja "Atualizar agora?" e, no Sim, baixa, confere o hash,
 extrai e chama o atualizar.ps1 DO PACOTE NOVO (backup do banco, troca
 das pastas, reabre, volta sozinho pra versao anterior se der errado).
 
-Tudo aqui e' best-effort: sem internet, GitHub fora do ar etc. so' vai
+Tudo aqui e' best-effort: sem internet, servidor fora do ar etc. so' vai
 pro atualizacao_log.txt -- nunca pode atrapalhar a loja de vender.
 """
 
@@ -22,6 +24,8 @@ import time
 import urllib.request
 import zipfile
 from datetime import date, datetime
+
+URL_ATUALIZACOES = "https://atualizacoes.vertexerp.workers.dev"
 
 REPOSITORIO = "anndreluizz/VertexERP"
 URL_ULTIMA_VERSAO = f"https://api.github.com/repos/{REPOSITORIO}/releases/latest"
@@ -68,8 +72,42 @@ def eh_mais_nova(remota, local):
 
 
 def buscar_ultima_versao(abrir=urllib.request.urlopen):
-    """{"versao", "url_zip", "url_sha256", "notas"} da ultima Release,
-    ou None se ela nao tiver o pacote."""
+    """Ultima versao publicada: {"versao", "notas", "urls", "sha256"} do
+    endereco proprio ou, se ele falhar, {"versao", "notas", "url_zip",
+    "url_sha256"} do GitHub (None se a Release nao tiver o pacote)."""
+    try:
+        return _buscar_endereco_proprio(abrir)
+    except Exception as erro:
+        try:
+            return _buscar_github(abrir)
+        except Exception as erro_github:
+            raise RuntimeError(f"{erro} | GitHub: {erro_github}") from erro_github
+
+
+def _buscar_endereco_proprio(abrir):
+    pedido = urllib.request.Request(
+        f"{URL_ATUALIZACOES}/ultima.json", headers={"User-Agent": "VertexERP-launcher"},
+    )
+    with abrir(pedido, timeout=20) as resposta:
+        dados = json.loads(resposta.read().decode("utf-8"))
+
+    # a versao vira nome de pasta e as partes viram endereco: so' o formato certo
+    versao, sha256, partes = dados["versao"], dados["sha256"], dados["partes"]
+    if not re.fullmatch(r"\d+(\.\d+)+", versao) or not re.fullmatch(r"[0-9a-f]{64}", sha256):
+        raise ValueError("ultima.json fora do formato")
+    if not partes or partes != [
+        f"VertexERP-{versao}.zip.{n:03d}" for n in range(1, len(partes) + 1)
+    ]:
+        raise ValueError("ultima.json com partes fora do formato")
+    return {
+        "versao": versao,
+        "urls": [f"{URL_ATUALIZACOES}/{parte}" for parte in partes],
+        "sha256": sha256,
+        "notas": (dados.get("notas") or "").strip(),
+    }
+
+
+def _buscar_github(abrir):
     pedido = urllib.request.Request(
         URL_ULTIMA_VERSAO,
         headers={"User-Agent": "VertexERP-launcher", "Accept": "application/vnd.github+json"},
@@ -89,11 +127,14 @@ def buscar_ultima_versao(abrir=urllib.request.urlopen):
     }
 
 
-def _baixar(url, destino, abrir=urllib.request.urlopen):
-    pedido = urllib.request.Request(url, headers={"User-Agent": "VertexERP-launcher"})
+def _baixar(urls, destino, abrir=urllib.request.urlopen):
+    """Baixa as partes, em ordem, num arquivo so'."""
     temporario = destino + ".parcial"
-    with abrir(pedido, timeout=60) as resposta, open(temporario, "wb") as arquivo:
-        shutil.copyfileobj(resposta, arquivo, 1024 * 1024)
+    with open(temporario, "wb") as arquivo:
+        for url in urls:
+            pedido = urllib.request.Request(url, headers={"User-Agent": "VertexERP-launcher"})
+            with abrir(pedido, timeout=60) as resposta:
+                shutil.copyfileobj(resposta, arquivo, 1024 * 1024)
     os.replace(temporario, destino)
 
 
@@ -114,12 +155,16 @@ def preparar_pacote(base, release, abrir=urllib.request.urlopen):
     zip_destino = os.path.join(pasta_atualizacoes, f"VertexERP-{versao}.zip")
     pasta = os.path.join(pasta_atualizacoes, versao)
 
-    _baixar(release["url_zip"], zip_destino, abrir)
-    sha_destino = zip_destino + ".sha256"
-    _baixar(release["url_sha256"], sha_destino, abrir)
-    with open(sha_destino, encoding="utf-8") as arquivo:
-        esperado = arquivo.read().split()[0].strip().lower()
-    os.remove(sha_destino)
+    if "urls" in release:
+        _baixar(release["urls"], zip_destino, abrir)
+        esperado = release["sha256"]
+    else:
+        _baixar([release["url_zip"]], zip_destino, abrir)
+        sha_destino = zip_destino + ".sha256"
+        _baixar([release["url_sha256"]], sha_destino, abrir)
+        with open(sha_destino, encoding="utf-8") as arquivo:
+            esperado = arquivo.read().split()[0].strip().lower()
+        os.remove(sha_destino)
 
     if _sha256(zip_destino) != esperado:
         os.remove(zip_destino)
@@ -179,7 +224,7 @@ def verificar_uma_vez(base, perguntar, avisar_erro, buscar=buscar_ultima_versao,
     try:
         release = buscar()
     except Exception as erro:  # sem internet etc. -- tenta de novo depois
-        _log(base, f"nao consegui consultar o GitHub: {erro}")
+        _log(base, f"nao consegui consultar as atualizacoes: {erro}")
         return False
 
     local = versao_local(base)

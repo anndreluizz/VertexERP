@@ -302,3 +302,76 @@ class DialogoSuporte(DialogoPadrao):
 
     def _chamar(self):
         QDesktopServices.openUrl(QUrl(link_whatsapp(self._loja, self._codigo)))
+
+
+class PainelSuporte(DialogoSuporte):
+    """A mesma ajuda numa telinha presa na bolinha, dentro da janela: nao
+    cobre a tela toda e acompanha a bolinha quando ela ou a janela muda."""
+
+    LARGURA = 420
+    ALTURA = 520
+    FOLGA = 12
+
+    def __init__(self, bolinha, loja="", codigo="", cobranca=False):
+        self._foco_antes = bolinha.window().focusWidget()
+        super().__init__(loja, codigo, cobranca, parent=bolinha.parentWidget())
+        self._bolinha = bolinha
+        self.setWindowFlags(Qt.Widget)
+        self.setObjectName("painelSuporte")
+        self.setAttribute(Qt.WA_StyledBackground)
+        raio = tokens.RADIUS_LG
+        self.setStyleSheet(
+            f"#painelSuporte {{ background:{tokens.CARD}; border:1px solid {tokens.BORDA_FORTE};"
+            f" border-radius:{raio}px; }}"
+        )
+        self.layout().setContentsMargins(1, 1, 1, 1)
+        self.cabecalho.setStyleSheet(
+            f"#cabecalhoDialogo {{ background:{tokens.SIDEBAR}; border:none;"
+            f" border-top-left-radius:{raio - 1}px; border-top-right-radius:{raio - 1}px; }}"
+        )
+        self._rodape_frame.setStyleSheet(
+            f"#RodapeDialogo {{ background:{tokens.CARD}; border:none; border-top:1px solid {tokens.BORDA};"
+            f" border-bottom-left-radius:{raio - 1}px; border-bottom-right-radius:{raio - 1}px; }}"
+        )
+        self.corpo.setContentsMargins(16, 16, 16, 16)
+        self.rodape.setContentsMargins(16, 12, 16, 12)
+        self.campo.setPlaceholderText("Ex.: impressora, fiado, senha")
+        # o X e a propria bolinha ja' fecham
+        self.bt_cancelar.hide()
+        self._rodape_frame.setVisible(bool(WHATSAPP))
+        bolinha.installEventFilter(self)
+        bolinha.parentWidget().installEventFilter(self)
+        self.finished.connect(self._ao_fechar)
+        self.posicionar()
+
+    def posicionar(self):
+        area, bola = self.parentWidget().rect(), self._bolinha.geometry()
+        em_cima = bola.top() - 2 * self.FOLGA
+        embaixo = area.height() - bola.bottom() - 2 * self.FOLGA
+        altura = min(self.ALTURA, max(em_cima, embaixo))
+        self.setMinimumWidth(0)
+        self.setFixedSize(min(self.LARGURA, area.width() - 2 * self.FOLGA), altura)
+        x = min(max(self.FOLGA, bola.right() + 1 - self.width()), area.width() - self.width() - self.FOLGA)
+        y = bola.top() - self.FOLGA - altura if em_cima >= embaixo else bola.bottom() + 1 + self.FOLGA
+        self.move(x, y)
+
+    def eventFilter(self, objeto, evento):
+        if evento.type() in (QEvent.Resize, QEvent.Move):
+            self.posicionar()
+        return False
+
+    def event(self, evento):
+        # digitando aqui, Esc e Enter sao da ajuda, nao da venda que esta' atras
+        if evento.type() == QEvent.ShortcutOverride and evento.key() in (Qt.Key_Escape, Qt.Key_Return, Qt.Key_Enter):
+            evento.accept()
+            return True
+        return super().event(evento)
+
+    def _ao_fechar(self, _resultado):
+        self._bolinha.removeEventFilter(self)
+        self.parentWidget().removeEventFilter(self)
+        try:  # devolve o cursor pra onde estava (o campo do codigo, no PDV)
+            if self._foco_antes is not None and self._foco_antes.isVisible():
+                self._foco_antes.setFocus()
+        except RuntimeError:
+            pass  # a tela de antes ja' foi fechada

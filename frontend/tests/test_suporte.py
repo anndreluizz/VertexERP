@@ -4,11 +4,12 @@ from urllib.parse import unquote
 
 import pytest
 from PySide6.QtCore import QPoint, Qt
+from PySide6.QtGui import QKeySequence, QShortcut
 from PySide6.QtTest import QTest
-from PySide6.QtWidgets import QWidget
+from PySide6.QtWidgets import QLineEdit, QWidget
 
 from telas import suporte
-from telas.suporte import BolinhaSuporte, DialogoSuporte
+from telas.suporte import BolinhaSuporte, DialogoSuporte, PainelSuporte
 
 
 def _visiveis(janela):
@@ -97,3 +98,38 @@ def test_bolinha_com_lugar_invalido_continua_na_janela(canto):
     janela = QWidget()
     janela.resize(800, 600)
     assert janela.rect().contains(BolinhaSuporte(janela, canto).geometry())
+
+
+def test_telinha_abre_no_canto_acompanha_e_nao_sai_da_janela():
+    janela = QWidget()
+    janela.resize(1180, 624)
+    bolinha = BolinhaSuporte(janela)
+    painel = PainelSuporte(bolinha)
+    janela.show()
+    painel.show()
+    assert not painel.isWindow()
+    assert painel.geometry().right() == bolinha.geometry().right()
+    assert painel.geometry().bottom() < bolinha.geometry().top()
+    janela.resize(1500, 900)
+    assert painel.geometry().right() == bolinha.geometry().right()
+    for x, y in ((0, 0), (1448, 0), (0, 848), (700, 400)):  # arrastada pra qualquer lado
+        bolinha.move(x, y)
+        assert janela.rect().contains(painel.geometry())
+        assert not painel.geometry().intersects(bolinha.geometry())
+
+
+def test_esc_fecha_so_a_telinha_e_devolve_o_cursor():
+    janela, vendas = QWidget(), []
+    janela.resize(1180, 624)
+    campo = QLineEdit(janela)
+    QShortcut(QKeySequence("Esc"), janela).activated.connect(lambda: vendas.append("cancelou"))
+    bolinha = BolinhaSuporte(janela)
+    janela.show()
+    janela.activateWindow()
+    campo.setFocus()
+    painel = PainelSuporte(bolinha)
+    painel.show()
+    painel.campo.setFocus()
+    QTest.keyClick(painel.campo, Qt.Key_Escape)
+    assert painel.isHidden() and vendas == []
+    assert janela.focusWidget() is campo

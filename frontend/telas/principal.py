@@ -19,7 +19,7 @@ from telas.abrir_caixa import AbrirCaixaWindow
 from telas.trocar_senha import TrocarSenhaDialog
 from telas.assinatura import DialogoPagamentoEfetuado, TelaAssinatura
 from telas.boas_vindas import PASSOS, PassoAPasso
-from telas.suporte import BolinhaSuporte, DialogoSuporte
+from telas.suporte import BolinhaSuporte, PainelSuporte
 
 import os
 import sys
@@ -547,12 +547,14 @@ class PrincipalWindow(QMainWindow):
             self._suporte.close()
             return
         cobranca = self._admin and self._licenca.get("situacao") not in (None, "DESLIGADA", "ISENTA")
-        self._suporte = DialogoSuporte(
-            self._nome_loja, self._licenca.get("codigo") or "", cobranca, parent=self,
+        self._suporte = PainelSuporte(
+            self.bolinha, self._nome_loja, self._licenca.get("codigo") or "", cobranca,
         )
         self._suporte.finished.connect(self._suporte.deleteLater)
         self._suporte.finished.connect(lambda _: setattr(self, "_suporte", None))
         self._suporte.show()
+        self._suporte.raise_()
+        self._suporte.campo.setFocus()
 
     def _ao_licenca(self, dados):
         self._licenca = dados

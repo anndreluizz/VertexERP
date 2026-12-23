@@ -38,14 +38,17 @@ PASSO A PASSO
 3. TAILSCALE (pra o celular e a filial acharem o servidor novo):
    - Instale o Tailscale no PC novo e entre com a conta da loja.
    - Em https://login.tailscale.com/admin/machines:
-       a) apague a maquina antiga ("eren");
+       a) ache a maquina antiga na lista e ANOTE o nome e o endereco
+          IPv4 dela (100.x.y.z). So depois de anotar, apague ela;
        b) na maquina nova, menu "..." > "Edit machine IPv4" e coloque
-          100.68.226.76 (o endereco do servidor antigo).
+          o endereco que voce anotou.
    Pronto: celulares e caixas voltam a conectar sozinhos.
    (Se nao der pra trocar o IP: em cada celular/caixa, troque o
     endereco do servidor pelo IP novo que o Tailscale mostrar.)
-   - iPhone (o Vertex abre pelo navegador em https://eren.tail9994ec.ts.net/app):
-       c) no mesmo menu "...", "Edit machine name" e coloque  eren
+   - iPhone (o Vertex abre pelo navegador, num endereco que termina em
+     .ts.net/app e comeca com o nome da maquina antiga):
+       c) no mesmo menu "...", "Edit machine name" e coloque o nome
+          que voce anotou
        d) no PC novo, abra o PowerShell e rode:
             tailscale serve --bg https+insecure://localhost:58734
 

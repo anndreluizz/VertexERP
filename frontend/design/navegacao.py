@@ -12,6 +12,7 @@ from PySide6.QtWidgets import QFrame, QHBoxLayout, QLabel, QMenu, QPushButton, Q
 from design import tokens
 from design.fonts import familia_titulo
 from design.icons import icone
+from design.marca import desenhar_marca
 from utils.acessibilidade import movimento_reduzido
 
 CHAVE_INICIO = "dashboard"
@@ -45,7 +46,7 @@ class _Chip(QPushButton):
 
 
 class _Marca(QWidget):
-    """Logo: triângulo do Vertex num quadrado azul. Um reflexo de luz passa
+    """Logo do Vertex (design/marca.py). Um reflexo de luz passa
     ao abrir o app e quando o mouse encosta (ideia do ShinyText)."""
 
     def __init__(self):
@@ -85,18 +86,7 @@ class _Marca(QWidget):
         p.setRenderHint(QPainter.Antialiasing)
         caminho = QPainterPath()
         caminho.addRoundedRect(self.rect(), 10, 10)
-        p.fillPath(caminho, QColor(tokens.PRIMARIA))
-        # "V" com a ponta redonda; o traço da direita é mais curto, como um vértice
-        pena = QPen(QColor(tokens.TEXTO_CLARO), 3.2, Qt.SolidLine, Qt.RoundCap, Qt.RoundJoin)
-        p.setPen(pena)
-        v = QPainterPath()
-        v.moveTo(9.5, 9.5)
-        v.lineTo(17, 24)
-        v.lineTo(24.5, 9.5)
-        p.drawPath(v)
-        p.setPen(Qt.NoPen)
-        p.setBrush(QColor(tokens.TEXTO_CLARO))
-        p.drawEllipse(QRectF(15, 7, 4, 4))  # ponto no meio: o "vértice"
+        desenhar_marca(p, QRectF(self.rect()), tokens.PRIMARIA, tokens.TEXTO_CLARO)
         if self._pos is not None:
             p.setClipPath(caminho)
             x = self.width() * self._pos

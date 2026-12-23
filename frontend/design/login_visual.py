@@ -13,6 +13,7 @@ from PySide6.QtWidgets import (QApplication, QWidget, QHBoxLayout, QVBoxLayout, 
 from design import tokens
 from design.fonts import carregar_fonte_inter, familia_titulo
 from design.icons import icone
+from design.marca import desenhar_marca
 from utils.acessibilidade import movimento_reduzido
 
 T = tokens
@@ -314,7 +315,7 @@ class Fundo(QWidget):
         g.setColorAt(0, QColor(T.SIDEBAR)); g.setColorAt(1, QColor(T.SIDEBAR).darker(135))
         p.fillRect(self.rect(), g)
         # auroras: três manchas que passeiam devagar
-        for fase, (rr, gg, bb), raio, sx, sy in ((0.0, (59, 130, 246), 0.62, 0.21, 0.17), (2.1, (34, 211, 238), 0.46, 0.17, 0.23), (4.2, (139, 92, 246), 0.55, 0.13, 0.19)):
+        for fase, (rr, gg, bb), raio, sx, sy in ((0.0, (59, 130, 246), 0.62, 0.21, 0.17), (2.1, (96, 165, 250), 0.46, 0.17, 0.23), (4.2, (29, 95, 209), 0.55, 0.13, 0.19)):
             cx = w * (0.5 + 0.38 * math.sin(self.t * sx + fase))
             cy = h * (0.5 + 0.36 * math.cos(self.t * sy + fase * 1.3))
             rd = max(w, h) * raio
@@ -334,11 +335,8 @@ class Fundo(QWidget):
                 rr = 1.1 + 1.6 * prox
                 p.drawEllipse(QPointF(x, y), rr, rr)
         # marca
-        p.setBrush(QColor(255, 255, 255, 40)); p.setPen(QPen(QColor(255, 255, 255, 60), 1))
-        p.drawRoundedRect(QRectF(44, 38, 42, 42), 13, 13)
-        p.setPen(QColor("white")); p.setFont(fonte(21, 800, True))
-        p.drawText(QRectF(44, 38, 42, 42), Qt.AlignCenter, "V")
-        p.setFont(fonte(21, 700, True))
+        desenhar_marca(p, QRectF(44, 38, 42, 42), T.PRIMARIA)
+        p.setPen(QColor("white")); p.setFont(fonte(21, 700, True))
         p.drawText(QRectF(98, 38, 240, 42), Qt.AlignLeft | Qt.AlignVCenter, "Vertex ERP")
         if self.selo:
             p.setFont(fonte(15, 700))

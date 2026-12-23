@@ -3,14 +3,14 @@ from datetime import date, timedelta
 from unittest import mock
 
 import pytest
-from PySide6.QtWidgets import QDialog, QMessageBox, QWidget
+from PySide6.QtWidgets import QDialog, QWidget
 
 from services import api
 from design.header import Header
 from design.login_visual import FundoLogin
 from design.navegacao import BarraMenu
 from telas.boas_vindas import PASSOS, PassoAPasso
-from telas.assinatura import DialogoAssinar, avisar_bloqueio, PaginaAssinatura, resumo_situacao, texto_economia
+from telas.assinatura import DialogoAssinar, DialogoMudarPlano, avisar_bloqueio, PaginaAssinatura, resumo_situacao, texto_economia
 from telas.principal import ITENS_MENU, FaixaAvisoAssinatura, PrincipalWindow
 
 ATRASADA = {"situacao": "ATRASADA", "plano": "MENSAL", "vence_em": "2027-02-01",
@@ -74,10 +74,44 @@ def test_assinante_ve_o_seu_plano_e_pode_trocar():
     pagina = PaginaAssinatura()
     pagina._ao_planos({"mensal": 59.9, "anual": 600.0})
     pagina._ao_situacao({"situacao": "ATIVA", "plano": "MENSAL", "renova": "MENSAL", "vence_em": "2027-01-22"})
-    assert pagina.cartoes["MENSAL"].selo.text() == "Seu plano"
-    assert pagina.cartoes["MENSAL"].botao.text() == "Abrir fatura"
-    assert pagina.cartoes["ANUAL"].botao.text() == "Trocar para o anual"
-    assert not pagina.bt_cancelar.isHidden()
+    # a vitrine e' so' da primeira vez; quem pagou ve a propria assinatura
+    assert all(c.isHidden() for c in pagina.cartoes.values()) and pagina.cartao_situacao.isHidden()
+    painel = pagina.painel
+    assert not painel.isHidden()
+    assert painel.lbl_plano.text() == "Plano mensal" and "59,90" in painel.lbl_preco.text()
+    assert painel._datas[0][1].text() == "22/01/2027"
+    assert painel.bt_outro.text() == "Trocar para o anual" and painel.bt_principal.isHidden()
+    assert not pagina.bt_cancelar.isHidden() and not pagina.bt_fatura.isHidden()
+
+
+@pytest.mark.parametrize("mudanca,data2,principal,outro", [
+    ({"renova": None}, "Nenhuma", ("Reativar mensal", "MENSAL"), ("Assinar anual", "ANUAL")),
+    ({"renova": "ANUAL"}, "01/03/2027", None, ("Continuar no mensal", "MENSAL")),
+    ({"situacao": "ATRASADA", "limita_em": "2027-03-11"}, "11/03/2027",
+     ("Pagar agora", "MENSAL"), ("Trocar para o anual", "ANUAL")),
+    ({"situacao": "LIMITADA", "renova": None}, "Bloqueadas",
+     ("Pagar agora", "MENSAL"), ("Assinar anual", "ANUAL")),
+    ({"plano": "ANUAL", "renova": "ANUAL"}, "01/03/2027", None, ("Trocar para o mensal", "MENSAL")),
+])
+def test_painel_do_assinante(mudanca, data2, principal, outro):
+    pagina = PaginaAssinatura()
+    pagina._ao_planos({"mensal": 59.9, "anual": 600.0})
+    pagina._ao_situacao({**PAGA, **mudanca})
+    painel, pedidos = pagina.painel, []
+    painel.escolher.disconnect()
+    painel.escolher.connect(pedidos.append)
+    assert painel._datas[1][1].text() == data2
+    for botao, esperado in ((painel.bt_principal, principal), (painel.bt_outro, outro)):
+        assert botao.isHidden() is (esperado is None)
+        if esperado:
+            assert botao.text() == esperado[0]
+            botao.click()
+            assert pedidos[-1] == esperado[1]
+
+
+def test_enter_nao_confirma_a_mudanca_de_plano():
+    dialogo = DialogoMudarPlano("Cancelar", "x", (("Agora", "y"),), "Cancelar assinatura", "Manter", perigo=True)
+    assert not dialogo.bt_confirmar.autoDefault() and not dialogo.bt_confirmar.isDefault()
 
 
 def test_dialogo_so_fecha_com_a_fatura_criada(esperar_threads):
@@ -255,7 +289,7 @@ def test_loja_vitalicia_nao_ve_planos():
     assert pagina.selo.text() == "Acesso vitalício"
     assert all(c.isHidden() for c in pagina.cartoes.values())
     assert "abc-1" in pagina.lbl_codigo.text()
-    pagina._ao_situacao(ATRASADA)
+    pagina._ao_situacao({"situacao": "TESTE", "plano": "TESTE", "vence_em": "2027-01-22"})
     assert not any(c.isHidden() for c in pagina.cartoes.values())
 
 
@@ -319,7 +353,7 @@ def test_pagamento_efetuado_avisa_uma_vez(visto, dados, admin, avisa):
     assert dialogo.call_count == int(avisa)
 
 
-@pytest.mark.parametrize("resposta", [QMessageBox.Yes, QMessageBox.No])
+@pytest.mark.parametrize("resposta", [QDialog.Accepted, QDialog.Rejected])
 def test_trocar_e_cancelar_pedem_confirmacao(esperar_threads, resposta):
     pagina = PaginaAssinatura()
     pagina._ao_planos({"mensal": 59.9, "anual": 600.0})
@@ -327,23 +361,23 @@ def test_trocar_e_cancelar_pedem_confirmacao(esperar_threads, resposta):
     trocada, cancelada = {**PAGA, "renova": "ANUAL"}, {**PAGA, "renova": None}
     with mock.patch("telas.assinatura.licenca_service") as servico, \
          mock.patch("telas.assinatura.informar"), \
-         mock.patch("telas.assinatura.perguntar", return_value=resposta) as pergunta:
+         mock.patch("telas.assinatura.DialogoMudarPlano") as pergunta:
+        pergunta.return_value.exec.return_value = resposta
         servico.trocar.return_value = trocada
         servico.cancelar.return_value = cancelada
-        assert pagina.cartoes["ANUAL"].botao.text() == "Trocar para o anual"
-        pagina.cartoes["ANUAL"].botao.click()
+        pagina.painel.bt_outro.click()
         esperar_threads(pagina)
-        assert "600,00" in pergunta.call_args[0][2] and "01/03/2027" in pergunta.call_args[0][2]
-        if resposta == QMessageBox.No:
+        assert "600,00" in pergunta.call_args[0][1] and "01/03/2027" in str(pergunta.call_args[0][2])
+        if resposta == QDialog.Rejected:
             assert not servico.trocar.called
         else:
             servico.trocar.assert_called_once_with("ANUAL")
-            assert pagina.cartoes["ANUAL"].selo.text() == "Próximo plano"
+            assert pagina.painel.bt_outro.text() == "Continuar no mensal"
             assert "plano anual" in pagina.lbl_detalhe.text()
         pagina.bt_cancelar.click()
         esperar_threads(pagina)
-        assert servico.cancelar.called is (resposta == QMessageBox.Yes)
-    if resposta == QMessageBox.Yes:
+        assert servico.cancelar.called is (resposta == QDialog.Accepted)
+    if resposta == QDialog.Accepted:
         assert pagina.selo.text() == "Cancelada"
         assert pagina.bt_cancelar.isHidden()
         assert pagina.cartoes["MENSAL"].botao.text() == "Assinar mensal"

@@ -232,16 +232,7 @@ def verificar_uma_vez(base, perguntar, avisar_erro, buscar=buscar_ultima_versao,
         return False
 
     notas = release["notas"][:600]
-    if not perguntar(
-        "Atualização do Vertex ERP",
-        f"Tem uma versão nova do Vertex ERP ({release['versao']}).\n\n"
-        + (f"{notas}\n\n" if notas else "")
-        + "Atualizar agora?\n\n"
-        "O sistema fecha por cerca de 1 minuto e abre sozinho. Antes, é "
-        "feito um backup do banco; se der algum problema, ele volta "
-        "sozinho para a versão atual.\n\n"
-        "(Não = pergunta de novo amanhã.)",
-    ):
+    if not perguntar(release["versao"], notas):
         with open(os.path.join(base, ARQUIVO_ADIADO), "w", encoding="utf-8") as arquivo:
             arquivo.write(date.today().isoformat())
         _log(base, f"versao {release['versao']} adiada pela loja")

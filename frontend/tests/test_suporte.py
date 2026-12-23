@@ -3,9 +3,12 @@ from unittest import mock
 from urllib.parse import unquote
 
 import pytest
+from PySide6.QtCore import QPoint, Qt
+from PySide6.QtTest import QTest
+from PySide6.QtWidgets import QWidget
 
 from telas import suporte
-from telas.suporte import DialogoSuporte
+from telas.suporte import BolinhaSuporte, DialogoSuporte
 
 
 def _visiveis(janela):
@@ -57,3 +60,40 @@ def test_contato_so_com_numero_configurado(numero):
             url = unquote(abrir.call_args[0][0].toString())
             assert url.startswith("https://wa.me/5511900000000?text=")
             assert "Loja: Loja Exemplo" in url and "Código da loja: abc-1" in url
+
+
+def test_bolinha_fica_no_canto_e_abre_com_um_clique():
+    janela = QWidget()
+    janela.resize(800, 600)
+    bolinha, cliques = BolinhaSuporte(janela), []
+    bolinha.clicada.connect(lambda: cliques.append(1))
+    janela.show()
+    assert (bolinha.geometry().right(), bolinha.geometry().bottom()) == (787, 587)
+    janela.resize(1000, 700)
+    assert (bolinha.geometry().right(), bolinha.geometry().bottom()) == (987, 687)
+    QTest.mouseClick(bolinha, Qt.LeftButton)
+    assert cliques == [1]
+    assert bolinha.focusPolicy() == Qt.NoFocus
+
+
+def test_bolinha_arrastada_guarda_o_lugar_e_nao_abre():
+    janela = QWidget()
+    janela.resize(800, 600)
+    bolinha, cliques, lugares = BolinhaSuporte(janela), [], []
+    bolinha.clicada.connect(lambda: cliques.append(1))
+    bolinha.movida.connect(lugares.append)
+    janela.show()
+    antes = bolinha.pos()
+    QTest.mousePress(bolinha, Qt.LeftButton, pos=QPoint(20, 20))
+    QTest.mouseMove(bolinha, QPoint(20, -180))
+    QTest.mouseRelease(bolinha, Qt.LeftButton, pos=QPoint(20, 20))
+    assert cliques == [] and bolinha.pos() == antes - QPoint(0, 200)
+    assert lugares == [[12, 212]]
+    assert BolinhaSuporte(janela, lugares[0]).pos() == bolinha.pos()
+
+
+@pytest.mark.parametrize("canto", [None, "x", [1], [99999, 99999]])
+def test_bolinha_com_lugar_invalido_continua_na_janela(canto):
+    janela = QWidget()
+    janela.resize(800, 600)
+    assert janela.rect().contains(BolinhaSuporte(janela, canto).geometry())

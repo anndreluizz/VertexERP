@@ -19,7 +19,7 @@ from telas.abrir_caixa import AbrirCaixaWindow
 from telas.trocar_senha import TrocarSenhaDialog
 from telas.assinatura import DialogoPagamentoEfetuado, TelaAssinatura
 from telas.boas_vindas import PASSOS, PassoAPasso
-from telas.suporte import DialogoSuporte
+from telas.suporte import BolinhaSuporte, DialogoSuporte
 
 import os
 import sys
@@ -301,6 +301,14 @@ class PrincipalWindow(QMainWindow):
 
         layout.addWidget(area_central, stretch=1)
 
+        self.bolinha = BolinhaSuporte(
+            central, preferencias_service.carregar(self._usuario_id, "suporte_canto"),
+        )
+        self.bolinha.clicada.connect(self._abrir_suporte)
+        self.bolinha.movida.connect(
+            lambda canto: preferencias_service.salvar(self._usuario_id, "suporte_canto", canto)
+        )
+
         self._exibir_pagina(CHAVE_INICIO, self.dashboard)
         # o foco inicial nao fica no 1o item do menu (sem anel de teclado ao abrir)
         central.setFocusPolicy(Qt.ClickFocus)
@@ -535,8 +543,9 @@ class PrincipalWindow(QMainWindow):
 
     def _abrir_suporte(self):
         # sem travar a janela: da' pra ler a resposta e ir fazendo na tela
-        if self._suporte is not None:
+        if self._suporte is not None:  # segundo clique na bolinha fecha
             self._suporte.close()
+            return
         cobranca = self._admin and self._licenca.get("situacao") not in (None, "DESLIGADA", "ISENTA")
         self._suporte = DialogoSuporte(
             self._nome_loja, self._licenca.get("codigo") or "", cobranca, parent=self,

@@ -31,6 +31,7 @@ from services.worker import rodar_em_thread, em_paralelo
 from utils.acessibilidade import movimento_reduzido
 from telas.verificar_2fa import Verificar2FADialog
 from telas.principal import PrincipalWindow
+from telas.termos import rotulo_com_links
 
 
 def _saudacao():
@@ -246,6 +247,8 @@ class LoginWindow(QWidget):
         primeira.addWidget(bt_cadastrar)
         primeira.addStretch()
         lay.addLayout(primeira)
+        lay.addSpacing(16)
+        lay.addWidget(rotulo_com_links("Ao entrar, você concorda com os ", self))
         lay.addStretch(4)
 
         rodape = QHBoxLayout()

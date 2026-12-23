@@ -1,9 +1,9 @@
 from datetime import date
 
 from PySide6.QtCore import Qt, QTimer, QUrl, Signal
-from PySide6.QtGui import QDesktopServices, QGuiApplication
+from PySide6.QtGui import QDesktopServices
 from PySide6.QtWidgets import (
-    QApplication, QDialog, QFrame, QHBoxLayout, QLabel, QPushButton, QScrollArea, QVBoxLayout, QWidget,
+    QApplication, QDialog, QFrame, QHBoxLayout, QLabel, QScrollArea, QVBoxLayout, QWidget,
 )
 
 from design import tokens
@@ -449,17 +449,6 @@ class PaginaAssinatura(QWidget):
         acoes.addWidget(self.bt_cancelar)
         acoes.addStretch()
         raiz.addLayout(acoes)
-        # quem da' suporte pede este codigo pra achar a loja no servidor
-        self.bt_copiar = QPushButton("Precisa de ajuda? Copiar código da loja")
-        self.bt_copiar.setCursor(Qt.PointingHandCursor)
-        self.bt_copiar.setStyleSheet(
-            f"QPushButton {{ background:transparent; border:none; padding:8px; color:{tokens.TEXTO_SECUNDARIO};"
-            f" font-size:{tokens.TAMANHO_SM}px; font-weight:500; }}"
-            f"QPushButton:hover, QPushButton:focus {{ color:{tokens.PRIMARIA}; text-decoration:underline; }}"
-        )
-        self.bt_copiar.clicked.connect(self._copiar_codigo)
-        self.bt_copiar.hide()
-        raiz.addWidget(self.bt_copiar, alignment=Qt.AlignCenter)
         raiz.addStretch()
 
     def carregar(self):
@@ -495,7 +484,6 @@ class PaginaAssinatura(QWidget):
         self.selo.definir_variante(variante)
         self.lbl_situacao.setText(titulo)
         self.lbl_detalhe.setText(detalhe)
-        self.bt_copiar.setVisible(bool(dados.get("codigo")))
         isenta, assinante = dados.get("situacao") == "ISENTA", self._ja_pagou()
         self.painel.setVisible(assinante)
         self.cartao_situacao.setVisible(not assinante)
@@ -507,10 +495,6 @@ class PaginaAssinatura(QWidget):
 
     def _ja_pagou(self):
         return self._situacao.get("plano") in _PLANOS and self._situacao.get("situacao") != "ISENTA"
-
-    def _copiar_codigo(self):
-        QGuiApplication.clipboard().setText(self._situacao.get("codigo") or "")
-        informar(self, "Assinatura", "Código copiado. Agora é só colar na mensagem para o suporte.")
 
     def _ao_planos(self, precos):
         self._precos = {"MENSAL": precos["mensal"], "ANUAL": precos["anual"]}

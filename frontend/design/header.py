@@ -835,12 +835,6 @@ class Header(QFrame):
         self._atualizar_olho(privacidade.ocultos)
         layout.addWidget(self.bt_valores)
 
-        self.bt_suporte = self._botao_icone("message-circle")
-        self.bt_suporte.setToolTip("Ajuda e suporte")
-        self.bt_suporte.setAccessibleName("Ajuda e suporte")
-        self.bt_suporte.clicked.connect(self.solicitou_suporte)
-        layout.addWidget(self.bt_suporte)
-
         self.bt_notificacoes = self._botao_icone("bell")
         self.bt_notificacoes.setToolTip("Notificações")
         self.bt_notificacoes.clicked.connect(self._abrir_notificacoes)

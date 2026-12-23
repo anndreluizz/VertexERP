@@ -1,11 +1,11 @@
 """Ajuda e suporte: perguntas mais comuns, com busca, e o contato de quem
-da' suporte. Abre pelo botao do balao na barra do topo e pelo "Esqueceu a
-senha?" do login (sem ninguem conectado: so' as perguntas gerais)."""
+da' suporte. Abre pela bolinha no canto da janela, pelo menu do perfil e pelo
+"Esqueceu a senha?" do login (sem ninguem conectado: so' as perguntas gerais)."""
 from urllib.parse import quote
 
-from PySide6.QtCore import Qt, QUrl
-from PySide6.QtGui import QDesktopServices
-from PySide6.QtWidgets import QFrame, QHBoxLayout, QLabel, QPushButton, QVBoxLayout, QWidget
+from PySide6.QtCore import QEvent, QPoint, QRectF, Qt, QUrl, Signal
+from PySide6.QtGui import QColor, QDesktopServices, QPainter, QPen
+from PySide6.QtWidgets import QApplication, QFrame, QHBoxLayout, QLabel, QPushButton, QVBoxLayout, QWidget
 
 from design import tokens
 from design.busca_rapida import _norm
@@ -87,6 +87,99 @@ def _texto(texto, tamanho, cor, peso=400):
         f"background:transparent; border:none; color:{cor}; font-size:{tamanho}px; font-weight:{peso};"
     )
     return lbl
+
+
+class BolinhaSuporte(QWidget):
+    """Botao redondo que flutua no canto de baixo, por cima de qualquer tela.
+    Da' pra arrastar se estiver na frente de alguma coisa: guarda a distancia
+    ate' o canto, entao acompanha o tamanho da janela."""
+
+    clicada = Signal()
+    movida = Signal(list)  # [distancia da direita, distancia de baixo]
+
+    LADO = 52
+    MARGEM = 12
+
+    def __init__(self, janela, canto=None):
+        super().__init__(janela)
+        try:
+            self._canto = [max(0, int(canto[0])), max(0, int(canto[1]))]
+        except (TypeError, ValueError, IndexError):
+            self._canto = [self.MARGEM, self.MARGEM]
+        self._inicio = self._pego = None
+        self._arrastando = False
+        self.setFixedSize(self.LADO, self.LADO)
+        self.setCursor(Qt.PointingHandCursor)
+        self.setToolTip("Ajuda e suporte")
+        self.setAccessibleName("Ajuda e suporte")
+        # sem foco: o Enter do leitor de codigo nunca abre a ajuda no meio da venda
+        self.setFocusPolicy(Qt.NoFocus)
+        janela.installEventFilter(self)
+        self.reposicionar()
+
+    def reposicionar(self):
+        area = self.parentWidget()
+        x = area.width() - self.LADO - self._canto[0]
+        y = area.height() - self.LADO - self._canto[1]
+        self.move(max(0, x), max(0, y))
+        self.raise_()
+
+    def eventFilter(self, objeto, evento):
+        if evento.type() == QEvent.Resize:
+            self.reposicionar()
+        return False
+
+    def mousePressEvent(self, evento):
+        if evento.button() == Qt.LeftButton:
+            self._inicio = evento.globalPosition().toPoint()
+            self._pego = evento.position().toPoint()
+            self._arrastando = False
+
+    def mouseMoveEvent(self, evento):
+        if self._inicio is None:
+            return
+        agora = evento.globalPosition().toPoint()
+        if not self._arrastando:
+            if (agora - self._inicio).manhattanLength() < QApplication.startDragDistance():
+                return
+            self._arrastando = True
+        area = self.parentWidget()
+        p = area.mapFromGlobal(agora) - self._pego
+        self.move(QPoint(
+            min(max(0, p.x()), area.width() - self.LADO), min(max(0, p.y()), area.height() - self.LADO),
+        ))
+
+    def mouseReleaseEvent(self, evento):
+        if self._inicio is None or evento.button() != Qt.LeftButton:
+            return
+        self._inicio = None
+        if self._arrastando:
+            area = self.parentWidget()
+            self._canto = [area.width() - self.LADO - self.x(), area.height() - self.LADO - self.y()]
+            self.movida.emit(list(self._canto))
+        elif self.rect().contains(evento.position().toPoint()):
+            self.clicada.emit()
+
+    def enterEvent(self, evento):
+        self.update()
+        super().enterEvent(evento)
+
+    def leaveEvent(self, evento):
+        self.update()
+        super().leaveEvent(evento)
+
+    def paintEvent(self, _evento):
+        p = QPainter(self)
+        p.setRenderHint(QPainter.Antialiasing)
+        # aro da cor do cartao: destaca a bolinha tambem em cima de azul
+        p.setPen(QPen(QColor(tokens.CARD), 2))
+        p.setBrush(QColor(tokens.PRIMARIA_HOVER if self.underMouse() else tokens.PRIMARIA))
+        p.drawEllipse(QRectF(self.rect()).adjusted(1, 1, -1, -1))
+        lado = 24
+        p.drawPixmap(
+            (self.LADO - lado) // 2, (self.LADO - lado) // 2,
+            icone_pixmap("message-circle", cor=tokens.TEXTO_SOBRE_COR, tamanho=lado),
+        )
 
 
 class ItemPergunta(QFrame):

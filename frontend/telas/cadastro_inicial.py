@@ -33,6 +33,7 @@ from design.login_visual import (
 from services import api
 from services.api import atualizar_configuracoes, cadastrar_usuario, configuracoes, login, me
 from services.worker import em_paralelo, rodar_em_thread
+from telas.termos import rotulo_com_links
 from utils.acessibilidade import movimento_reduzido
 from utils.validacao import email_valido
 from utils.erros import mensagem_de_erro
@@ -338,12 +339,13 @@ class CadastroInicialWindow(QWidget):
                 lay.addSpacing(8)
 
         if p.get("termos"):
-            self.termos = QCheckBox("Aceito os Termos de uso e a Política de Privacidade")
+            self.termos = QCheckBox("Li e aceito os termos")
             self.termos.setStyleSheet(
                 f"background:transparent;color:{T.TEXTO_SECUNDARIO};font-size:{T.TAMANHO_SM}px;"
             )
             self.termos.setCursor(Qt.PointingHandCursor)
             lay.addWidget(self.termos)
+            lay.addWidget(rotulo_com_links("Leia os ", self, Qt.AlignLeft))
             lay.addSpacing(6)
         if p.get("logo"):
             b = QPushButton("  Escolher a logo da loja")

@@ -48,11 +48,13 @@ from app.api.v1.configuracoes import router as configuracoes_router
 from app.api.v1.notificacoes import router as notificacoes_router
 from app.api.v1.backup import router as backup_router
 from app.api.v1.aprovacoes import router as aprovacoes_router
+from app.api.v1.licenca import router as licenca_router
 from app.api.v1.lojas import router as lojas_router
 from app.api.v1.fornecedores import router as fornecedores_router
 from app.api.v1.compras import router as compras_router
 from app.services.aviso_vencimento_service import iniciar_verificacao_diaria
 from app.services.backup_service import iniciar_aviso_backup
+from app.services.licenca_service import iniciar_verificacao_licenca
 from app.services.whatsapp_lembrete_service import (
     iniciar_verificacao_diaria as iniciar_lembrete_whatsapp,
 )
@@ -131,6 +133,7 @@ app.include_router(notificacoes_router)
 app.include_router(backup_router)
 app.include_router(aprovacoes_router)
 app.include_router(lojas_router)
+app.include_router(licenca_router)
 app.include_router(fornecedores_router, dependencies=[Depends(auditar_escrita)])
 app.include_router(compras_router, dependencies=[Depends(auditar_escrita)])
 
@@ -182,6 +185,10 @@ def preparar_banco():
     # push pros admins quando o backup automatico falha/para (ver
     # app/services/backup_service.py::iniciar_aviso_backup)
     iniciar_aviso_backup()
+
+    # mensalidade: busca a licenca assinada de tempos em tempos (desligada
+    # enquanto nao houver servidor de licencas, ver licenca_service.py)
+    iniciar_verificacao_licenca()
 
 
 def _rodar_migracoes():

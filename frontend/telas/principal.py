@@ -44,7 +44,7 @@ from design.navegacao import BarraMenu, CHAVE_INICIO
 from design.header import Header
 from design.janela import pintar_barra_titulo
 from design.widgets import BotaoSecundario, PilhaPaginas
-from services import api, atualizacao_terminal, backup_service
+from services import api, atualizacao_terminal, backup_service, licenca_service
 from services.caixa_service import caixa_aberto, abrir_caixa
 from services.preferencias_service import salvar_tema_escuro
 from services.worker import rodar_em_thread
@@ -64,6 +64,8 @@ _INTERVALO_CONEXAO_MS = 20_000
 _ATRASO_PRIMEIRA_CHECAGEM_BACKUP_MS = 60_000
 _ATRASO_CHECAGEM_TERMINAL_MS = 15_000
 _INTERVALO_BACKUP_MS = 30 * 60_000
+_ATRASO_CHECAGEM_LICENCA_MS = 5_000
+_INTERVALO_LICENCA_MS = 30 * 60_000
 
 
 class FaixaAvisoBackup(QFrame):
@@ -74,6 +76,7 @@ class FaixaAvisoBackup(QFrame):
     (BackupService.alerta)."""
 
     ver_backups = Signal()
+    TEXTO_BOTAO = "Ver backups"
 
     def __init__(self, parent=None):
         super().__init__(parent)
@@ -100,9 +103,9 @@ class FaixaAvisoBackup(QFrame):
         """)
         layout.addWidget(self.lbl_mensagem, stretch=1)
 
-        bt_ver = BotaoSecundario("Ver backups")
-        bt_ver.clicked.connect(self.ver_backups)
-        layout.addWidget(bt_ver)
+        self.bt_ver = BotaoSecundario(self.TEXTO_BOTAO)
+        self.bt_ver.clicked.connect(self.ver_backups)
+        layout.addWidget(self.bt_ver)
 
         bt_fechar = QPushButton()
         bt_fechar.setIcon(icone("x", cor=tokens.ALERTA_TEXTO, tamanho=16))
@@ -119,6 +122,25 @@ class FaixaAvisoBackup(QFrame):
         alerta = dados.get("alerta") if isinstance(dados, dict) else None
         self.lbl_mensagem.setText(f"Backup: {alerta}" if alerta else "")
         self.setVisible(bool(alerta))
+
+
+class FaixaAvisoAssinatura(FaixaAvisoBackup):
+    """Mesma faixa, pra mensalidade do Vertex. Quem nao e' admin so' ve
+    quando a venda ja' travou -- pagar nao e' com ele."""
+
+    TEXTO_BOTAO = "Ver assinatura"
+
+    def __init__(self, admin, parent=None):
+        super().__init__(parent)
+        self._admin = admin
+        self.bt_ver.setVisible(admin)
+
+    def definir_status(self, dados):
+        aviso = dados.get("aviso") if isinstance(dados, dict) else None
+        if not self._admin and (not aviso or dados.get("pode_vender", True)):
+            aviso = None
+        self.lbl_mensagem.setText(aviso or "")
+        self.setVisible(bool(aviso))
 
 
 # telas que exigem permissao (ver app/auth/permissoes.py); "admin" =
@@ -252,6 +274,10 @@ class PrincipalWindow(QMainWindow):
         self.faixa_backup.ver_backups.connect(self._abrir_aba_backup)
         layout_central.addWidget(self.faixa_backup)
 
+        self.faixa_assinatura = FaixaAvisoAssinatura(bool(info_usuario.get("admin")))
+        self.faixa_assinatura.ver_backups.connect(self._abrir_assinatura)
+        layout_central.addWidget(self.faixa_assinatura)
+
         self.paginas = PilhaPaginas()
         layout_central.addWidget(self.paginas, stretch=1)
 
@@ -297,6 +323,11 @@ class PrincipalWindow(QMainWindow):
         # TERMINAL (PC da filial): versao nova no servidor? oferece trocar
         # (no PC-servidor quem atualiza e' o launcher; ver atualizacao_terminal)
         QTimer.singleShot(_ATRASO_CHECAGEM_TERMINAL_MS, self._checar_atualizacao_terminal)
+
+        self._timer_licenca = QTimer(self)
+        self._timer_licenca.timeout.connect(self._checar_licenca)
+        self._timer_licenca.start(_INTERVALO_LICENCA_MS)
+        QTimer.singleShot(_ATRASO_CHECAGEM_LICENCA_MS, self._checar_licenca)
 
         if info_usuario.get("admin"):
             self._timer_backup = QTimer(self)
@@ -471,6 +502,25 @@ class PrincipalWindow(QMainWindow):
         # problema aparecer, com o historico antigo ainda em cache
         self.config._backups_carregados = False
         self.config._selecionar_aba(8)
+
+    def _checar_licenca(self):
+        # sem ao_erro: servidor antigo ou fora do ar nao vira aviso de cobranca
+        rodar_em_thread(
+            self,
+            licenca_service.consultar,
+            ao_sucesso=self._ao_licenca,
+        )
+
+    def _ao_licenca(self, dados):
+        self.faixa_assinatura.definir_status(dados)
+        # a tela de Configuracoes pode ainda nao existir (ver __getattr__)
+        config = self.__dict__.get("config")
+        if config is not None:
+            config.atualizar_menu_assinatura()
+
+    def _abrir_assinatura(self):
+        self._exibir_pagina("config", self.config)
+        self.config._selecionar_aba(12)
 
     def _checar_conexao(self):
         rodar_em_thread(

@@ -12,6 +12,7 @@ from app.auth.dependencies import (
     usuario_tem_permissao,
 )
 from app.auth.dependencies import get_db
+from app.api.v1.licenca import exigir_licenca_para_vender
 from app.models.cliente import Cliente
 from app.schemas.devolucao import DevolucaoCreate, DevolucaoResponse
 from app.services.devolucao_service import DevolucaoService
@@ -103,7 +104,12 @@ def buscar(
     return _venda_visivel(db, usuario, venda_id)
 
 
-@router.post("/", response_model=VendaResponse, status_code=201)
+@router.post(
+    "/",
+    response_model=VendaResponse,
+    status_code=201,
+    dependencies=[Depends(exigir_licenca_para_vender)],
+)
 def criar(
     dados: VendaCreate,
     loja_id: int | None = None,

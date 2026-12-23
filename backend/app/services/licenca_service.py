@@ -1,0 +1,206 @@
+"""Mensalidade do Vertex.
+
+O servidor de licencas assina (Ed25519) um token dizendo ate' que dia a
+loja esta' paga. Aqui so' se confere a assinatura e a data: sem internet a
+loja continua vendendo ate' o vencimento + DIAS_ATRASO.
+
+Vencida: avisa por DIAS_ATRASO dias e depois recusa SO' venda nova.
+Consultar, receber fiado, fechar caixa, relatorio e backup nunca travam.
+
+Com URL_SERVIDOR ou CHAVE_PUBLICA vazias a cobranca fica desligada.
+"""
+import base64
+import json
+import sys
+import threading
+import time
+import uuid
+from datetime import date, timedelta
+
+import requests
+from cryptography.exceptions import InvalidSignature
+from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PublicKey
+from sqlalchemy.orm import Session
+
+from app.database.session import SessionLocal
+from app.models.licenca import Licenca
+
+# Preenchidos quando o servidor de licencas entrar no ar. Constantes, e nao
+# .env, pra loja nao apontar pra outro servidor editando um arquivo.
+URL_SERVIDOR = ""
+CHAVE_PUBLICA = ""  # base64 dos 32 bytes
+
+DIAS_TESTE = 30
+DIAS_ATRASO = 10
+DIAS_AVISO_ANTES = 5
+
+_INTERVALO_SEGUNDOS = 6 * 60 * 60
+_TIMEOUT = 15
+
+
+def _base64url(texto: str) -> bytes:
+    return base64.urlsafe_b64decode(texto + "=" * (-len(texto) % 4))
+
+
+def _data(d: date) -> str:
+    return d.strftime("%d/%m/%Y")
+
+
+class LicencaService:
+
+    @staticmethod
+    def ligada() -> bool:
+        return bool(URL_SERVIDOR and CHAVE_PUBLICA)
+
+    @staticmethod
+    def obter(db: Session) -> Licenca:
+        licenca = db.get(Licenca, 1)
+        if licenca is None:
+            licenca = Licenca(
+                id=1, instalacao_id=str(uuid.uuid4()), isenta=False,
+                inicio_teste=date.today(),
+            )
+            db.add(licenca)
+            db.commit()
+        return licenca
+
+    @staticmethod
+    def ler_token(token: str | None, instalacao_id: str) -> dict | None:
+        """Conteudo do token, ou None se a assinatura nao confere ou se ele
+        e' de outra instalacao."""
+        if not token:
+            return None
+        try:
+            corpo, assinatura = token.split(".")
+            chave = Ed25519PublicKey.from_public_bytes(base64.b64decode(CHAVE_PUBLICA))
+            chave.verify(_base64url(assinatura), corpo.encode())
+            dados = json.loads(_base64url(corpo))
+            if dados["instalacao"] != instalacao_id:
+                return None
+            return {
+                "plano": str(dados["plano"]),
+                "pago_ate": date.fromisoformat(dados["pago_ate"]),
+                "emitido_em": date.fromisoformat(dados["emitido_em"]),
+            }
+        except (ValueError, KeyError, TypeError, InvalidSignature):
+            return None
+
+    @staticmethod
+    def situacao(db: Session, hoje: date | None = None) -> dict:
+        def resposta(situacao, **extra):
+            return {
+                "situacao": situacao, "plano": None, "vence_em": None,
+                "limita_em": None, "pode_vender": True, "aviso": None, **extra,
+            }
+
+        if not LicencaService.ligada():
+            return resposta("DESLIGADA")
+
+        licenca = LicencaService.obter(db)
+        if licenca.isenta:
+            return resposta("ISENTA")
+
+        hoje = hoje or date.today()
+        dados = LicencaService.ler_token(licenca.token, licenca.instalacao_id)
+        if dados:
+            plano, vence = dados["plano"], dados["pago_ate"]
+            # relogio atrasado nao estica o prazo pra antes da ultima conferencia
+            hoje = max(hoje, dados["emitido_em"])
+        else:
+            plano, vence = "TESTE", licenca.inicio_teste + timedelta(days=DIAS_TESTE)
+
+        limita = vence + timedelta(days=DIAS_ATRASO)
+        teste = plano == "TESTE"
+        comum = {"plano": plano, "vence_em": vence, "limita_em": limita}
+
+        if hoje > limita:
+            return resposta(
+                "LIMITADA", **comum, pode_vender=False,
+                aviso="Assinatura vencida: novas vendas estão bloqueadas. "
+                      "Consultas, recebimentos e relatórios continuam liberados.",
+            )
+        if hoje > vence:
+            motivo = "O período grátis terminou" if teste else "A mensalidade venceu"
+            return resposta(
+                "ATRASADA", **comum,
+                aviso=f"{motivo} em {_data(vence)}. Novas vendas ficam "
+                      f"bloqueadas depois de {_data(limita)}.",
+            )
+
+        aviso = None
+        if (vence - hoje).days <= DIAS_AVISO_ANTES:
+            aviso = (
+                f"O período grátis termina em {_data(vence)}."
+                if teste else f"A mensalidade vence em {_data(vence)}."
+            )
+        return resposta("TESTE" if teste else "ATIVA", **comum, aviso=aviso)
+
+    @staticmethod
+    def _chamar(caminho: str, dados: dict) -> dict:
+        if not LicencaService.ligada():
+            raise Exception("A assinatura ainda não está disponível.")
+        try:
+            r = requests.post(f"{URL_SERVIDOR}{caminho}", json=dados, timeout=_TIMEOUT)
+            corpo = r.json()
+        except (requests.RequestException, ValueError):
+            raise Exception(
+                "Não foi possível falar com o servidor de assinaturas. "
+                "Confira a internet e tente de novo."
+            )
+        if r.status_code != 200 or not isinstance(corpo, dict):
+            erro = corpo.get("erro") if isinstance(corpo, dict) else None
+            raise Exception(erro or "O servidor de assinaturas não respondeu como esperado.")
+        return corpo
+
+    @staticmethod
+    def verificar(db: Session) -> dict:
+        """Busca o token novo. Resposta invalida nao apaga o que vale."""
+        licenca = LicencaService.obter(db)
+        corpo = LicencaService._chamar(
+            "/v1/licenca", {"instalacao": licenca.instalacao_id}
+        )
+        token = corpo.get("token")
+        if LicencaService.ler_token(token, licenca.instalacao_id) is None:
+            raise Exception("A resposta do servidor de assinaturas não é válida.")
+        licenca.token = token
+        db.commit()
+        return LicencaService.situacao(db)
+
+    @staticmethod
+    def planos() -> dict:
+        return LicencaService._chamar("/v1/planos", {})
+
+    @staticmethod
+    def assinar(db: Session, dados) -> str:
+        licenca = LicencaService.obter(db)
+        corpo = LicencaService._chamar("/v1/assinar", {
+            "instalacao": licenca.instalacao_id,
+            "plano": dados.plano.value,
+            "nome": dados.nome.strip(),
+            "cpf_cnpj": "".join(c for c in dados.cpf_cnpj if c.isalnum()),
+            "email": dados.email.strip(),
+        })
+        url = corpo.get("url")
+        # a tela abre esse endereco no navegador
+        if not isinstance(url, str) or not url.startswith("https://"):
+            raise Exception("A resposta do servidor de assinaturas não é válida.")
+        return url
+
+
+def _loop() -> None:
+    while True:
+        db = SessionLocal()
+        try:
+            if not LicencaService.obter(db).isenta:
+                LicencaService.verificar(db)
+        except Exception as erro:
+            # sem internet: vale o ultimo token, tenta de novo depois
+            print(f"licenca: {erro}", file=sys.stderr)
+        finally:
+            db.close()
+        time.sleep(_INTERVALO_SEGUNDOS)
+
+
+def iniciar_verificacao_licenca() -> None:
+    if LicencaService.ligada():
+        threading.Thread(target=_loop, daemon=True).start()

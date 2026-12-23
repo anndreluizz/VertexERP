@@ -20,12 +20,12 @@ def dias(n):
     return HOJE + timedelta(days=n)
 
 
-def token(pago_ate, plano="MENSAL", instalacao=LOJA, emitido=HOJE, chave=CHAVE):
+def token(pago_ate, plano="MENSAL", instalacao=LOJA, emitido=HOJE, chave=CHAVE, **extra):
     def b64(b):
         return base64.urlsafe_b64encode(b).decode().rstrip("=")
     corpo = b64(json.dumps({
         "instalacao": instalacao, "plano": plano,
-        "pago_ate": pago_ate.isoformat(), "emitido_em": emitido.isoformat(),
+        "pago_ate": pago_ate.isoformat(), "emitido_em": emitido.isoformat(), **extra,
     }).encode())
     return f"{corpo}.{b64(chave.sign(corpo.encode()))}"
 
@@ -187,3 +187,29 @@ def test_confere_mais_vezes_enquanto_espera_pagamento(monkeypatch, situacao, ass
     agora = datetime(2026, 12, 23, 12)
     monkeypatch.setattr(licenca_service, "_assinou_em", assinou_ha and agora - assinou_ha)
     assert licenca_service._intervalo(situacao, agora) == minutos * 60
+
+
+@pytest.mark.parametrize("rota,corpo,renova", [
+    ("trocar", {"plano": "ANUAL"}, "ANUAL"), ("cancelar", {}, None),
+])
+def test_trocar_e_cancelar_mantem_o_que_foi_pago(client, auth_headers, db, ligada, rota, corpo, renova):
+    gravar(db)
+    chamadas = []
+
+    def servidor(url, json=None, timeout=None):
+        chamadas.append((url.rsplit("/", 1)[1], json))
+        publicado = {"ok": True}
+        if url.endswith("/licenca"):
+            publicado = {"token": token(dias(20), renova=renova)}
+        return mock.Mock(status_code=200, json=lambda: publicado)
+
+    with mock.patch.object(licenca_service.requests, "post", side_effect=servidor):
+        r = client.post(f"/licenca/{rota}", headers=auth_headers, json=corpo)
+    assert r.status_code == 200, r.text
+    assert (r.json()["situacao"], r.json()["vence_em"], r.json()["renova"]) == ("ATIVA", dias(20).isoformat(), renova)
+    assert chamadas == [(rota, {"instalacao": LOJA, **corpo}), ("licenca", {"instalacao": LOJA})]
+
+
+def test_trocar_e_cancelar_so_admin(client, ligada):
+    assert client.post("/licenca/trocar", json={"plano": "ANUAL"}).status_code in (401, 403)
+    assert client.post("/licenca/cancelar", json={}).status_code in (401, 403)

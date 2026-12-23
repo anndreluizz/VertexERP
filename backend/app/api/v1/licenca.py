@@ -8,6 +8,7 @@ from app.schemas.licenca import (
     ConviteResponse,
     LicencaResponse,
     PlanosResponse,
+    TrocarRequest,
 )
 from app.services.licenca_service import LicencaService
 
@@ -40,6 +41,20 @@ def planos(usuario=Depends(get_current_admin)):
 @router.post("/verificar", response_model=LicencaResponse)
 def verificar(db: Session = Depends(get_db), usuario=Depends(get_current_admin)):
     return LicencaService.verificar(db)
+
+
+@router.post("/trocar", response_model=LicencaResponse)
+def trocar(
+    dados: TrocarRequest,
+    db: Session = Depends(get_db),
+    usuario=Depends(get_current_admin),
+):
+    return LicencaService.trocar(db, dados.plano.value)
+
+
+@router.post("/cancelar", response_model=LicencaResponse)
+def cancelar(db: Session = Depends(get_db), usuario=Depends(get_current_admin)):
+    return LicencaService.cancelar(db)
 
 
 @router.post("/assinar", response_model=AssinarResponse)

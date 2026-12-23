@@ -84,6 +84,7 @@ class LicencaService:
                 "plano": str(dados["plano"]),
                 "pago_ate": date.fromisoformat(dados["pago_ate"]),
                 "emitido_em": date.fromisoformat(dados["emitido_em"]),
+                "renova": dados.get("renova"),
             }
         except (ValueError, KeyError, TypeError, InvalidSignature):
             return None
@@ -92,7 +93,7 @@ class LicencaService:
     def situacao(db: Session, hoje: date | None = None) -> dict:
         def resposta(situacao, **extra):
             return {
-                "situacao": situacao, "plano": None, "vence_em": None,
+                "situacao": situacao, "plano": None, "renova": None, "vence_em": None,
                 "limita_em": None, "pode_vender": True, "aviso": None, "codigo": None, **extra,
             }
 
@@ -114,7 +115,8 @@ class LicencaService:
         limita = vence + timedelta(days=DIAS_ATRASO)
         teste = plano == "TESTE"
         comum = {
-            "plano": plano, "vence_em": vence, "limita_em": limita,
+            "plano": plano, "renova": dados["renova"] if dados else None,
+            "vence_em": vence, "limita_em": limita,
             "codigo": licenca.instalacao_id,
         }
 
@@ -138,6 +140,7 @@ class LicencaService:
             aviso = (
                 f"O período grátis termina em {_data(vence)}."
                 if teste else f"A mensalidade vence em {_data(vence)}."
+                if comum["renova"] else f"Sua assinatura foi cancelada e vale até {_data(vence)}."
             )
         return resposta("TESTE" if teste else "ATIVA", **comum, aviso=aviso)
 
@@ -184,6 +187,22 @@ class LicencaService:
     @staticmethod
     def planos() -> dict:
         return LicencaService._chamar("/v1/planos", {})
+
+    @staticmethod
+    def trocar(db: Session, plano: str) -> dict:
+        """O que ja' foi pago continua valendo; o plano novo comeca depois."""
+        licenca = LicencaService.obter(db)
+        LicencaService._chamar(
+            "/v1/trocar", {"instalacao": licenca.instalacao_id, "plano": plano}
+        )
+        return LicencaService.verificar(db)
+
+    @staticmethod
+    def cancelar(db: Session) -> dict:
+        """Para as proximas cobrancas. A loja usa ate' o fim do que pagou."""
+        licenca = LicencaService.obter(db)
+        LicencaService._chamar("/v1/cancelar", {"instalacao": licenca.instalacao_id})
+        return LicencaService.verificar(db)
 
     @staticmethod
     def assinar(db: Session, dados) -> str:

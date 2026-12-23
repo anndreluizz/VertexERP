@@ -17,7 +17,7 @@ from telas.configuracoes import Configuracoes
 from telas.caixa_bloqueado import CaixaBloqueadoDialog
 from telas.abrir_caixa import AbrirCaixaWindow
 from telas.trocar_senha import TrocarSenhaDialog
-from telas.assinatura import TelaAssinatura
+from telas.assinatura import DialogoPagamentoEfetuado, TelaAssinatura
 from telas.boas_vindas import PASSOS, PassoAPasso
 
 import os
@@ -533,6 +533,7 @@ class PrincipalWindow(QMainWindow):
     def _ao_licenca(self, dados):
         self.faixa_assinatura.definir_status(dados)
         self.header.definir_assinatura(dados)
+        self._avisar_pagamento(dados)
         # boas-vindas: uma vez so', pra quem esta' comecando e parado no Inicio
         if (
             self._admin and dados.get("situacao") == "TESTE"
@@ -542,6 +543,24 @@ class PrincipalWindow(QMainWindow):
         ):
             preferencias_service.salvar(self._usuario_id, "boas_vindas_vista", True)
             self._abrir_passo_a_passo(dados)
+
+    def _avisar_pagamento(self, dados):
+        """Uma vez por pagamento, mesmo que ele caia com o Vertex fechado
+        (boleto). Guarda o ultimo vencimento visto pra saber o que mudou."""
+        atual = [dados.get("plano"), dados.get("vence_em")]
+        if not self._admin or not all(atual):
+            return
+        visto = preferencias_service.carregar(self._usuario_id, "assinatura_vista")
+        if visto == atual:
+            return
+        pagou = bool(visto) and dados.get("situacao") == "ATIVA" and (
+            visto[0] == "TESTE" or atual[1] > visto[1]
+        )
+        if pagou and QApplication.activeModalWidget() is not None:
+            return  # no meio de outra janela: avisa na proxima conferencia
+        preferencias_service.salvar(self._usuario_id, "assinatura_vista", atual)
+        if pagou:
+            DialogoPagamentoEfetuado(dados, self).exec()
 
     def _abrir_assinatura(self):
         if pode_abrir_tela("assinatura"):

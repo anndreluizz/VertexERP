@@ -25,6 +25,16 @@ def planos():
     return _dados(get("/licenca/planos"), "Não foi possível carregar os planos.")
 
 
+def trocar(plano):
+    return _dados(
+        post("/licenca/trocar", {"plano": plano}), "Não foi possível trocar de plano."
+    )
+
+
+def cancelar():
+    return _dados(post("/licenca/cancelar", {}), "Não foi possível cancelar a assinatura.")
+
+
 def assinar(plano, nome, cpf_cnpj, email):
     return _dados(post("/licenca/assinar", {
         "plano": plano, "nome": nome, "cpf_cnpj": cpf_cnpj, "email": email,

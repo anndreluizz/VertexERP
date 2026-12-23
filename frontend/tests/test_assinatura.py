@@ -3,7 +3,7 @@ from datetime import date, timedelta
 from unittest import mock
 
 import pytest
-from PySide6.QtWidgets import QDialog, QWidget
+from PySide6.QtWidgets import QDialog, QMessageBox, QWidget
 
 from services import api
 from design.header import Header
@@ -49,7 +49,8 @@ def test_economia_do_anual():
     ({"situacao": "TESTE", "plano": "TESTE", "vence_em": "2027-01-22"}, "Período grátis", "Faltam 30 dias grátis"),
     ({"situacao": "TESTE", "plano": "TESTE", "vence_em": "2026-12-24"}, "Período grátis", "Falta 1 dia grátis"),
     ({"situacao": "TESTE", "plano": "TESTE", "vence_em": "2026-12-23"}, "Período grátis", "último dia"),
-    ({"situacao": "ATIVA", "plano": "ANUAL", "vence_em": "2027-12-23"}, "Em dia", "Plano anual"),
+    ({"situacao": "ATIVA", "plano": "ANUAL", "renova": "ANUAL", "vence_em": "2027-12-23"}, "Em dia", "Plano anual"),
+    ({"situacao": "ATIVA", "plano": "ANUAL", "renova": None, "vence_em": "2027-12-23"}, "Cancelada", "Plano anual"),
     (ATRASADA, "Vencida", "Plano mensal"),
     (LIMITADA, "Vendas bloqueadas", "voltar a vender"),
 ])
@@ -69,13 +70,14 @@ def test_vitrine_de_quem_ainda_nao_assina():
     assert all(c.botao.isEnabled() for c in pagina.cartoes.values())
 
 
-def test_assinante_ve_o_seu_plano_e_nao_assina_o_outro():
+def test_assinante_ve_o_seu_plano_e_pode_trocar():
     pagina = PaginaAssinatura()
     pagina._ao_planos({"mensal": 59.9, "anual": 600.0})
-    pagina._ao_situacao({"situacao": "ATIVA", "plano": "MENSAL", "vence_em": "2027-01-22"})
+    pagina._ao_situacao({"situacao": "ATIVA", "plano": "MENSAL", "renova": "MENSAL", "vence_em": "2027-01-22"})
     assert pagina.cartoes["MENSAL"].selo.text() == "Seu plano"
-    assert pagina.cartoes["MENSAL"].botao.isEnabled()
-    assert not pagina.cartoes["ANUAL"].botao.isEnabled()
+    assert pagina.cartoes["MENSAL"].botao.text() == "Abrir fatura"
+    assert pagina.cartoes["ANUAL"].botao.text() == "Trocar para o anual"
+    assert not pagina.bt_cancelar.isHidden()
 
 
 def test_dialogo_so_fecha_com_a_fatura_criada(esperar_threads):
@@ -115,7 +117,7 @@ def test_assinar_abre_a_fatura_no_navegador():
 
 def test_carregar_e_verificar(esperar_threads):
     pagina = PaginaAssinatura()
-    ativa = {"situacao": "ATIVA", "plano": "ANUAL", "vence_em": "2027-12-23"}
+    ativa = {"situacao": "ATIVA", "plano": "ANUAL", "renova": "ANUAL", "vence_em": "2027-12-23"}
     with mock.patch("telas.assinatura.licenca_service.consultar", return_value=LIMITADA), \
          mock.patch("telas.assinatura.licenca_service.planos", return_value={"mensal": 59.9, "anual": 600.0}), \
          mock.patch("telas.assinatura.configuracoes", side_effect=Exception("sem rede")), \
@@ -127,7 +129,7 @@ def test_carregar_e_verificar(esperar_threads):
         pagina.bt_verificar.click()
         esperar_threads(pagina)
     assert pagina.selo.text() == "Em dia"
-    assert "confirmado" in informar.call_args.args[2]
+    assert not informar.called  # pagamento novo: o aviso grande e' da janela principal
     assert pagina.bt_verificar.isEnabled()
 
 
@@ -151,7 +153,8 @@ def _em(dias):
     ({"situacao": "LIMITADA", "plano": "TESTE"}, True, "Escolher plano"),
     ({"situacao": "ATRASADA", "plano": "MENSAL"}, True, "Renovar plano"),
     ({"situacao": "TESTE", "vence_em": _em(30)}, False, None),
-    ({"situacao": "ATIVA", "plano": "ANUAL"}, True, None),
+    ({"situacao": "ATIVA", "plano": "ANUAL"}, True, "Plano anual"),
+    ({"situacao": "ATIVA", "plano": "ANUAL"}, False, None),
     ({"situacao": "ISENTA"}, True, None),
     ({"situacao": "DESLIGADA"}, True, None),
 ])
@@ -256,7 +259,7 @@ def test_loja_vitalicia_nao_ve_planos():
     assert not any(c.isHidden() for c in pagina.cartoes.values())
 
 
-PAGA = {"situacao": "ATIVA", "plano": "MENSAL", "vence_em": "2027-03-01", "pode_vender": True, "aviso": None}
+PAGA = {"situacao": "ATIVA", "plano": "MENSAL", "renova": "MENSAL", "vence_em": "2027-03-01", "pode_vender": True, "aviso": None}
 
 
 @pytest.mark.parametrize("antes", [
@@ -292,6 +295,55 @@ def test_pagamento_libera_sozinho(esperar_threads, antes):
         verificar.return_value = PAGA
         pagina._conferir_pagamento()
         esperar_threads(pagina)
-    assert recebidos == [PAGA]
-    assert "confirmado" in avisar.call_args[0][2]
+    assert recebidos == [PAGA]  # quem mostra o aviso grande e' a janela principal
     assert not pagina._timer_pagamento.isActive()
+
+
+@pytest.mark.parametrize("visto,dados,admin,avisa", [
+    (["TESTE", "2027-03-01"], PAGA, True, True),
+    (["MENSAL", "2027-02-01"], PAGA, True, True),
+    (["MENSAL", "2027-03-01"], PAGA, True, False),  # ja' avisou
+    (None, PAGA, True, False),  # primeira vez neste PC: nao sabe se e' novo
+    (["TESTE", "2027-01-22"], PAGA, False, False),
+    (["MENSAL", "2027-02-01"], ATRASADA, True, False),
+])
+def test_pagamento_efetuado_avisa_uma_vez(visto, dados, admin, avisa):
+    janela = mock.Mock(_admin=admin, _usuario_id=1)
+    guardado = {"assinatura_vista": visto}
+    with mock.patch("telas.principal.preferencias_service") as prefs, \
+         mock.patch("telas.principal.DialogoPagamentoEfetuado") as dialogo:
+        prefs.carregar.side_effect = lambda _u, nome, padrao=None: guardado.get(nome)
+        prefs.salvar.side_effect = lambda _u, nome, valor: guardado.__setitem__(nome, valor)
+        PrincipalWindow._avisar_pagamento(janela, dados)
+        PrincipalWindow._avisar_pagamento(janela, dados)
+    assert dialogo.call_count == int(avisa)
+
+
+@pytest.mark.parametrize("resposta", [QMessageBox.Yes, QMessageBox.No])
+def test_trocar_e_cancelar_pedem_confirmacao(esperar_threads, resposta):
+    pagina = PaginaAssinatura()
+    pagina._ao_planos({"mensal": 59.9, "anual": 600.0})
+    pagina._ao_situacao(PAGA)
+    trocada, cancelada = {**PAGA, "renova": "ANUAL"}, {**PAGA, "renova": None}
+    with mock.patch("telas.assinatura.licenca_service") as servico, \
+         mock.patch("telas.assinatura.informar"), \
+         mock.patch("telas.assinatura.perguntar", return_value=resposta) as pergunta:
+        servico.trocar.return_value = trocada
+        servico.cancelar.return_value = cancelada
+        assert pagina.cartoes["ANUAL"].botao.text() == "Trocar para o anual"
+        pagina.cartoes["ANUAL"].botao.click()
+        esperar_threads(pagina)
+        assert "600,00" in pergunta.call_args[0][2] and "01/03/2027" in pergunta.call_args[0][2]
+        if resposta == QMessageBox.No:
+            assert not servico.trocar.called
+        else:
+            servico.trocar.assert_called_once_with("ANUAL")
+            assert pagina.cartoes["ANUAL"].selo.text() == "Próximo plano"
+            assert "plano anual" in pagina.lbl_detalhe.text()
+        pagina.bt_cancelar.click()
+        esperar_threads(pagina)
+        assert servico.cancelar.called is (resposta == QMessageBox.Yes)
+    if resposta == QMessageBox.Yes:
+        assert pagina.selo.text() == "Cancelada"
+        assert pagina.bt_cancelar.isHidden()
+        assert pagina.cartoes["MENSAL"].botao.text() == "Assinar mensal"

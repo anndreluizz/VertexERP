@@ -14,6 +14,7 @@ class PlanoLicenca(str, Enum):
 class LicencaResponse(Schema):
     situacao: str
     plano: str | None = None
+    renova: str | None = None  # plano da proxima cobranca; None = cancelada
     vence_em: date | None = None
     limita_em: date | None = None
     pode_vender: bool
@@ -30,6 +31,10 @@ class AssinarRequest(Schema):
     nome: str = Field(min_length=2, max_length=150)
     cpf_cnpj: str = Field(min_length=11, max_length=20)
     email: str = Field(min_length=5, max_length=150)
+
+
+class TrocarRequest(Schema):
+    plano: PlanoLicenca
 
 
 class AssinarResponse(Schema):

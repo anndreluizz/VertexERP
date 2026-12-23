@@ -3,7 +3,7 @@ from datetime import date
 from PySide6.QtCore import Qt, QTimer, QUrl, Signal
 from PySide6.QtGui import QDesktopServices, QGuiApplication
 from PySide6.QtWidgets import (
-    QApplication, QDialog, QFrame, QHBoxLayout, QLabel, QScrollArea, QVBoxLayout, QWidget,
+    QApplication, QDialog, QFrame, QHBoxLayout, QLabel, QMessageBox, QScrollArea, QVBoxLayout, QWidget,
 )
 
 from design import tokens
@@ -16,13 +16,14 @@ from services.api import configuracoes, usuario_e_admin
 from services.worker import rodar_em_thread
 from utils.erros import mensagem_de_erro
 from utils.formatacao import formatar_moeda
+from widgets.dialogs.message_dialog import perguntar
 from widgets.toast import informar
 
 _PLANOS = {"MENSAL": "Plano mensal", "ANUAL": "Plano anual"}
 _PERIODO = {"MENSAL": "mês", "ANUAL": "ano"}
 # depois de abrir a fatura: pergunta sozinho ao servidor se ja' foi paga
-_ESPERA_PAGAMENTO_MS = 10 * 1000
-_CONSULTAS_PAGAMENTO = 180  # 30 min; depois disso o backend segue conferindo
+_ESPERA_PAGAMENTO_MS = 5 * 1000
+_CONSULTAS_PAGAMENTO = 360  # 30 min; depois disso o backend segue conferindo
 _INCLUI = (
     "Todos os recursos do Vertex",
     "Vendas, estoque, caixa e fiado",
@@ -48,6 +49,7 @@ def resumo_situacao(dados, hoje=None):
     situacao = dados.get("situacao")
     vence = _data(dados.get("vence_em"))
     plano = _PLANOS.get(dados.get("plano"))
+    renova = dados.get("renova") if dados.get("renova") in _PLANOS else None
     if situacao == "TESTE":
         try:
             dias = (date.fromisoformat(dados["vence_em"]) - (hoje or date.today())).days
@@ -60,11 +62,22 @@ def resumo_situacao(dados, hoje=None):
         else:
             titulo = f"{'Falta' if dias == 1 else 'Faltam'} {dias} dia{'' if dias == 1 else 's'} grátis"
         return "Período grátis", "info", titulo, (
+            f"Você já escolheu o {_PLANOS[renova].lower()}. O Vertex é grátis até {vence}, "
+            "e o pagamento pode ser feito antes sem perder dias."
+            if renova else
             f"O Vertex completo é seu até {vence}. Assine quando quiser: "
             "os dias que faltam continuam valendo."
         )
     if situacao == "ATIVA":
-        return "Em dia", "sucesso", plano or "Assinatura ativa", f"Pago até {vence}. Obrigado por usar o Vertex!"
+        if not renova:
+            return "Cancelada", "alerta", plano or "Assinatura cancelada", (
+                f"Você usa tudo normalmente até {vence}, sem nova cobrança. "
+                "Mudou de ideia? Escolha um plano: os dias pagos continuam valendo."
+            )
+        detalhe = f"Pago até {vence}. Obrigado por usar o Vertex!"
+        if renova != dados.get("plano"):
+            detalhe = f"Pago até {vence}. Depois disso, passa para o {_PLANOS[renova].lower()}."
+        return "Em dia", "sucesso", plano or "Assinatura ativa", detalhe
     if situacao == "ATRASADA":
         return "Vencida", "alerta", plano or "Seu período grátis terminou", dados.get("aviso") or ""
     if situacao == "LIMITADA":
@@ -171,7 +184,7 @@ class DialogoAssinar(DialogoPadrao):
         self.corpo.addWidget(campo_rotulado("Nome", self.txt_nome))
         self.corpo.addWidget(campo_rotulado("CPF ou CNPJ", self.txt_documento))
         self.corpo.addWidget(campo_rotulado(
-            "E-mail", self.txt_email, "As próximas faturas chegam neste e-mail.",
+            "E-mail", self.txt_email, "O aviso de vencimento aparece aqui no Vertex.",
         ))
         self.lbl_erro = _texto("", tokens.TAMANHO_SM, tokens.ERRO, 600)
         self.lbl_erro.hide()
@@ -268,11 +281,12 @@ class PaginaAssinatura(QWidget):
         raiz.addWidget(self.lbl_planos)
         planos = QHBoxLayout()
         planos.setSpacing(16)
+        self._trocando = False
         self.cartoes = {
             "MENSAL": CartaoPlano("MENSAL"), "ANUAL": CartaoPlano("ANUAL", destaque=True),
         }
         for plano, cartao in self.cartoes.items():
-            cartao.botao.clicked.connect(lambda _=False, p=plano: self._assinar(p))
+            cartao.botao.clicked.connect(lambda _=False, p=plano: self._escolher(p))
             planos.addWidget(cartao, 1)
         raiz.addLayout(planos)
         self.lbl_rodape = _texto(
@@ -281,6 +295,10 @@ class PaginaAssinatura(QWidget):
         )
         self.lbl_rodape.setAlignment(Qt.AlignCenter)
         raiz.addWidget(self.lbl_rodape)
+        self.bt_cancelar = BotaoSecundario("Cancelar assinatura")
+        self.bt_cancelar.clicked.connect(self._cancelar)
+        self.bt_cancelar.hide()
+        raiz.addWidget(self.bt_cancelar, alignment=Qt.AlignCenter)
         # quem da' suporte pede este codigo pra achar a loja no servidor
         self.lbl_codigo = _texto("", tokens.TAMANHO_XS, tokens.TEXTO_TERCIARIO)
         self.lbl_codigo.setAlignment(Qt.AlignCenter)
@@ -354,23 +372,75 @@ class PaginaAssinatura(QWidget):
         informar(self, "Planos", mensagem_de_erro(erro))
 
     def _atualizar_cartoes(self):
-        """Quem ja' assina ve qual e' o seu plano. Trocar de plano ainda e'
-        com o suporte (o servidor de licencas recusa a segunda assinatura)."""
-        atual = self._situacao.get("plano")
-        assinante = atual in self.cartoes
+        """`plano` e' o que esta' pago; `renova`, o da proxima cobranca
+        (None = ainda nao assinou, ou cancelou)."""
+        atual, renova = self._situacao.get("plano"), self._situacao.get("renova")
+        assinante = renova in self.cartoes
         self.lbl_planos.setText("Seu plano" if assinante else "Escolha seu plano")
         for plano, cartao in self.cartoes.items():
-            cartao.definir_destaque(plano == (atual if assinante else "ANUAL"))
-            if assinante:
-                cartao.definir_selo("Seu plano" if plano == atual else "")
-                cartao.botao.setText("Abrir fatura" if plano == atual else "Para trocar, fale com o suporte")
+            cartao.definir_destaque(plano == (renova if assinante else "ANUAL"))
+            economia = (
+                texto_economia(self._precos["MENSAL"], self._precos["ANUAL"])
+                if plano == "ANUAL" and self._precos else ""
+            )
+            if assinante and plano == renova:
+                cartao.definir_selo("Próximo plano" if atual in self.cartoes and atual != renova else "Seu plano")
+                cartao.botao.setText("Abrir fatura")
             else:
-                cartao.definir_selo(
-                    texto_economia(self._precos["MENSAL"], self._precos["ANUAL"])
-                    if plano == "ANUAL" and self._precos else ""
-                )
-                cartao.botao.setText(f"Assinar {plano.lower()}")
-            cartao.botao.setEnabled(bool(self._precos) and (not assinante or plano == atual))
+                cartao.definir_selo(economia)
+                cartao.botao.setText(f"{'Trocar para o' if assinante else 'Assinar'} {plano.lower()}")
+            cartao.botao.setEnabled(bool(self._precos) and not self._trocando)
+        self.bt_cancelar.setVisible(assinante)
+        self.bt_cancelar.setEnabled(not self._trocando)
+
+    def _escolher(self, plano):
+        renova = self._situacao.get("renova")
+        if renova in self.cartoes and renova != plano:
+            self._trocar(plano)
+        else:
+            self._assinar(plano)
+
+    def _trocar(self, plano):
+        vence = _data(self._situacao.get("vence_em"))
+        preco = f"{formatar_moeda(self._precos[plano])} por {_PERIODO[plano]}"
+        if perguntar(
+            self, "Trocar de plano",
+            f"Trocar para o {_PLANOS[plano].lower()}, {preco}?\n\n"
+            f"Nada é cobrado agora. O que você já tem vale até {vence}, "
+            "e o plano novo começa depois disso.",
+            sim="Trocar de plano", nao="Voltar",
+        ) == QMessageBox.Yes:
+            self._mudar("Plano trocado.", licenca_service.trocar, plano)
+
+    def _cancelar(self):
+        vence = _data(self._situacao.get("vence_em"))
+        if perguntar(
+            self, "Cancelar assinatura",
+            f"Cancelar a assinatura do Vertex?\n\n"
+            f"Você usa tudo normalmente até {vence} e não é mais cobrado. "
+            "Depois disso, novas vendas ficam bloqueadas, mas seus dados "
+            "continuam guardados e você pode assinar de novo quando quiser.",
+            sim="Cancelar assinatura", nao="Manter assinatura", padrao_sim=False,
+        ) == QMessageBox.Yes:
+            self._mudar("Assinatura cancelada. Você não será mais cobrado.", licenca_service.cancelar)
+
+    def _mudar(self, sucesso, funcao, *args):
+        self._trocando = True
+        self._aviso_mudanca = sucesso
+        self._timer_pagamento.stop()  # a fatura que estava aberta deixou de valer
+        self._atualizar_cartoes()
+        rodar_em_thread(
+            self, funcao, *args,
+            ao_sucesso=self._ao_mudar, ao_erro=self._ao_erro_verificar, ao_finalizar=self._ao_mudar_fim,
+        )
+
+    def _ao_mudar(self, dados):
+        self._ao_situacao(dados)
+        informar(self, "Assinatura", self._aviso_mudanca)
+
+    def _ao_mudar_fim(self):
+        self._trocando = False
+        self._atualizar_cartoes()
 
     def _verificar(self):
         self.bt_verificar.setEnabled(False)
@@ -388,12 +458,19 @@ class PaginaAssinatura(QWidget):
         self.bt_verificar.setEnabled(True)
 
     def _ao_verificar(self, dados):
-        if dados.get("situacao") == "ATIVA":
+        # pagamento novo: quem avisa e' a janela principal (_avisar_pagamento)
+        pagou = self._pagou(dados, (self._situacao.get("plano"), self._situacao.get("vence_em")))
+        if pagou:
             self._timer_pagamento.stop()
         self._ao_situacao(dados)
-        informar(self, "Assinatura", "Acesso vitalício liberado." if dados.get("situacao") == "ISENTA"
-                 else "Pagamento confirmado. Obrigado!" if dados.get("situacao") == "ATIVA"
-                 else "O pagamento ainda não apareceu. Boleto demora mais que Pix para cair.")
+        if not pagou:
+            informar(self, "Assinatura", "Acesso vitalício liberado." if dados.get("situacao") == "ISENTA"
+                     else "Sua assinatura está em dia." if dados.get("situacao") == "ATIVA"
+                     else "O pagamento ainda não apareceu. Boleto demora mais que Pix para cair.")
+
+    @staticmethod
+    def _pagou(dados, antes):
+        return dados.get("situacao") == "ATIVA" and (dados.get("plano"), dados.get("vence_em")) != antes
 
     def _assinar(self, plano):
         dialogo = DialogoAssinar(plano, self._precos[plano], self._loja, self)
@@ -423,13 +500,14 @@ class PaginaAssinatura(QWidget):
         )
 
     def _ao_conferir_pagamento(self, dados):
-        pago = dados.get("plano") in self.cartoes and dados.get("situacao") == "ATIVA" and (
-            (dados.get("plano"), dados.get("vence_em")) != self._antes_de_pagar
-        )
-        if not pago:
+        if not self._pagou(dados, self._antes_de_pagar):
+            # ja' assinou, falta pagar: mostra o plano sem apagar a orientacao
+            self._situacao = {**self._situacao, "renova": dados.get("renova")}
+            self._atualizar_cartoes()
             return
+        self._timer_pagamento.stop()
         QApplication.alert(self.window())  # pisca na barra: a pessoa esta' no navegador
-        self._ao_verificar(dados)
+        self._ao_situacao(dados)
 
     def _ao_erro_conferir(self, _erro):
         pass  # sem internet por um instante: tenta de novo na proxima
@@ -459,6 +537,30 @@ class TelaAssinatura(QScrollArea):
 
     def carregar(self):
         self.pagina.carregar()
+
+
+class DialogoPagamentoEfetuado(DialogoPadrao):
+    """Fica na tela ate' a pessoa fechar, e vem pra frente do navegador."""
+
+    def __init__(self, dados, parent=None):
+        super().__init__(
+            "Pagamento efetuado", "Seu Vertex está liberado", "check",
+            cor=tokens.SUCESSO, cor_fundo=tokens.SUCESSO_CLARO,
+            largura=DialogoPadrao.PEQUENO, parent=parent,
+        )
+        plano = _PLANOS.get(dados.get("plano"), "Assinatura")
+        self.corpo.addWidget(_texto("Obrigado! Recebemos seu pagamento.", tokens.TAMANHO_XL, tokens.TEXTO, 700))
+        self.corpo.addWidget(_texto(
+            f"{plano} pago até {_data(dados.get('vence_em'))}. Já pode vender normalmente.",
+            tokens.TAMANHO_MD, tokens.TEXTO_SECUNDARIO,
+        ))
+        self.corpo.addStretch()
+        self.bt_ok = BotaoPrimario("Continuar")
+        self.bt_ok.clicked.connect(self.accept)
+        self.definir_botoes(self.bt_ok)
+        self.bt_cancelar.hide()
+        self.setWindowFlag(Qt.WindowStaysOnTopHint)
+        self.ajustar_altura()
 
 
 class DialogoBloqueio(DialogoPadrao):

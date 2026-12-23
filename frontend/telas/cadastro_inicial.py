@@ -30,6 +30,7 @@ from design.login_visual import (
     Onda,
     forca,
 )
+from design.widgets import estilo_checkbox
 from services import api
 from services.api import atualizar_configuracoes, cadastrar_usuario, configuracoes, login, me
 from services.worker import em_paralelo, rodar_em_thread
@@ -340,9 +341,7 @@ class CadastroInicialWindow(QWidget):
 
         if p.get("termos"):
             self.termos = QCheckBox("Li e aceito os termos")
-            self.termos.setStyleSheet(
-                f"background:transparent;color:{T.TEXTO_SECUNDARIO};font-size:{T.TAMANHO_SM}px;"
-            )
+            self.termos.setStyleSheet(estilo_checkbox())
             self.termos.setCursor(Qt.PointingHandCursor)
             lay.addWidget(self.termos)
             lay.addWidget(rotulo_com_links("Leia os ", self, Qt.AlignLeft))

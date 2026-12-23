@@ -24,6 +24,7 @@ from design import tokens
 from design.fonts import familia_titulo
 from design.icons import icone
 from design.login_visual import BotaoEntrar, FundoLogin, Onda
+from design.widgets import estilo_checkbox
 from services import api
 from services.api import login, me, configuracoes
 from services.preferencias_service import carregar_tema_escuro, salvar_tema_escuro
@@ -218,9 +219,7 @@ class LoginWindow(QWidget):
         self.manter_conectado = QCheckBox("Manter conectado")
         self.manter_conectado.setChecked(True)
         self.manter_conectado.setCursor(Qt.PointingHandCursor)
-        self.manter_conectado.setStyleSheet(
-            f"background:transparent;color:{tokens.TEXTO_SECUNDARIO};font-size:{tokens.TAMANHO_SM}px;"
-        )
+        self.manter_conectado.setStyleSheet(estilo_checkbox())
         bt_esqueceu = self._link("Esqueceu a senha?", tokens.PRIMARIA, tokens.PRIMARIA_HOVER, tokens.TAMANHO_SM)
         bt_esqueceu.clicked.connect(self.esqueceu_senha)
         opcoes.addWidget(self.manter_conectado)

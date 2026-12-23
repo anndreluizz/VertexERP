@@ -67,7 +67,34 @@ def _release(zip_bytes, sha=None):
         "https://x/zip": zip_bytes,
         "https://x/sha": f"{sha}  VertexERP-2026.10.14.5.zip\n".encode(),
     }
-    return lambda pedido, timeout=None: _resposta(arquivos[pedido.full_url])
+    return _abrir(arquivos)
+
+
+def _abrir(arquivos):
+    def abrir(pedido, timeout=None):
+        if pedido.full_url not in arquivos:
+            raise OSError(f"404 {pedido.full_url}")
+        return _resposta(arquivos[pedido.full_url])
+
+    return abrir
+
+
+def _publicado(atualizador, tmp_path, tamanho_parte=50, **trocas):
+    """O que o preparar.py do release publica, servido no endereco proprio."""
+    spec = importlib.util.spec_from_file_location(
+        "preparar", os.path.join(_RAIZ, "scripts", "atualizacoes", "preparar.py")
+    )
+    modulo = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(modulo)
+    origem = tmp_path / "VertexERP-2026.10.14.5.zip"
+    origem.write_bytes(_zip_pacote())
+    dados = modulo.preparar(origem, "Endereço próprio\n", tmp_path / "publicar", tamanho_parte)
+    arquivos = {
+        f"{atualizador.URL_ATUALIZACOES}/{p.name}": p.read_bytes()
+        for p in (tmp_path / "publicar").iterdir()
+    }
+    arquivos[f"{atualizador.URL_ATUALIZACOES}/ultima.json"] = json.dumps({**dados, **trocas}).encode()
+    return arquivos
 
 
 def _zip_pacote():
@@ -97,6 +124,48 @@ def test_hash_errado_nao_extrai_nada(atualizador, tmp_path):
         atualizador.preparar_pacote(str(tmp_path), release, abrir)
 
     assert not (tmp_path / "atualizacoes" / "2026.10.14.5").exists()
+
+
+def test_endereco_proprio_junta_as_partes_e_extrai(atualizador, tmp_path):
+    abrir = _abrir(_publicado(atualizador, tmp_path))
+    release = atualizador.buscar_ultima_versao(abrir)
+    assert (release["versao"], release["notas"]) == ("2026.10.14.5", "Endereço próprio")
+    assert len(release["urls"]) > 2
+
+    pasta = atualizador.preparar_pacote(str(tmp_path / "loja"), release, abrir)
+
+    assert open(os.path.join(pasta, "versao.txt")).read() == "2026.10.14.5"
+    assert os.listdir(tmp_path / "loja" / "atualizacoes") == ["2026.10.14.5"]
+
+
+def test_parte_trocada_nao_extrai_nada(atualizador, tmp_path):
+    arquivos = _publicado(atualizador, tmp_path)
+    release = atualizador.buscar_ultima_versao(_abrir(arquivos))
+    arquivos[release["urls"][1]] = b"pagina de erro"
+
+    with pytest.raises(RuntimeError, match="corrompido"):
+        atualizador.preparar_pacote(str(tmp_path / "loja"), release, _abrir(arquivos))
+
+    assert os.listdir(tmp_path / "loja" / "atualizacoes") == []
+
+
+@pytest.mark.parametrize("trocas", [
+    {"versao": "../../Windows"}, {"sha256": "x"}, {"partes": []},
+    {"partes": ["https://outro/x.zip"]}, {"partes": ["VertexERP-2026.10.14.5.zip.002"]},
+])
+def test_ultima_json_fora_do_formato_cai_no_github(atualizador, tmp_path, trocas):
+    github = _release(_zip_pacote())
+    proprio = _abrir(_publicado(atualizador, tmp_path, **trocas))
+
+    def abrir(pedido, timeout=None):
+        return (proprio if atualizador.URL_ATUALIZACOES in pedido.full_url else github)(pedido)
+
+    assert atualizador.buscar_ultima_versao(abrir)["url_zip"] == "https://x/zip"
+
+
+def test_os_dois_enderecos_fora_do_ar_avisa_os_dois_no_log(atualizador):
+    with pytest.raises(RuntimeError, match="ultima.json.*GitHub"):
+        atualizador.buscar_ultima_versao(_abrir({}))
 
 
 def test_nao_da_loja_so_pergunta_de_novo_amanha(atualizador, tmp_path):

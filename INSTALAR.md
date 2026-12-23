@@ -245,9 +245,11 @@ Kit", todo dia 20:30, e depois de cada atualização). Fontes em
 ## Atualização automática
 
 Cada merge no `main` que passa no CI vira uma Release no GitHub
-(`.github/workflows/release.yml`) com o pacote do PC-Servidor. O launcher
-consulta o GitHub 5 minutos depois de abrir e a cada 6 horas; com versão
-nova, pergunta **"Atualizar agora?"** (Não = pergunta de novo no dia
+(`.github/workflows/release.yml`) com o pacote do PC-Servidor e também é
+publicado em `atualizacoes.vertexerp.workers.dev` (`scripts/atualizacoes/`,
+usa os segredos `CLOUDFLARE_API_TOKEN` e `CLOUDFLARE_ACCOUNT_ID` do
+repositório). O launcher consulta esse endereço 5 minutos depois de abrir e
+a cada hora, com o GitHub de reserva; com versão nova, pergunta **"Atualizar agora?"** (Não = pergunta de novo no dia
 seguinte). No Sim, baixa, confere o sha256 e roda o `atualizar.ps1` do
 pacote: backup do banco, troca do launcher/backend/frontend (os atuais
 ficam como `*_antes_atualizacao`), reabre e, se o servidor novo não

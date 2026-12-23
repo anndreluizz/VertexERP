@@ -172,8 +172,8 @@ def test_nao_da_loja_so_pergunta_de_novo_amanha(atualizador, tmp_path):
     release = {"versao": "2026.10.14.5", "url_zip": "", "url_sha256": "", "notas": ""}
     perguntas = []
 
-    def perguntar(titulo, texto):
-        perguntas.append(texto)
+    def perguntar(versao, notas):
+        perguntas.append(versao)
         return False
 
     def nao_pode_instalar(*args):
@@ -185,7 +185,7 @@ def test_nao_da_loja_so_pergunta_de_novo_amanha(atualizador, tmp_path):
             buscar=lambda: release, preparar=nao_pode_instalar, instalar=nao_pode_instalar,
         )
 
-    assert len(perguntas) == 1
+    assert perguntas == ["2026.10.14.5"]
     assert (tmp_path / "atualizacao_adiada.txt").read_text() == date.today().isoformat()
 
 

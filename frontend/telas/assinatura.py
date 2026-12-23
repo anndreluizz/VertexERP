@@ -2,19 +2,27 @@ from datetime import date
 
 from PySide6.QtCore import Qt, QUrl
 from PySide6.QtGui import QDesktopServices
-from PySide6.QtWidgets import QHBoxLayout, QLabel, QMessageBox, QVBoxLayout, QWidget
+from PySide6.QtWidgets import QDialog, QFrame, QHBoxLayout, QLabel, QVBoxLayout, QWidget
 
 from design import tokens
+from design.icons import icone_pixmap
 from design.widgets import (
-    BotaoPrimario, BotaoSecundario, CampoTexto, Card, campo_rotulado,
+    Badge, BotaoPrimario, BotaoSecundario, CampoTexto, Card, DialogoPadrao, campo_rotulado,
 )
 from services import licenca_service
+from services.api import configuracoes
 from services.worker import rodar_em_thread
 from utils.erros import mensagem_de_erro
 from utils.formatacao import formatar_moeda
 from widgets.toast import informar
 
-_PLANOS = {"TESTE": "Período grátis", "MENSAL": "Plano mensal", "ANUAL": "Plano anual"}
+_PLANOS = {"MENSAL": "Plano mensal", "ANUAL": "Plano anual"}
+_PERIODO = {"MENSAL": "mês", "ANUAL": "ano"}
+_INCLUI = (
+    "Todos os recursos do Vertex",
+    "Vendas, estoque, caixa e fiado",
+    "Atualizações incluídas",
+)
 
 
 def _data(iso):
@@ -25,78 +33,240 @@ def _data(iso):
 
 
 def texto_economia(mensal, anual):
-    """Texto da promocao -- vazio se o anual nao sai mais barato."""
+    """Selo da promocao -- vazio se o anual nao sai mais barato."""
     economia = mensal * 12 - anual
-    return f"Promoção: no anual você economiza {formatar_moeda(economia)}" if economia > 0 else ""
+    return f"Promoção: economize {formatar_moeda(economia)}" if economia > 0 else ""
+
+
+def resumo_situacao(dados, hoje=None):
+    """(selo, variante do selo, titulo, detalhe) do cartao do topo."""
+    situacao = dados.get("situacao")
+    vence = _data(dados.get("vence_em"))
+    plano = _PLANOS.get(dados.get("plano"))
+    if situacao == "TESTE":
+        try:
+            dias = (date.fromisoformat(dados["vence_em"]) - (hoje or date.today())).days
+        except (KeyError, TypeError, ValueError):
+            dias = None
+        if dias is None:
+            titulo = "Você está no período grátis"
+        elif dias <= 0:
+            titulo = "Hoje é o último dia grátis"
+        else:
+            titulo = f"{'Falta' if dias == 1 else 'Faltam'} {dias} dia{'' if dias == 1 else 's'} grátis"
+        return "Período grátis", "info", titulo, (
+            f"O Vertex completo é seu até {vence}. Assine quando quiser: "
+            "os dias que faltam continuam valendo."
+        )
+    if situacao == "ATIVA":
+        return "Em dia", "sucesso", plano or "Assinatura ativa", f"Pago até {vence}. Obrigado por usar o Vertex!"
+    if situacao == "ATRASADA":
+        return "Vencida", "alerta", plano or "Seu período grátis terminou", dados.get("aviso") or ""
+    if situacao == "LIMITADA":
+        return "Vendas bloqueadas", "erro", "Assine para voltar a vender", (
+            f"{'A mensalidade venceu' if plano else 'O período grátis terminou'} em {vence}. Seus dados estão "
+            "guardados, e consultas, recebimentos e relatórios continuam liberados."
+        )
+    return "Sem cobrança", "neutro", "Esta loja não tem mensalidade", ""
+
+
+def _texto(texto, tamanho, cor, peso=400):
+    lbl = QLabel(texto)
+    lbl.setWordWrap(True)
+    lbl.setStyleSheet(
+        f"background:transparent; border:none; color:{cor};"
+        f" font-size:{tamanho}px; font-weight:{peso};"
+    )
+    return lbl
+
+
+class CartaoPlano(QFrame):
+    """Um plano da vitrine: preco grande, o que inclui e o botao."""
+
+    def __init__(self, plano, destaque=False, parent=None):
+        super().__init__(parent)
+        self.plano = plano
+        self.setObjectName("cartaoPlano")
+        self.definir_destaque(destaque)
+        col = QVBoxLayout(self)
+        col.setContentsMargins(24, 24, 24, 24)
+        col.setSpacing(8)
+
+        topo = QHBoxLayout()
+        topo.addWidget(_texto(plano.capitalize(), tokens.TAMANHO_LG, tokens.TEXTO, 700))
+        topo.addStretch()
+        self.selo = Badge("", "sucesso")
+        self.selo.hide()
+        topo.addWidget(self.selo)
+        col.addLayout(topo)
+
+        preco = QHBoxLayout()
+        preco.setSpacing(6)
+        self.lbl_preco = _texto("—", tokens.TAMANHO_TITULO, tokens.TEXTO, 700)
+        self.lbl_preco.setWordWrap(False)
+        preco.addWidget(self.lbl_preco)
+        periodo = _texto(f"por {_PERIODO[plano]}", tokens.TAMANHO_MD, tokens.TEXTO_SECUNDARIO)
+        periodo.setWordWrap(False)
+        preco.addWidget(periodo, alignment=Qt.AlignBottom)
+        preco.addStretch()
+        col.addLayout(preco)
+        self.lbl_equivale = _texto("", tokens.TAMANHO_SM, tokens.TEXTO_SECUNDARIO)
+        col.addWidget(self.lbl_equivale)
+        col.addSpacing(8)
+
+        for item in _INCLUI:
+            linha = QHBoxLayout()
+            linha.setSpacing(8)
+            marca = QLabel()
+            marca.setStyleSheet("background:transparent; border:none;")
+            marca.setPixmap(icone_pixmap("check", cor=tokens.SUCESSO, tamanho=16))
+            linha.addWidget(marca)
+            linha.addWidget(_texto(item, tokens.TAMANHO_BASE, tokens.TEXTO), 1)
+            col.addLayout(linha)
+        col.addStretch()
+        col.addSpacing(12)
+
+        self.botao = (BotaoPrimario if destaque else BotaoSecundario)(f"Assinar {plano.lower()}")
+        self.botao.setMinimumHeight(46)
+        self.botao.setEnabled(False)
+        col.addWidget(self.botao)
+
+    def definir_destaque(self, ligado):
+        cor = tokens.PRIMARIA if ligado else tokens.BORDA_FORTE
+        self.setStyleSheet(
+            f"#cartaoPlano {{ background:{tokens.CARD}; border:{2 if ligado else 1}px solid {cor};"
+            f" border-radius:{tokens.RADIUS_LG}px; }}"
+        )
+
+    def definir_selo(self, texto):
+        self.selo.setText(texto)
+        self.selo.setVisible(bool(texto))
+
+
+class DialogoAssinar(DialogoPadrao):
+    """Dados de quem paga. So' fecha quando a fatura foi criada."""
+
+    def __init__(self, plano, preco, loja=None, parent=None):
+        super().__init__(
+            f"Assinar o {_PLANOS[plano].lower()}",
+            f"{formatar_moeda(preco)} por {_PERIODO[plano]}",
+            "credit-card", largura=DialogoPadrao.PEQUENO, parent=parent,
+        )
+        self.plano = plano
+        self.url = None
+        loja = loja or {}
+
+        self.txt_nome = CampoTexto("Nome da loja ou do responsável")
+        self.txt_documento = CampoTexto("Só números")
+        self.txt_email = CampoTexto("voce@exemplo.com")
+        self.txt_nome.setText(loja.get("nome_loja") or "")
+        self.txt_documento.setText(loja.get("cnpj_cpf") or "")
+        self.corpo.addWidget(campo_rotulado("Nome", self.txt_nome))
+        self.corpo.addWidget(campo_rotulado("CPF ou CNPJ", self.txt_documento))
+        self.corpo.addWidget(campo_rotulado(
+            "E-mail", self.txt_email, "As próximas faturas chegam neste e-mail.",
+        ))
+        self.lbl_erro = _texto("", tokens.TAMANHO_SM, tokens.ERRO, 600)
+        self.lbl_erro.hide()
+        self.corpo.addWidget(self.lbl_erro)
+        self.corpo.addWidget(_texto(
+            "Na próxima página você escolhe Pix, boleto ou cartão.",
+            tokens.TAMANHO_SM, tokens.TEXTO_SECUNDARIO,
+        ))
+        self.corpo.addStretch()
+
+        self.bt_continuar = BotaoPrimario("Ir para o pagamento")
+        self.bt_continuar.setAutoDefault(False)
+        self.bt_continuar.clicked.connect(self._continuar)
+        for campo in (self.txt_nome, self.txt_documento, self.txt_email):
+            campo.returnPressed.connect(self.bt_continuar.click)
+        self.definir_botoes(self.bt_continuar)
+        self.ajustar_altura()
+
+    def _erro(self, texto):
+        self.lbl_erro.setText(texto)
+        self.lbl_erro.show()
+
+    def _continuar(self):
+        nome, documento, email = (
+            c.text().strip() for c in (self.txt_nome, self.txt_documento, self.txt_email)
+        )
+        if not (nome and documento and email):
+            self._erro("Preencha o nome, o CPF ou CNPJ e o e-mail.")
+            return
+        self.lbl_erro.hide()
+        self.bt_continuar.setEnabled(False)
+        self.bt_continuar.setText("Abrindo...")
+        rodar_em_thread(
+            self, licenca_service.assinar, self.plano, nome, documento, email,
+            ao_sucesso=self._ao_criar,
+            ao_erro=self._ao_erro,
+            ao_finalizar=self._ao_fim,
+        )
+
+    def _ao_erro(self, erro):
+        self._erro(mensagem_de_erro(erro))
+
+    def _ao_criar(self, url):
+        self.url = url
+        self.accept()
+
+    def _ao_fim(self):
+        self.bt_continuar.setEnabled(True)
+        self.bt_continuar.setText("Ir para o pagamento")
 
 
 class PaginaAssinatura(QWidget):
-    """Mensalidade do Vertex: situacao, planos e link de pagamento. O
-    pagamento em si e' na pagina do Asaas, aberta no navegador."""
+    """Mensalidade do Vertex: situacao e vitrine de planos. O pagamento em
+    si e' na pagina do Asaas, aberta no navegador."""
 
     def __init__(self, parent=None):
         super().__init__(parent)
+        self._precos = {}
+        self._loja = {}
+        self._situacao = {}
 
         raiz = QVBoxLayout(self)
         raiz.setContentsMargins(0, 0, 0, 0)
         raiz.setSpacing(16)
 
-        raiz.addWidget(self._texto("Assinatura", tokens.TAMANHO_XL, tokens.TEXTO, 600))
-
-        self.lbl_situacao = self._texto("Carregando...", tokens.TAMANHO_LG, tokens.TEXTO, 700)
-        self.lbl_detalhe = self._texto("", tokens.TAMANHO_MD, tokens.TEXTO_SECUNDARIO)
-        self.bt_verificar = BotaoSecundario("Já paguei, verificar agora")
-        self.bt_verificar.clicked.connect(self._verificar)
-
         situacao = Card()
-        col = QVBoxLayout(situacao)
-        col.setContentsMargins(24, 20, 24, 20)
+        linha = QHBoxLayout(situacao)
+        linha.setContentsMargins(24, 20, 24, 20)
+        linha.setSpacing(16)
+        col = QVBoxLayout()
+        col.setSpacing(6)
+        self.selo = Badge("Carregando", "neutro")
+        col.addWidget(self.selo, alignment=Qt.AlignLeft)
+        self.lbl_situacao = _texto("", tokens.TAMANHO_XL, tokens.TEXTO, 700)
+        self.lbl_detalhe = _texto("", tokens.TAMANHO_BASE, tokens.TEXTO_SECUNDARIO)
         col.addWidget(self.lbl_situacao)
         col.addWidget(self.lbl_detalhe)
-        col.addWidget(self.bt_verificar, alignment=Qt.AlignLeft)
+        linha.addLayout(col, 1)
+        self.bt_verificar = BotaoSecundario("Já paguei")
+        self.bt_verificar.setToolTip("Confere agora se o pagamento já caiu")
+        self.bt_verificar.clicked.connect(self._verificar)
+        linha.addWidget(self.bt_verificar, alignment=Qt.AlignVCenter)
         raiz.addWidget(situacao)
 
-        dados = Card()
-        col = QVBoxLayout(dados)
-        col.setContentsMargins(24, 20, 24, 20)
-        col.setSpacing(12)
-        self.txt_nome = CampoTexto("Nome da loja ou do responsável")
-        self.txt_documento = CampoTexto("Só números")
-        self.txt_email = CampoTexto("Onde você recebe a cobrança")
-        col.addWidget(campo_rotulado("Nome", self.txt_nome))
-        col.addWidget(campo_rotulado("CPF ou CNPJ", self.txt_documento))
-        col.addWidget(campo_rotulado("E-mail", self.txt_email))
-
-        linha = QHBoxLayout()
-        linha.setSpacing(12)
-        self.bt_mensal = BotaoSecundario("Assinar mensal")
-        self.bt_anual = BotaoPrimario("Assinar anual")
-        self.bt_mensal.clicked.connect(lambda: self._assinar("MENSAL"))
-        self.bt_anual.clicked.connect(lambda: self._assinar("ANUAL"))
-        for botao in (self.bt_mensal, self.bt_anual):
-            botao.setMinimumHeight(48)
-            botao.setEnabled(False)
-            linha.addWidget(botao, 1)
-        col.addLayout(linha)
-        self.lbl_economia = self._texto("", tokens.TAMANHO_SM, tokens.SUCESSO, 700)
-        col.addWidget(self.lbl_economia)
-        col.addWidget(self._texto(
-            "O pagamento abre no navegador, por Pix, boleto ou cartão. "
-            "Os dias grátis que faltam continuam valendo.",
+        self.lbl_planos = _texto("Escolha seu plano", tokens.TAMANHO_XL, tokens.TEXTO, 600)
+        raiz.addWidget(self.lbl_planos)
+        planos = QHBoxLayout()
+        planos.setSpacing(16)
+        self.cartoes = {
+            "MENSAL": CartaoPlano("MENSAL"), "ANUAL": CartaoPlano("ANUAL", destaque=True),
+        }
+        for plano, cartao in self.cartoes.items():
+            cartao.botao.clicked.connect(lambda _=False, p=plano: self._assinar(p))
+            planos.addWidget(cartao, 1)
+        raiz.addLayout(planos)
+        self.lbl_rodape = _texto(
+            "Pagamento por Pix, boleto ou cartão, na página segura do Asaas.",
             tokens.TAMANHO_SM, tokens.TEXTO_SECUNDARIO,
-        ))
-        raiz.addWidget(dados)
+        )
+        self.lbl_rodape.setAlignment(Qt.AlignCenter)
+        raiz.addWidget(self.lbl_rodape)
         raiz.addStretch()
-
-    @staticmethod
-    def _texto(texto, tamanho, cor, peso=400):
-        lbl = QLabel(texto)
-        lbl.setWordWrap(True)
-        lbl.setStyleSheet(f"""
-            background:transparent; border:none; color:{cor};
-            font-size:{tamanho}px; font-weight:{peso};
-        """)
-        return lbl
 
     def carregar(self):
         rodar_em_thread(
@@ -107,69 +277,91 @@ class PaginaAssinatura(QWidget):
             self, licenca_service.planos,
             ao_sucesso=self._ao_planos, ao_erro=self._ao_erro_planos,
         )
+        # so' pra ja' vir preenchido: falhou, o cliente digita
+        rodar_em_thread(
+            self, configuracoes, ao_sucesso=self._ao_loja, ao_erro=self._ao_erro_loja,
+        )
+
+    def _ao_loja(self, dados):
+        self._loja = dados or {}
+
+    def _ao_erro_loja(self, _erro):
+        pass
 
     def _ao_erro_situacao(self, erro):
-        self.lbl_situacao.setText("Situação indisponível")
+        self.selo.setText("Indisponível")
+        self.selo.definir_variante("neutro")
+        self.lbl_situacao.setText("Não deu para ver sua assinatura")
         self.lbl_detalhe.setText(mensagem_de_erro(erro))
 
     def _ao_situacao(self, dados):
-        self.lbl_situacao.setText(_PLANOS.get(dados.get("plano"), "Sem cobrança"))
-        vence = _data(dados.get("vence_em"))
-        self.lbl_detalhe.setText(dados.get("aviso") or f"Em dia até {vence}.")
+        self._situacao = dados
+        selo, variante, titulo, detalhe = resumo_situacao(dados)
+        self.selo.setText(selo)
+        self.selo.definir_variante(variante)
+        self.lbl_situacao.setText(titulo)
+        self.lbl_detalhe.setText(detalhe)
+        self._atualizar_cartoes()
 
     def _ao_planos(self, precos):
-        self.bt_mensal.setText(f"Mensal · {formatar_moeda(precos['mensal'])} por mês")
-        self.bt_anual.setText(f"Anual · {formatar_moeda(precos['anual'])} por ano")
-        self.lbl_economia.setText(texto_economia(precos["mensal"], precos["anual"]))
-        self._habilitar(True)
+        self._precos = {"MENSAL": precos["mensal"], "ANUAL": precos["anual"]}
+        for plano, cartao in self.cartoes.items():
+            cartao.lbl_preco.setText(formatar_moeda(self._precos[plano]))
+        self.cartoes["MENSAL"].lbl_equivale.setText("Cobrado todo mês")
+        self.cartoes["ANUAL"].lbl_equivale.setText(
+            f"Equivale a {formatar_moeda(precos['anual'] / 12)} por mês"
+        )
+        self._atualizar_cartoes()
 
     def _ao_erro_planos(self, erro):
-        self._habilitar(False)
-        self.lbl_economia.setText("")
+        self._precos = {}
+        self._atualizar_cartoes()
         informar(self, "Planos", mensagem_de_erro(erro))
 
-    def _habilitar(self, ligado):
-        self.bt_mensal.setEnabled(ligado)
-        self.bt_anual.setEnabled(ligado)
+    def _atualizar_cartoes(self):
+        """Quem ja' assina ve qual e' o seu plano. Trocar de plano ainda e'
+        com o suporte (o servidor de licencas recusa a segunda assinatura)."""
+        atual = self._situacao.get("plano")
+        assinante = atual in self.cartoes
+        self.lbl_planos.setText("Seu plano" if assinante else "Escolha seu plano")
+        for plano, cartao in self.cartoes.items():
+            cartao.definir_destaque(plano == (atual if assinante else "ANUAL"))
+            if assinante:
+                cartao.definir_selo("Seu plano" if plano == atual else "")
+                cartao.botao.setText("Abrir fatura" if plano == atual else "Para trocar, fale com o suporte")
+            else:
+                cartao.definir_selo(
+                    texto_economia(self._precos["MENSAL"], self._precos["ANUAL"])
+                    if plano == "ANUAL" and self._precos else ""
+                )
+                cartao.botao.setText(f"Assinar {plano.lower()}")
+            cartao.botao.setEnabled(bool(self._precos) and (not assinante or plano == atual))
 
     def _verificar(self):
         self.bt_verificar.setEnabled(False)
         rodar_em_thread(
             self, licenca_service.verificar,
-            ao_sucesso=self._ao_verificar, ao_erro=self._ao_erro,
+            ao_sucesso=self._ao_verificar,
+            ao_erro=self._ao_erro_verificar,
             ao_finalizar=self._ao_verificar_fim,
         )
+
+    def _ao_erro_verificar(self, erro):
+        informar(self, "Assinatura", mensagem_de_erro(erro))
 
     def _ao_verificar_fim(self):
         self.bt_verificar.setEnabled(True)
 
     def _ao_verificar(self, dados):
         self._ao_situacao(dados)
-        informar(self, "Assinatura", "Situação atualizada.")
+        informar(self, "Assinatura", "Pagamento confirmado. Obrigado!" if dados.get("situacao") == "ATIVA"
+                 else "O pagamento ainda não apareceu. Boleto demora mais que Pix para cair.")
 
     def _assinar(self, plano):
-        nome = self.txt_nome.text().strip()
-        documento = self.txt_documento.text().strip()
-        email = self.txt_email.text().strip()
-        if not (nome and documento and email):
-            informar(self, "Assinatura", "Preencha o nome, o CPF ou CNPJ e o e-mail.")
+        dialogo = DialogoAssinar(plano, self._precos[plano], self._loja, self)
+        if dialogo.exec() != QDialog.Accepted:
             return
-        self._habilitar(False)
-        rodar_em_thread(
-            self, licenca_service.assinar, plano, nome, documento, email,
-            ao_sucesso=self._ao_assinar, ao_erro=self._ao_erro,
-            ao_finalizar=self._ao_assinar_fim,
-        )
-
-    def _ao_assinar_fim(self):
-        self._habilitar(True)
-
-    def _ao_assinar(self, url):
-        QDesktopServices.openUrl(QUrl(url))
+        QDesktopServices.openUrl(QUrl(dialogo.url))
         self.lbl_detalhe.setText(
-            "A fatura abriu no navegador. Depois de pagar, clique em "
-            "\"Já paguei, verificar agora\"."
+            "A fatura abriu no navegador. Depois de pagar, volte aqui e clique em \"Já paguei\"."
         )
-
-    def _ao_erro(self, erro):
-        QMessageBox.warning(self, "Assinatura", mensagem_de_erro(erro))

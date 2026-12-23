@@ -227,7 +227,7 @@ class BarraMenu(QFrame):
             self._chip_mais.updateGeometry()
             self._trilho.updateGeometry()  # o "Mais" mudou de largura: o trilho acompanha
         # no proximo ciclo: o texto do "Mais" acabou de mudar e o layout ainda nao refez a largura
-        QTimer.singleShot(0, lambda: self._mover_indicador(animar=True))
+        QTimer.singleShot(0, self, lambda: self._mover_indicador(animar=True))
 
     def _chip_ativo(self):
         return self._chips.get(self._atual) or (self._chip_mais if self._atual in self._extras else None)

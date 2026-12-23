@@ -3,7 +3,7 @@ from datetime import date, timedelta
 from unittest import mock
 
 import pytest
-from PySide6.QtWidgets import QWidget
+from PySide6.QtWidgets import QDialog, QWidget
 
 from services import api
 from design.header import Header
@@ -254,3 +254,44 @@ def test_loja_vitalicia_nao_ve_planos():
     assert "abc-1" in pagina.lbl_codigo.text()
     pagina._ao_situacao(ATRASADA)
     assert not any(c.isHidden() for c in pagina.cartoes.values())
+
+
+PAGA = {"situacao": "ATIVA", "plano": "MENSAL", "vence_em": "2027-03-01", "pode_vender": True, "aviso": None}
+
+
+@pytest.mark.parametrize("antes", [
+    LIMITADA,
+    {"situacao": "TESTE", "plano": "TESTE", "vence_em": "2027-01-22"},
+    {**PAGA, "vence_em": "2027-02-01"},  # renovacao antes de vencer
+])
+def test_pagamento_libera_sozinho(esperar_threads, antes):
+    pagina = PaginaAssinatura()
+    pagina._ao_planos({"mensal": 59.9, "anual": 600.0})
+    pagina._ao_situacao(antes)
+    with mock.patch("telas.assinatura.DialogoAssinar") as dialogo, \
+         mock.patch("telas.assinatura.QDesktopServices.openUrl"):
+        dialogo.return_value.exec.return_value = QDialog.Accepted
+        dialogo.return_value.url = "https://exemplo.test/fatura"
+        pagina._assinar("MENSAL")
+    assert pagina._timer_pagamento.isActive()
+
+    recebidos = []
+    pagina.situacao_mudou.connect(recebidos.append)
+    with mock.patch("telas.assinatura.licenca_service.verificar") as verificar, \
+         mock.patch("telas.assinatura.informar") as avisar:
+        verificar.return_value = antes
+        pagina._conferir_pagamento()
+        esperar_threads(pagina)
+        verificar.side_effect = Exception("sem internet")
+        pagina._conferir_pagamento()
+        esperar_threads(pagina)
+        # ainda nao caiu: nao incomoda e continua esperando
+        assert not avisar.called and not recebidos and pagina._timer_pagamento.isActive()
+
+        verificar.side_effect = None
+        verificar.return_value = PAGA
+        pagina._conferir_pagamento()
+        esperar_threads(pagina)
+    assert recebidos == [PAGA]
+    assert "confirmado" in avisar.call_args[0][2]
+    assert not pagina._timer_pagamento.isActive()

@@ -1,6 +1,6 @@
 import base64
 import json
-from datetime import date, timedelta
+from datetime import date, datetime, timedelta
 from unittest import mock
 
 import pytest
@@ -176,3 +176,14 @@ def test_convite_do_login_sem_autenticacao(client, db, ligada, campos, esperado)
 
 def test_convite_com_cobranca_desligada(client):
     assert client.get("/licenca/convite").json() == {"dias_gratis": None}
+
+
+@pytest.mark.parametrize("situacao,assinou_ha,minutos", [
+    ("ATIVA", None, 360), ("TESTE", None, 360), (None, None, 360),
+    ("ATRASADA", None, 15), ("LIMITADA", None, 15),
+    ("TESTE", timedelta(days=1), 15), ("ATIVA", timedelta(days=5), 360),
+])
+def test_confere_mais_vezes_enquanto_espera_pagamento(monkeypatch, situacao, assinou_ha, minutos):
+    agora = datetime(2026, 12, 23, 12)
+    monkeypatch.setattr(licenca_service, "_assinou_em", assinou_ha and agora - assinou_ha)
+    assert licenca_service._intervalo(situacao, agora) == minutos * 60

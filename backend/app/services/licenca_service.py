@@ -13,9 +13,8 @@ import base64
 import json
 import sys
 import threading
-import time
 import uuid
-from datetime import date, timedelta
+from datetime import date, datetime, timedelta
 
 import requests
 from cryptography.exceptions import InvalidSignature
@@ -34,6 +33,11 @@ DIAS_ATRASO = 10
 DIAS_AVISO_ANTES = 5
 
 _INTERVALO_SEGUNDOS = 6 * 60 * 60
+# esperando pagamento (boleto demora, e o cliente pode pagar pelo e-mail)
+_INTERVALO_ESPERANDO_SEGUNDOS = 15 * 60
+_ESPERA_DEPOIS_DE_ASSINAR = timedelta(days=4)
+_assinou_em: datetime | None = None
+_acordar = threading.Event()
 _TIMEOUT = 15
 
 
@@ -195,20 +199,35 @@ class LicencaService:
         # a tela abre esse endereco no navegador
         if not isinstance(url, str) or not url.startswith("https://"):
             raise Exception("A resposta do servidor de assinaturas não é válida.")
+        global _assinou_em
+        _assinou_em = datetime.now()
+        _acordar.set()
         return url
+
+
+def _intervalo(situacao: str | None, agora: datetime | None = None) -> int:
+    """Confere mais vezes enquanto ha' pagamento a caminho."""
+    agora = agora or datetime.now()
+    esperando = _assinou_em is not None and agora - _assinou_em < _ESPERA_DEPOIS_DE_ASSINAR
+    if esperando or situacao in ("ATRASADA", "LIMITADA"):
+        return _INTERVALO_ESPERANDO_SEGUNDOS
+    return _INTERVALO_SEGUNDOS
 
 
 def _loop() -> None:
     while True:
         db = SessionLocal()
+        situacao = None
         try:
-            LicencaService.verificar(db)
+            situacao = LicencaService.situacao(db)["situacao"]
+            situacao = LicencaService.verificar(db)["situacao"]
         except Exception as erro:
             # sem internet: vale o ultimo token, tenta de novo depois
             print(f"licenca: {erro}", file=sys.stderr)
         finally:
             db.close()
-        time.sleep(_INTERVALO_SEGUNDOS)
+        _acordar.clear()
+        _acordar.wait(_intervalo(situacao))
 
 
 def iniciar_verificacao_licenca() -> None:

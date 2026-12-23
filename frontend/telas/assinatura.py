@@ -1,9 +1,9 @@
 from datetime import date
 
-from PySide6.QtCore import Qt, QUrl, Signal
+from PySide6.QtCore import Qt, QTimer, QUrl, Signal
 from PySide6.QtGui import QDesktopServices, QGuiApplication
 from PySide6.QtWidgets import (
-    QDialog, QFrame, QHBoxLayout, QLabel, QScrollArea, QVBoxLayout, QWidget,
+    QApplication, QDialog, QFrame, QHBoxLayout, QLabel, QScrollArea, QVBoxLayout, QWidget,
 )
 
 from design import tokens
@@ -20,6 +20,9 @@ from widgets.toast import informar
 
 _PLANOS = {"MENSAL": "Plano mensal", "ANUAL": "Plano anual"}
 _PERIODO = {"MENSAL": "mês", "ANUAL": "ano"}
+# depois de abrir a fatura: pergunta sozinho ao servidor se ja' foi paga
+_ESPERA_PAGAMENTO_MS = 10 * 1000
+_CONSULTAS_PAGAMENTO = 180  # 30 min; depois disso o backend segue conferindo
 _INCLUI = (
     "Todos os recursos do Vertex",
     "Vendas, estoque, caixa e fiado",
@@ -231,6 +234,12 @@ class PaginaAssinatura(QWidget):
         self._precos = {}
         self._loja = {}
         self._situacao = {}
+        self._consultas = 0
+        self._consultando = False
+        self._antes_de_pagar = (None, None)
+        self._timer_pagamento = QTimer(self)
+        self._timer_pagamento.setInterval(_ESPERA_PAGAMENTO_MS)
+        self._timer_pagamento.timeout.connect(self._conferir_pagamento)
 
         raiz = QVBoxLayout(self)
         raiz.setContentsMargins(0, 0, 0, 0)
@@ -379,6 +388,8 @@ class PaginaAssinatura(QWidget):
         self.bt_verificar.setEnabled(True)
 
     def _ao_verificar(self, dados):
+        if dados.get("situacao") == "ATIVA":
+            self._timer_pagamento.stop()
         self._ao_situacao(dados)
         informar(self, "Assinatura", "Acesso vitalício liberado." if dados.get("situacao") == "ISENTA"
                  else "Pagamento confirmado. Obrigado!" if dados.get("situacao") == "ATIVA"
@@ -390,8 +401,41 @@ class PaginaAssinatura(QWidget):
             return
         QDesktopServices.openUrl(QUrl(dialogo.url))
         self.lbl_detalhe.setText(
-            "A fatura abriu no navegador. Depois de pagar, volte aqui e clique em \"Já paguei\"."
+            "A fatura abriu no navegador. Assim que o pagamento cair, o Vertex "
+            "libera sozinho. Boleto costuma levar 1 dia útil."
         )
+        self._antes_de_pagar = (self._situacao.get("plano"), self._situacao.get("vence_em"))
+        self._consultas = 0
+        self._timer_pagamento.start()
+
+    def _conferir_pagamento(self):
+        if self._consultando:
+            return
+        self._consultas += 1
+        if self._consultas >= _CONSULTAS_PAGAMENTO:
+            self._timer_pagamento.stop()
+        self._consultando = True
+        rodar_em_thread(
+            self, licenca_service.verificar,
+            ao_sucesso=self._ao_conferir_pagamento,
+            ao_erro=self._ao_erro_conferir,
+            ao_finalizar=self._ao_conferir_fim,
+        )
+
+    def _ao_conferir_pagamento(self, dados):
+        pago = dados.get("plano") in self.cartoes and dados.get("situacao") == "ATIVA" and (
+            (dados.get("plano"), dados.get("vence_em")) != self._antes_de_pagar
+        )
+        if not pago:
+            return
+        QApplication.alert(self.window())  # pisca na barra: a pessoa esta' no navegador
+        self._ao_verificar(dados)
+
+    def _ao_erro_conferir(self, _erro):
+        pass  # sem internet por um instante: tenta de novo na proxima
+
+    def _ao_conferir_fim(self):
+        self._consultando = False
 
 
 class TelaAssinatura(QScrollArea):
@@ -429,7 +473,7 @@ class DialogoBloqueio(DialogoPadrao):
         if no_carrinho:
             linhas.append("Esta venda continua no carrinho. É só finalizar depois.")
         linhas.append(
-            "Pague por Pix, boleto ou cartão, clique em \"Já paguei\" e volte a vender."
+            "Pague por Pix, boleto ou cartão. Quando o pagamento cair, as vendas voltam sozinhas."
             if admin else "Peça ao administrador da loja para escolher o plano."
         )
         for texto in linhas:

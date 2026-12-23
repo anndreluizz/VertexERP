@@ -13,7 +13,7 @@ from design.icons import icone_pixmap
 from design.widgets import BotaoSucesso, CampoTexto, DialogoPadrao
 
 # So' numeros, com 55 e DDD. Vazio = a janela mostra so' as perguntas.
-WHATSAPP = ""
+WHATSAPP = "5597981283039"
 
 # (assunto, pergunta, resposta)
 PERGUNTAS = (

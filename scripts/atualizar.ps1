@@ -186,7 +186,7 @@ try {
         try { & $kit -Origem $Raiz } catch { Log "kit nao atualizado: $_" }
     }
 
-    Avisar "Vertex ERP atualizado para a versão $Versao."
+    Avisar "Pronto! O Vertex foi atualizado para a versão $Versao e já pode ser usado."
     exit 0
 } catch {
     Log "ERRO: $_"

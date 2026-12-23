@@ -430,12 +430,120 @@ def _perguntar_sim_nao(titulo, mensagem):
     return resposta == 6
 
 
-def _perguntar_na_frente(titulo, mensagem):
-    """Igual _perguntar_sim_nao, mas por cima da janela do Vertex aberta
-    (MB_SYSTEMMODAL | MB_SETFOREGROUND) -- usada pela atualizacao, que
-    pergunta com o sistema ja em uso."""
+class _BotaoTarefa(ctypes.Structure):
+    _pack_ = 1
+    _fields_ = [("id", ctypes.c_int), ("texto", ctypes.c_wchar_p)]
+
+
+_RETORNO_TAREFA = ctypes.WINFUNCTYPE(
+    ctypes.c_long, ctypes.wintypes.HWND, ctypes.c_uint,
+    ctypes.wintypes.WPARAM, ctypes.wintypes.LPARAM, ctypes.c_void_p,
+)
+
+
+class _ConfigTarefa(ctypes.Structure):
+    """TASKDIALOGCONFIG (commctrl.h); o Windows exige pack 1."""
+    _pack_ = 1
+    _fields_ = [
+        ("cbSize", ctypes.c_uint),
+        ("hwndParent", ctypes.wintypes.HWND),
+        ("hInstance", ctypes.c_void_p),
+        ("dwFlags", ctypes.c_uint),
+        ("dwCommonButtons", ctypes.c_uint),
+        ("pszWindowTitle", ctypes.c_wchar_p),
+        ("pszMainIcon", ctypes.c_void_p),
+        ("pszMainInstruction", ctypes.c_wchar_p),
+        ("pszContent", ctypes.c_wchar_p),
+        ("cButtons", ctypes.c_uint),
+        ("pButtons", ctypes.POINTER(_BotaoTarefa)),
+        ("nDefaultButton", ctypes.c_int),
+        ("cRadioButtons", ctypes.c_uint),
+        ("pRadioButtons", ctypes.c_void_p),
+        ("nDefaultRadioButton", ctypes.c_int),
+        ("pszVerificationText", ctypes.c_wchar_p),
+        ("pszExpandedInformation", ctypes.c_wchar_p),
+        ("pszExpandedControlText", ctypes.c_wchar_p),
+        ("pszCollapsedControlText", ctypes.c_wchar_p),
+        ("pszFooterIcon", ctypes.c_void_p),
+        ("pszFooter", ctypes.c_wchar_p),
+        ("pfCallback", _RETORNO_TAREFA),
+        ("lpCallbackData", ctypes.c_void_p),
+        ("cxWidth", ctypes.c_uint),
+    ]
+
+
+_BOTAO_ATUALIZAR = 101
+_BOTAO_AMANHA = 102
+
+_ATUALIZACAO_TITULO = "Atualização do Vertex ERP"
+_ATUALIZACAO_CHAMADA = "Tem uma versão nova do Vertex"
+_ATUALIZACAO_AVISO = "Antes de atualizar, termine a venda que estiver aberta."
+_ATUALIZACAO_PASSOS = (
+    "O download leva alguns minutos. Depois o Vertex fecha e abre sozinho."
+)
+_ATUALIZACAO_SEGURANCA = (
+    "Seus dados são copiados antes. Se algo der errado, o Vertex volta "
+    "sozinho para a versão atual."
+)
+
+
+def _ao_criar_tarefa(janela, evento, _wparam, _lparam, _dados):
+    if evento == 0:  # TDN_CREATED: por cima do Vertex, que esta em uso
+        # HWND_TOPMOST, SWP_NOSIZE | SWP_NOMOVE
+        ctypes.windll.user32.SetWindowPos(
+            ctypes.wintypes.HWND(janela), ctypes.wintypes.HWND(-1),
+            0, 0, 0, 0, 0x1 | 0x2,
+        )
+        ctypes.windll.user32.SetForegroundWindow(ctypes.wintypes.HWND(janela))
+    return 0
+
+
+def _perguntar_atualizacao(versao, notas):
+    """Pergunta "Atualizar agora?" por cima do Vertex aberto. O botao
+    padrao e' "Lembrar amanha" de proposito: o leitor de codigo de barras
+    manda Enter, e nao pode fechar o sistema no meio de uma venda."""
+    try:
+        botoes = (_BotaoTarefa * 2)(
+            (_BOTAO_ATUALIZAR, f"Atualizar agora\n{_ATUALIZACAO_PASSOS}"),
+            (_BOTAO_AMANHA, "Lembrar amanhã\nContinue trabalhando normalmente."),
+        )
+        retorno = _RETORNO_TAREFA(_ao_criar_tarefa)
+        config = _ConfigTarefa(
+            cbSize=ctypes.sizeof(_ConfigTarefa),
+            # ALLOW_DIALOG_CANCELLATION | USE_COMMAND_LINKS
+            dwFlags=0x8 | 0x10,
+            pszWindowTitle=_ATUALIZACAO_TITULO,
+            pszMainIcon=0xFFFD,  # TD_INFORMATION_ICON
+            pszMainInstruction=_ATUALIZACAO_CHAMADA,
+            pszContent=f"Versão {versao}\n\n{_ATUALIZACAO_AVISO}",
+            cButtons=len(botoes),
+            pButtons=botoes,
+            nDefaultButton=_BOTAO_AMANHA,
+            pszExpandedInformation=notas or None,
+            pszExpandedControlText="Esconder o que mudou",
+            pszCollapsedControlText="Ver o que mudou",
+            pszFooterIcon=0xFFFC,  # TD_SHIELD_ICON
+            pszFooter=_ATUALIZACAO_SEGURANCA,
+            pfCallback=retorno,
+        )
+        escolha = ctypes.c_int()
+        falhou = ctypes.windll.comctl32.TaskDialogIndirect(
+            ctypes.byref(config), ctypes.byref(escolha), None, None
+        )
+        if not falhou:
+            return escolha.value == _BOTAO_ATUALIZAR
+    except (AttributeError, OSError):
+        pass  # Windows sem essa janela: cai na caixa simples
+
+    # MB_YESNO | MB_ICONQUESTION | MB_DEFBUTTON2 | MB_SYSTEMMODAL |
+    # MB_SETFOREGROUND; IDYES == 6
     resposta = ctypes.windll.user32.MessageBoxW(
-        None, mensagem, titulo, 0x4 | 0x20 | 0x1000 | 0x10000
+        None,
+        f"{_ATUALIZACAO_CHAMADA} ({versao}).\n\n{_ATUALIZACAO_AVISO}\n\n"
+        + (f"O que mudou: {notas}\n\n" if notas else "")
+        + f"{_ATUALIZACAO_PASSOS}\n{_ATUALIZACAO_SEGURANCA}\n\n"
+        "Atualizar agora? (Não = lembrar amanhã)",
+        _ATUALIZACAO_TITULO, 0x4 | 0x20 | 0x100 | 0x1000 | 0x10000,
     )
     return resposta == 6
 
@@ -1075,7 +1183,7 @@ def main():
         # atualizacao automatica pelo GitHub (ver atualizador.py);
         # VERTEXERP_ATUALIZAR=0 no .env desliga
         if _ler_env("VERTEXERP_ATUALIZAR") != "0":
-            atualizador.iniciar_verificacao(BASE_DIR, _perguntar_na_frente, _mostrar_erro)
+            atualizador.iniciar_verificacao(BASE_DIR, _perguntar_atualizacao, _mostrar_erro)
 
         frontend = iniciar_frontend()
         frontend.wait()

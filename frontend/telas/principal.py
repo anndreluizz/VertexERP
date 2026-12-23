@@ -480,10 +480,13 @@ class PrincipalWindow(QMainWindow):
             return
         resposta = perguntar(
             self, "Atualização do Vertex ERP",
-            f"O servidor da loja já está na versão {versao}.\n\n"
-            "Atualizar este computador agora? O Vertex fecha e abre de novo "
-            "sozinho em cerca de 1 minuto. (\"Não\" pergunta de novo na "
-            "próxima vez que abrir.)", sim="Atualizar agora", nao="Depois")
+            "Tem uma versão nova do Vertex para este computador "
+            f"({versao}).\n\n"
+            "Antes de atualizar, termine a venda que estiver aberta. O Vertex "
+            "fecha e abre sozinho em poucos minutos.\n\n"
+            "Se preferir, escolha \"Depois\": ele pergunta de novo na próxima "
+            "vez que abrir.", sim="Atualizar agora", nao="Depois",
+            padrao_sim=False)  # Enter do leitor nao pode fechar o Vertex
         if resposta == QMessageBox.Yes:
             rodar_em_thread(
                 self, atualizacao_terminal.baixar_e_preparar, versao,

@@ -74,26 +74,28 @@ def test_assinante_ve_o_seu_plano_e_pode_trocar():
     pagina = PaginaAssinatura()
     pagina._ao_planos({"mensal": 59.9, "anual": 600.0})
     pagina._ao_situacao({"situacao": "ATIVA", "plano": "MENSAL", "renova": "MENSAL", "vence_em": "2027-01-22"})
-    # a vitrine e' so' da primeira vez; quem pagou ve a propria assinatura
-    assert all(c.isHidden() for c in pagina.cartoes.values()) and pagina.cartao_situacao.isHidden()
-    painel = pagina.painel
-    assert not painel.isHidden()
+    painel, cartoes = pagina.painel, pagina.cartoes
+    assert pagina.cartao_situacao.isHidden() and not painel.isHidden()
     assert painel.lbl_plano.text() == "Plano mensal" and "59,90" in painel.lbl_preco.text()
     assert painel._datas[0][1].text() == "22/01/2027"
-    assert painel.bt_outro.text() == "Trocar para o anual" and painel.bt_principal.isHidden()
+    assert painel.aviso.isHidden()  # em dia: nada a resolver
+    # os dois planos continuam na tela, com o dele marcado
+    assert not any(c.isHidden() for c in cartoes.values())
+    assert cartoes["MENSAL"].selo.text() == "Seu plano" and not cartoes["MENSAL"].botao.isEnabled()
+    assert "118,80" in cartoes["ANUAL"].selo.text()
+    assert cartoes["ANUAL"].botao.text() == "Trocar para o anual" and cartoes["ANUAL"].botao.isEnabled()
     assert not pagina.bt_cancelar.isHidden() and not pagina.bt_fatura.isHidden()
 
 
-@pytest.mark.parametrize("mudanca,data2,principal,outro", [
-    ({"renova": None}, "Nenhuma", ("Reativar mensal", "MENSAL"), ("Assinar anual", "ANUAL")),
-    ({"renova": "ANUAL"}, "01/03/2027", None, ("Continuar no mensal", "MENSAL")),
+@pytest.mark.parametrize("mudanca,data2,principal,anual", [
+    ({"renova": None}, "Nenhuma", ("Reativar mensal", "MENSAL"), "Assinar anual"),
+    ({"renova": "ANUAL"}, "01/03/2027", ("Continuar no mensal", "MENSAL"), "Já escolhido"),
     ({"situacao": "ATRASADA", "limita_em": "2027-03-11"}, "11/03/2027",
-     ("Pagar agora", "MENSAL"), ("Trocar para o anual", "ANUAL")),
-    ({"situacao": "LIMITADA", "renova": None}, "Bloqueadas",
-     ("Pagar agora", "MENSAL"), ("Assinar anual", "ANUAL")),
-    ({"plano": "ANUAL", "renova": "ANUAL"}, "01/03/2027", None, ("Trocar para o mensal", "MENSAL")),
+     ("Pagar agora", "MENSAL"), "Trocar para o anual"),
+    ({"situacao": "LIMITADA", "renova": None}, "Bloqueadas", ("Pagar agora", "MENSAL"), "Assinar anual"),
+    ({"plano": "ANUAL", "renova": "ANUAL"}, "01/03/2027", None, "Plano atual"),
 ])
-def test_painel_do_assinante(mudanca, data2, principal, outro):
+def test_painel_do_assinante(mudanca, data2, principal, anual):
     pagina = PaginaAssinatura()
     pagina._ao_planos({"mensal": 59.9, "anual": 600.0})
     pagina._ao_situacao({**PAGA, **mudanca})
@@ -101,12 +103,14 @@ def test_painel_do_assinante(mudanca, data2, principal, outro):
     painel.escolher.disconnect()
     painel.escolher.connect(pedidos.append)
     assert painel._datas[1][1].text() == data2
-    for botao, esperado in ((painel.bt_principal, principal), (painel.bt_outro, outro)):
-        assert botao.isHidden() is (esperado is None)
-        if esperado:
-            assert botao.text() == esperado[0]
-            botao.click()
-            assert pedidos[-1] == esperado[1]
+    assert painel.aviso.isHidden() is (principal is None)
+    if principal:
+        assert painel.bt_principal.text() == principal[0]
+        painel.bt_principal.click()
+        assert pedidos == [principal[1]]
+    botao = pagina.cartoes["ANUAL"].botao
+    assert botao.text() == anual
+    assert botao.isEnabled() is (anual not in ("Já escolhido", "Plano atual"))
 
 
 def test_enter_nao_confirma_a_mudanca_de_plano():
@@ -365,14 +369,14 @@ def test_trocar_e_cancelar_pedem_confirmacao(esperar_threads, resposta):
         pergunta.return_value.exec.return_value = resposta
         servico.trocar.return_value = trocada
         servico.cancelar.return_value = cancelada
-        pagina.painel.bt_outro.click()
+        pagina.cartoes["ANUAL"].botao.click()
         esperar_threads(pagina)
         assert "600,00" in pergunta.call_args[0][1] and "01/03/2027" in str(pergunta.call_args[0][2])
         if resposta == QDialog.Rejected:
             assert not servico.trocar.called
         else:
             servico.trocar.assert_called_once_with("ANUAL")
-            assert pagina.painel.bt_outro.text() == "Continuar no mensal"
+            assert pagina.painel.bt_principal.text() == "Continuar no mensal"
             assert "plano anual" in pagina.lbl_detalhe.text()
         pagina.bt_cancelar.click()
         esperar_threads(pagina)
@@ -380,4 +384,4 @@ def test_trocar_e_cancelar_pedem_confirmacao(esperar_threads, resposta):
     if resposta == QDialog.Accepted:
         assert pagina.selo.text() == "Cancelada"
         assert pagina.bt_cancelar.isHidden()
-        assert pagina.cartoes["MENSAL"].botao.text() == "Assinar mensal"
+        assert pagina.painel.bt_principal.text() == "Reativar mensal"

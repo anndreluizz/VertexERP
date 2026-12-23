@@ -193,14 +193,14 @@ class DialogoMudarPlano(DialogoPadrao):
 
 
 class PainelAssinante(QWidget):
-    """O que ve quem ja' pagou: o plano dele, as datas e o que da' pra mudar.
-    A vitrine de planos fica so' pra quem ainda nao assinou."""
+    """O que ve quem ja' pagou: o plano dele, as datas e, se tiver algo a
+    resolver (pagar, reativar, desistir da troca), o aviso com o botao."""
 
     escolher = Signal(str)
 
     def __init__(self, parent=None):
         super().__init__(parent)
-        self._planos = {}
+        self._plano_do_botao = None
         raiz = QVBoxLayout(self)
         raiz.setContentsMargins(0, 0, 0, 0)
         raiz.setSpacing(16)
@@ -238,8 +238,8 @@ class PainelAssinante(QWidget):
         col.addLayout(datas)
         raiz.addWidget(plano)
 
-        proximo = Card()
-        linha = QHBoxLayout(proximo)
+        self.aviso = Card()
+        linha = QHBoxLayout(self.aviso)
         linha.setContentsMargins(32, 24, 32, 24)
         linha.setSpacing(12)
         textos = QVBoxLayout()
@@ -249,18 +249,15 @@ class PainelAssinante(QWidget):
         textos.addWidget(self.lbl_titulo)
         textos.addWidget(self.lbl_texto)
         linha.addLayout(textos, 1)
-        self.bt_outro = BotaoSecundario("")
         self.bt_principal = BotaoPrimario("")
-        for botao in (self.bt_outro, self.bt_principal):
-            botao.setMinimumHeight(44)
-            botao.clicked.connect(lambda _=False, b=botao: self.escolher.emit(self._planos[b]))
-            linha.addWidget(botao, alignment=Qt.AlignVCenter)
-        raiz.addWidget(proximo)
+        self.bt_principal.setMinimumHeight(44)
+        self.bt_principal.clicked.connect(lambda: self.escolher.emit(self._plano_do_botao))
+        linha.addWidget(self.bt_principal, alignment=Qt.AlignVCenter)
+        raiz.addWidget(self.aviso)
 
     def mostrar(self, dados, precos, livre=True):
         plano, renova = dados["plano"], dados.get("renova")
         renova = renova if renova in _PLANOS else None
-        outro = "ANUAL" if plano == "MENSAL" else "MENSAL"
         vence = _data(dados.get("vence_em"))
         em_dia = dados.get("situacao") == "ATIVA"
 
@@ -284,41 +281,23 @@ class PainelAssinante(QWidget):
             rotulo.setText(nome)
             valor.setText(texto)
 
-        # (texto do botao, plano) do botao forte e do discreto
-        principal = secundario = None
+        self.aviso.setVisible(not em_dia or renova != plano)
         if not em_dia:
-            pagar = renova or plano
-            troca = "ANUAL" if pagar == "MENSAL" else "MENSAL"
             titulo = "Pague para continuar vendendo"
             texto = "Pix, boleto ou cartão. Quando o pagamento cair, o Vertex libera sozinho."
-            principal = "Pagar agora", pagar
-            secundario = f"{'Trocar para o' if renova else 'Assinar'} {troca.lower()}", troca
+            botao, self._plano_do_botao = "Pagar agora", renova or plano
         elif not renova:
             titulo = f"Quer continuar depois de {vence}?"
             texto = "Assine de novo quando quiser. Os dias já pagos continuam valendo."
-            principal = f"Reativar {plano.lower()}", plano
-            secundario = f"Assinar {outro.lower()}", outro
-        elif renova != plano:
+            botao, self._plano_do_botao = f"Reativar {plano.lower()}", plano
+        else:
             titulo = f"O {_PLANOS[renova].lower()} começa em {vence}"
             texto = f"{preco(renova)}. Você pode desistir da troca até lá."
-            secundario = f"Continuar no {plano.lower()}", plano
-        else:
-            economia = precos["MENSAL"] * 12 - precos["ANUAL"] if precos else 0
-            if outro == "ANUAL" and economia > 0:
-                titulo = f"Economize {formatar_moeda(economia)} por ano"
-                texto = f"No plano anual, {preco('ANUAL')}. Começa só depois do que você já pagou."
-            else:
-                titulo = f"Prefere o {_PLANOS[outro].lower()}?"
-                texto = f"{preco(outro)}. Começa só depois do que você já pagou."
-            secundario = f"Trocar para o {outro.lower()}", outro
+            botao, self._plano_do_botao = f"Continuar no {plano.lower()}", plano
         self.lbl_titulo.setText(titulo)
         self.lbl_texto.setText(texto)
-        for botao, acao in ((self.bt_principal, principal), (self.bt_outro, secundario)):
-            botao.setVisible(acao is not None)
-            botao.setEnabled(bool(precos) and livre)
-            if acao:
-                botao.setText(acao[0])
-                self._planos[botao] = acao[1]
+        self.bt_principal.setText(botao)
+        self.bt_principal.setEnabled(bool(precos) and livre)
 
 
 class DialogoAssinar(DialogoPadrao):
@@ -520,9 +499,9 @@ class PaginaAssinatura(QWidget):
         isenta, assinante = dados.get("situacao") == "ISENTA", self._ja_pagou()
         self.painel.setVisible(assinante)
         self.cartao_situacao.setVisible(not assinante)
-        for peca in (self.lbl_planos, self.bt_verificar, *self.cartoes.values()):
-            peca.setVisible(not isenta and not assinante)
-        self.lbl_rodape.setVisible(not isenta)
+        self.bt_verificar.setVisible(not isenta and not assinante)
+        for peca in (self.lbl_planos, self.lbl_rodape, *self.cartoes.values()):
+            peca.setVisible(not isenta)
         self._atualizar_cartoes()
         self.situacao_mudou.emit(dados)
 
@@ -553,23 +532,28 @@ class PaginaAssinatura(QWidget):
         (None = ainda nao assinou, ou cancelou)."""
         atual, renova = self._situacao.get("plano"), self._situacao.get("renova")
         assinante = renova in self.cartoes
-        self.lbl_planos.setText("Seu plano" if assinante else "Escolha seu plano")
+        pagou = self._ja_pagou()
+        self.lbl_planos.setText("Planos" if pagou else "Seu plano" if assinante else "Escolha seu plano")
         for plano, cartao in self.cartoes.items():
-            cartao.definir_destaque(plano == (renova if assinante else "ANUAL"))
+            cartao.definir_destaque(plano == (atual if pagou else renova if assinante else "ANUAL"))
             economia = (
                 texto_economia(self._precos["MENSAL"], self._precos["ANUAL"])
                 if plano == "ANUAL" and self._precos else ""
             )
-            if assinante and plano == renova:
-                cartao.definir_selo("Próximo plano" if atual in self.cartoes and atual != renova else "Seu plano")
+            parado = pagou and plano in (atual, renova)
+            if parado:  # o que da' pra fazer com ele esta' no painel de cima
+                cartao.definir_selo("Seu plano" if plano == atual else "Próximo plano")
+                cartao.botao.setText("Plano atual" if plano == atual else "Já escolhido")
+            elif assinante and plano == renova:
+                cartao.definir_selo("Seu plano")
                 cartao.botao.setText("Abrir fatura")
             else:
                 cartao.definir_selo(economia)
                 cartao.botao.setText(f"{'Trocar para o' if assinante else 'Assinar'} {plano.lower()}")
-            cartao.botao.setEnabled(bool(self._precos) and not self._trocando)
-        if self._ja_pagou():
+            cartao.botao.setEnabled(bool(self._precos) and not self._trocando and not parado)
+        if pagou:
             self.painel.mostrar(self._situacao, self._precos, livre=not self._trocando)
-        self.bt_fatura.setVisible(assinante and self._ja_pagou() and self._situacao.get("situacao") == "ATIVA")
+        self.bt_fatura.setVisible(assinante and pagou and self._situacao.get("situacao") == "ATIVA")
         self.bt_fatura.setEnabled(bool(self._precos) and not self._trocando)
         self.bt_cancelar.setVisible(assinante)
         self.bt_cancelar.setEnabled(not self._trocando)

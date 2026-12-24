@@ -11,6 +11,7 @@ Com URL_SERVIDOR ou CHAVE_PUBLICA vazias a cobranca fica desligada.
 """
 import base64
 import json
+import os
 import sys
 import threading
 import uuid
@@ -43,6 +44,19 @@ _TIMEOUT = 15
 
 def _base64url(texto: str) -> bytes:
     return base64.urlsafe_b64decode(texto + "=" * (-len(texto) % 4))
+
+
+def _versao_instalada() -> dict:
+    """{"versao": ...} pro suporte saber que loja nao atualizou; {} em dev."""
+    raiz = os.getenv("VERTEXERP_INSTALL_DIR")
+    if not raiz:
+        return {}
+    try:
+        with open(os.path.join(raiz, "versao.txt"), encoding="utf-8-sig") as arquivo:
+            versao = arquivo.read().strip()
+    except (OSError, ValueError):
+        return {}
+    return {"versao": versao} if versao else {}
 
 
 def _data(d: date) -> str:
@@ -175,7 +189,7 @@ class LicencaService:
         """Busca o token novo. Resposta invalida nao apaga o que vale."""
         licenca = LicencaService.obter(db)
         corpo = LicencaService._chamar(
-            "/v1/licenca", {"instalacao": licenca.instalacao_id}
+            "/v1/licenca", {"instalacao": licenca.instalacao_id, **_versao_instalada()}
         )
         token = corpo.get("token")
         if LicencaService.ler_token(token, licenca.instalacao_id) is None:

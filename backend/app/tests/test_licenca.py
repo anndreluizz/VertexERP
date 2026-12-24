@@ -144,6 +144,17 @@ def test_pagar_libera_na_hora(client, auth_headers, db, produto, caixa_aberto, l
     assert vender(client, auth_headers, produto).status_code == 201
 
 
+def test_informa_a_versao_instalada(client, auth_headers, db, ligada, monkeypatch, tmp_path):
+    gravar(db)
+    monkeypatch.setenv("VERTEXERP_INSTALL_DIR", str(tmp_path))
+    for conteudo, esperado in ((None, {}), ("2026.12.24.170\n", {"versao": "2026.12.24.170"})):
+        if conteudo:
+            (tmp_path / "versao.txt").write_text(conteudo, encoding="utf-8")
+        with _resposta({"token": token(dias(30))}) as post:
+            assert client.post("/licenca/verificar", headers=auth_headers).status_code == 200
+        assert post.call_args.kwargs["json"] == {"instalacao": LOJA, **esperado}
+
+
 def test_resposta_invalida_nao_apaga_o_que_vale(client, auth_headers, db, ligada):
     gravar(db, token=token(dias(30)))
     for corpo, status in (({"token": "lixo"}, 200), ({"erro": "fora"}, 502), ([], 200)):

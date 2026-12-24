@@ -12,7 +12,7 @@ Este documento descreve o comportamento que o sistema efetivamente implementa ho
 ## Clientes
 - Cadastro com nome (obrigatório), CPF/CNPJ, telefone e e-mail (opcionais na criação, mas únicos quando informados).
 - Não permite dois clientes com o mesmo CPF/CNPJ.
-- Exclusão é lógica: o cliente marcado como excluído continua no banco com `ativo=False` e some das telas de listagem padrão (que filtram por ativos).
+- Exclusão é lógica: o cliente marcado como excluído continua no banco com `ativo=False` e some das telas de listagem padrão (que filtram por ativos). Administrador também pode **excluir de vez** (`DELETE /clientes/{id}/definitivo`; produtos: `DELETE /produtos/{id}/definitivo`, permissão `produtos.excluir`): só funciona sem histórico (venda, fiado, compra, contagem, kit...), senão o banco recusa.
 
 ## Fornecedores e Compras (removido)
 Os módulos de Fornecedores e Compras foram **removidos do sistema** a pedido do usuário (sem router em `main.py`, sem tela no frontend). Os models `fornecedor.py`/`compra.py`/`item_compra.py` ainda existem em disco mas são código órfão — não tratar como domínio ativo nem como requisito.

@@ -39,6 +39,11 @@ from app.utils.quantidade import (
 )
 
 
+# desconto que qualquer operador pode dar; acima disso precisa da
+# permissao vendas.alterar_preco. O PDV avisa antes (telas/pdv/pdv.py)
+DESCONTO_LIVRE = Decimal("0.10")
+
+
 def _itens_para_baixa_estoque(db: Session, produto: Produto, quantidade: int):
     """Quem de fato tem estoque debitado/devolvido por essa venda --
     pra um produto normal e' ele mesmo; pra um kit/combo (Produto.eh_kit),
@@ -549,6 +554,16 @@ class VendaService:
                 raise Exception(
                     "O desconto não pode ser maior que o valor "
                     "total da venda."
+                )
+
+            # sem isso o bloqueio de preco acima nao valia nada: bastava
+            # vender pelo preco certo com 100% de desconto
+            if not pode_alterar_preco and dados.desconto > _subtotal(
+                valor_total, DESCONTO_LIVRE
+            ):
+                raise Exception(
+                    "Desconto acima de 10% precisa de autorização. Peça a "
+                    "um administrador ou diminua o desconto."
                 )
 
             if (

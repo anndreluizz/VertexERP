@@ -45,7 +45,10 @@ GRUPOS_PERMISSAO = {
         "contas_pagar.excluir", "categorias_despesa.excluir",
         "centros_custo.excluir", "plano_contas.excluir",
     ],
-    "Clientes e dados": ["clientes.dados_completos", "clientes.negativar", "clientes.lgpd"],
+    "Clientes e dados": [
+        "clientes.dados_completos", "clientes.limite_credito",
+        "clientes.negativar", "clientes.lgpd",
+    ],
     "Gestão": ["aprovacoes.gerenciar", "auditoria.ver"],
 }
 

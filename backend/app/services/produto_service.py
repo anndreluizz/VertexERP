@@ -1,3 +1,4 @@
+from sqlalchemy.exc import IntegrityError
 from sqlalchemy import or_
 from sqlalchemy.orm import Session
 
@@ -5,6 +6,8 @@ from app.models.estoque_loja import EstoqueLoja
 from app.models.produto import Produto
 from app.models.produto_foto import ProdutoFoto
 from app.models.historico_preco import HistoricoPreco
+from app.models.kit_item import KitItem
+from app.models.movimento_estoque import MovimentoEstoque
 from app.repositories.produto_repository import ProdutoRepository
 from app.repositories.estoque_loja_repository import EstoqueLojaRepository
 from app.repositories.produto_foto_repository import ProdutoFotoRepository
@@ -366,10 +369,44 @@ class ProdutoService:
         if not produto:
             return False
 
-        # Nao apaga de vez: um produto ja vendido tem itens_venda
-        # apontando pra ele (produto_id NOT NULL), entao um delete de
-        # verdade quebra com erro de integridade do banco. Mesmo padrao
-        # ja usado em Cliente.
+        # So' inativa: produto ja vendido tem itens_venda apontando pra
+        # ele. Pra apagar mesmo, ver excluir_definitivo.
         produto.ativo = False
         ProdutoRepository.atualizar(db, produto)
+        return True
+
+    @staticmethod
+    def excluir_definitivo(db: Session, produto_id: int):
+        """Apaga o produto do banco com o que so' pertence a ele (fotos,
+        estoque, historico de preco). Venda, compra, contagem,
+        transferencia, kit que o usa e variacao fazem o banco recusar."""
+
+        produto = ProdutoRepository.buscar_por_id(db, produto_id)
+
+        if not produto:
+            return False
+
+        nome = produto.nome
+
+        try:
+            for coluna in (
+                ProdutoFoto.produto_id,
+                EstoqueLoja.produto_id,
+                HistoricoPreco.produto_id,
+                MovimentoEstoque.produto_id,
+                KitItem.kit_id,
+                Produto.id,
+            ):
+                db.query(coluna.class_).filter(coluna == produto_id).delete(
+                    synchronize_session=False
+                )
+            db.commit()
+        except IntegrityError:
+            db.rollback()
+            raise Exception(
+                f"{nome} já foi usado (venda, compra, contagem, transferência, "
+                "kit ou variação) e não pode ser excluído de vez. Você pode "
+                "inativar o produto."
+            )
+
         return True

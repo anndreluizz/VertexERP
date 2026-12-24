@@ -44,6 +44,22 @@ def _exigir_permissao_se_abate_sem_dinheiro(db, usuario, dados):
         )
 
 
+def _exigir_permissao_se_divida_sem_venda(db, usuario, dados):
+    """Divida anterior (caderno de papel) nao tem venda por tras: so' quem
+    pode corrigir o fiado lanca. Com venda_id o service nao cria a venda,
+    entao registrar_venda sozinho nao prova nada."""
+
+    sem_venda = (dados.tipo or "").upper() == "COMPRA" and (
+        not dados.registrar_venda or dados.venda_id is not None
+    )
+
+    if sem_venda and not usuario_tem_permissao(db, usuario, "fiado.corrigir"):
+        raise HTTPException(
+            status_code=403,
+            detail="Você não tem permissão para lançar dívida sem venda.",
+        )
+
+
 @router.post("/movimentos", response_model=MovimentoFiadoResponse)
 def criar_movimento(
     dados: MovimentoFiadoCreate,
@@ -52,6 +68,7 @@ def criar_movimento(
     usuario=Depends(get_current_user),
 ):
     _exigir_permissao_se_abate_sem_dinheiro(db, usuario, dados)
+    _exigir_permissao_se_divida_sem_venda(db, usuario, dados)
     if dados.registrar_venda:  # "compra fiada" da ficha e' venda nova
         exigir_licenca_para_vender(db)
 
@@ -220,7 +237,7 @@ def registrar_pagamento_avulso(
 def registrar_compra_avulsa(
     dados: RegistrarCompraFiadoRequest,
     db: Session = Depends(get_db),
-    usuario=Depends(get_current_user),
+    usuario=Depends(exigir_permissao("fiado.corrigir")),
 ):
     """Atalho pra lançar uma compra manual no fiado (ex.: dívida
     migrada da ficha física de papel) sem passar por uma venda do PDV."""

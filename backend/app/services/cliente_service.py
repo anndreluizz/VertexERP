@@ -1,9 +1,11 @@
 from datetime import datetime
 
+from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
 from app.schemas.cliente import ClienteUpdate
 from app.models.cliente import Cliente
+from app.models.cliente_observacao import ClienteObservacao
 from app.models.movimento_fiado import MovimentoFiado
 from app.schemas.cliente import ClienteCreate
 from app.repositories.cliente_repository import ClienteRepository
@@ -110,6 +112,41 @@ class ClienteService:
         return {
             "mensagem": "Cliente desativado com sucesso."
         }
+
+    @staticmethod
+    def excluir_definitivo(db: Session, cliente_id: int):
+        """Apaga o cadastro do banco. So' sem venda e sem fiado: apagar o
+        historico furaria caixa, faturamento e relatorios."""
+
+        # FOR UPDATE: uma venda pro mesmo cliente espera (e falha na FK)
+        cliente = (
+            db.query(Cliente).filter(Cliente.id == cliente_id)
+            .with_for_update().first()
+        )
+
+        if not cliente:
+            raise Exception("Cliente não encontrado.")
+
+        nome = cliente.nome
+
+        try:
+            db.query(ClienteObservacao).filter(
+                ClienteObservacao.cliente_id == cliente_id
+            ).delete(synchronize_session=False)
+            # delete direto, e nao db.delete(cliente): pelo relationship o
+            # SQLAlchemy zeraria venda.cliente_id em vez de o banco recusar
+            db.query(Cliente).filter(Cliente.id == cliente_id).delete(
+                synchronize_session=False
+            )
+            db.commit()
+        except IntegrityError:
+            db.rollback()
+            raise Exception(
+                f"{nome} tem compras ou fiado registrados e não pode ser "
+                "excluído de vez. Você pode inativar o cadastro."
+            )
+
+        return {"mensagem": "Cliente excluído de vez."}
 
     @staticmethod
     def reativar(

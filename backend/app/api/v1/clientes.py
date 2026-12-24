@@ -41,6 +41,32 @@ def _ver(db, usuario, cliente):
         resp.email = _mascara(resp.email)
     return resp
 
+
+def _exigir_permissao_se_muda_campo_restrito(db, usuario, cliente_id, dados):
+    """Desativar pela edicao pulava a aprovacao que excluir_cliente exige.
+    A tela devolve o cadastro inteiro: so' conta o que mudou de verdade."""
+    cliente = ClienteService.buscar_por_id(db, cliente_id)
+    if not cliente:
+        return  # o service responde "nao encontrado"
+
+    if cliente.ativo and not dados.ativo and not usuario.admin:
+        raise HTTPException(
+            status_code=403,
+            detail="Só um administrador desativa cliente por aqui. Use "
+                   "Excluir para enviar o pedido de aprovação.",
+        )
+
+    if (
+        "limite_credito" in dados.model_fields_set
+        and dados.limite_credito != cliente.limite_credito
+        and not usuario_tem_permissao(db, usuario, "clientes.limite_credito")
+    ):
+        raise HTTPException(
+            status_code=403,
+            detail="Você não tem permissão para alterar o limite de crédito.",
+        )
+
+
 router = APIRouter(
     prefix="/clientes",
     tags=["Clientes"]
@@ -188,6 +214,8 @@ def atualizar_cliente(
     db: Session = Depends(get_db),
     usuario=Depends(get_current_user)
 ):
+    _exigir_permissao_se_muda_campo_restrito(db, usuario, cliente_id, dados)
+
     try:
         return _ver(db, usuario, ClienteService.atualizar(
             db,
@@ -234,6 +262,18 @@ def excluir_cliente(
                 "administrador."
             ),
         }
+    except Exception as e:
+        raise HTTPException(status_code=400, detail=str(e))
+
+
+@router.delete("/{cliente_id}/definitivo")
+def excluir_cliente_definitivo(
+    cliente_id: int,
+    db: Session = Depends(get_db),
+    usuario=Depends(get_current_admin),
+):
+    try:
+        return ClienteService.excluir_definitivo(db, cliente_id)
     except Exception as e:
         raise HTTPException(status_code=400, detail=str(e))
 

@@ -16,7 +16,7 @@ from services.movimento_fiado_service import (
     listar_movimentos_cliente,
     lancar_fiado_manual,
 )
-from services import cliente_analise
+from services import api, cliente_analise
 from services.worker import rodar_em_thread
 from design import tokens
 from design.icons import icone_pixmap
@@ -314,6 +314,8 @@ class LancarFiadoDialog(DialogoPadrao):
 
         linha.addWidget(self.cartao_tipo_compra)
         linha.addWidget(self.cartao_tipo_divida)
+        # sem venda por tras: o backend exige fiado.corrigir
+        self.cartao_tipo_divida.setVisible(api.usuario_tem_permissao("fiado.corrigir"))
 
         layout.addLayout(linha)
 

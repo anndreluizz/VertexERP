@@ -95,10 +95,11 @@ def atualizar_produto(
 # EXCLUIR PRODUTO
 # ==========================================
 
-def excluir_produto(produto_id):
+def excluir_produto(produto_id, definitivo=False):
+    """Sem definitivo so' inativa."""
 
     return delete(
-        f"/produtos/{produto_id}"
+        f"/produtos/{produto_id}" + ("/definitivo" if definitivo else "")
     )
 
 

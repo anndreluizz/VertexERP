@@ -82,6 +82,20 @@ class LicencaService:
         return licenca
 
     @staticmethod
+    def _hoje(licenca: Licenca, hoje: date | None = None) -> date:
+        """Data do PC, sem voltar pra antes da maior data ja' vista."""
+        hoje = hoje or date.today()
+        return max(hoje, licenca.ultima_data) if licenca.ultima_data else hoje
+
+    @staticmethod
+    def registrar_data(db: Session, hoje: date | None = None) -> None:
+        licenca = LicencaService.obter(db)
+        visto = LicencaService._hoje(licenca, hoje)
+        if visto != licenca.ultima_data:
+            licenca.ultima_data = visto
+            db.commit()
+
+    @staticmethod
     def ler_token(token: str | None, instalacao_id: str) -> dict | None:
         """Conteudo do token, ou None se a assinatura nao confere ou se ele
         e' de outra instalacao."""
@@ -115,7 +129,7 @@ class LicencaService:
             return resposta("DESLIGADA")
 
         licenca = LicencaService.obter(db)
-        hoje = hoje or date.today()
+        hoje = LicencaService._hoje(licenca, hoje)
         dados = LicencaService.ler_token(licenca.token, licenca.instalacao_id)
         if dados and dados["plano"] == "VITALICIO":
             return resposta("ISENTA", plano="VITALICIO", codigo=licenca.instalacao_id)
@@ -161,10 +175,10 @@ class LicencaService:
     @staticmethod
     def dias_gratis(db: Session, hoje: date | None = None) -> int | None:
         """Dias que faltam do periodo gratis (None fora dele)."""
-        hoje = hoje or date.today()
         situacao = LicencaService.situacao(db, hoje)
         if situacao["situacao"] != "TESTE":
             return None
+        hoje = LicencaService._hoje(LicencaService.obter(db), hoje)
         return max(0, (situacao["vence_em"] - hoje).days)
 
     @staticmethod
@@ -192,9 +206,12 @@ class LicencaService:
             "/v1/licenca", {"instalacao": licenca.instalacao_id, **_versao_instalada()}
         )
         token = corpo.get("token")
-        if LicencaService.ler_token(token, licenca.instalacao_id) is None:
+        dados = LicencaService.ler_token(token, licenca.instalacao_id)
+        if dados is None:
             raise Exception("A resposta do servidor de assinaturas não é válida.")
         licenca.token = token
+        # destrava a loja cujo relogio ja' esteve adiantado por engano
+        licenca.ultima_data = dados["emitido_em"]
         db.commit()
         return LicencaService.situacao(db)
 
@@ -252,6 +269,7 @@ def _loop() -> None:
         db = SessionLocal()
         situacao = None
         try:
+            LicencaService.registrar_data(db)
             situacao = LicencaService.situacao(db)["situacao"]
             situacao = LicencaService.verificar(db)["situacao"]
         except Exception as erro:

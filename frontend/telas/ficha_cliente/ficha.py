@@ -19,7 +19,7 @@ from PySide6.QtWidgets import (
     QMessageBox,
 )
 
-from widgets.dialogs.message_dialog import perguntar
+from widgets.dialogs.message_dialog import perguntar, perguntar_exclusao
 from services import api
 from services.movimento_fiado_service import (
     saldo_cliente,
@@ -679,18 +679,33 @@ class FichaClienteDialog(ExecEmPainel, WhatsAppMixin, ObservacoesMixin, Historic
 
         from services.cliente_service import excluir_cliente
 
-        resposta = perguntar(
-            self,
-            "Excluir cliente",
-            f"Deseja desativar o cliente\n\n{self.cliente['nome']} ?", sim="Desativar cliente", nao="Cancelar")
-
-        if resposta != QMessageBox.Yes:
-            return
+        if api.usuario_e_admin():
+            escolha = perguntar_exclusao(
+                self,
+                "Excluir cliente",
+                f"O que fazer com {self.cliente['nome']}?\n\n"
+                "Excluir de vez apaga o cadastro e não tem volta. Só funciona "
+                "se o cliente não tiver compras nem fiado.",
+                pode_inativar=self.cliente.get("ativo", True),
+            )
+            if escolha is None:
+                return
+        else:
+            escolha = "inativar"
+            if perguntar(
+                self,
+                "Excluir cliente",
+                f"Pedir para excluir {self.cliente['nome']}?\n\n"
+                "Um administrador precisa aprovar.",
+                sim="Enviar pedido", nao="Cancelar",
+            ) != QMessageBox.Yes:
+                return
 
         rodar_em_thread(
             self,
             excluir_cliente,
             self.cliente["id"],
+            definitivo=escolha == "definitivo",
             ao_sucesso=self._ao_excluir_cliente_sucesso,
             ao_erro=self._ao_movimento_mutacao_erro,
         )

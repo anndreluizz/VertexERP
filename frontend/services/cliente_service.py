@@ -59,9 +59,10 @@ def atualizar_cliente(cliente_id, dados):
     return put(f"/clientes/{cliente_id}", dados)
 
 
-def excluir_cliente(cliente_id):
+def excluir_cliente(cliente_id, definitivo=False):
+    """Sem definitivo so' inativa (ou pede aprovacao, se nao for admin)."""
 
-    return delete(f"/clientes/{cliente_id}")
+    return delete(f"/clientes/{cliente_id}" + ("/definitivo" if definitivo else ""))
 
 
 def reativar_cliente(cliente_id):

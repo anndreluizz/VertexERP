@@ -333,6 +333,23 @@ def excluir(
     }
 
 
+@router.delete("/{produto_id}/definitivo")
+def excluir_definitivo(
+    produto_id: int,
+    db: Session = Depends(get_db),
+    usuario=Depends(exigir_permissao("produtos.excluir")),
+):
+    try:
+        ok = ProdutoService.excluir_definitivo(db, produto_id)
+    except Exception as e:
+        raise HTTPException(status_code=400, detail=str(e))
+
+    if not ok:
+        raise HTTPException(status_code=404, detail="Produto não encontrado")
+
+    return {"success": True, "message": "Produto excluído de vez."}
+
+
 @router.get(
     "/{kit_id}/itens-kit",
     response_model=list[KitItemResponse],

@@ -266,6 +266,18 @@ def excluir_cliente(
         raise HTTPException(status_code=400, detail=str(e))
 
 
+@router.delete("/{cliente_id}/definitivo")
+def excluir_cliente_definitivo(
+    cliente_id: int,
+    db: Session = Depends(get_db),
+    usuario=Depends(get_current_admin),
+):
+    try:
+        return ClienteService.excluir_definitivo(db, cliente_id)
+    except Exception as e:
+        raise HTTPException(status_code=400, detail=str(e))
+
+
 @router.post("/{cliente_id}/reativar")
 def reativar_cliente(
     cliente_id: int,

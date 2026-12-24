@@ -63,3 +63,19 @@ def _executar(parent, titulo, texto, sim, nao, padrao_sim):
     caixa.setEscapeButton(bt_nao)
     caixa.exec()
     return QMessageBox.Yes if caixa.clickedButton() is bt_sim else QMessageBox.No
+
+
+def perguntar_exclusao(parent, titulo, texto, pode_inativar=True):
+    """"definitivo", "inativar" ou None (desistiu). Enter e Esc cancelam:
+    excluir de vez nao tem volta."""
+    caixa = QMessageBox(QMessageBox.Warning, titulo, texto, QMessageBox.NoButton, parent)
+    bt_definitivo = caixa.addButton("Excluir de vez", QMessageBox.DestructiveRole)
+    bt_inativar = caixa.addButton("Só inativar", QMessageBox.ActionRole) if pode_inativar else None
+    bt_cancelar = caixa.addButton("Cancelar", QMessageBox.RejectRole)
+    caixa.setDefaultButton(bt_cancelar)
+    caixa.setEscapeButton(bt_cancelar)
+    caixa.exec()
+    clicado = caixa.clickedButton()
+    if clicado is bt_definitivo:
+        return "definitivo"
+    return "inativar" if bt_inativar is not None and clicado is bt_inativar else None

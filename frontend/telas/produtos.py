@@ -6,7 +6,7 @@ from telas.cadastro_produto import CadastroProdutoWindow
 from telas.produto_criado import ProdutoCriadoDialog
 from telas.importar_produtos_csv import ImportarProdutosCsvDialog
 
-from widgets.dialogs.message_dialog import perguntar
+from widgets.dialogs.message_dialog import perguntar_exclusao
 from services.categoria_service import listar_categorias
 from services.produto_service import (
     listar_produtos,
@@ -62,7 +62,7 @@ from widgets.estado_vazio import EstadoVazio
 from utils.erros import mensagem_de_erro
 
 
-def _excluir_produtos_em_lote(ids, nomes):
+def _excluir_produtos_em_lote(ids, nomes, definitivo=False):
     """Roda na worker thread -- 1 chamada DELETE por produto,
     sequencial (mesmo padrao de antes, so' que fora da GUI thread
     agora). Sem UI otimista: a linha some da tabela so' depois do
@@ -71,10 +71,16 @@ def _excluir_produtos_em_lote(ids, nomes):
     side pra sumir e voltar."""
     falhas = []
     for produto_id, nome in zip(ids, nomes):
-        response = excluir_produto(produto_id)
+        response = excluir_produto(produto_id, definitivo=definitivo)
         if response.status_code != 200:
             falhas.append(nome)
-    return falhas, len(ids)
+    return falhas, len(ids), definitivo
+
+
+_EXPLICA_EXCLUIR = (
+    "Excluir de vez apaga o cadastro e não tem volta. Só funciona se o "
+    "produto nunca foi vendido, comprado ou contado."
+)
 
 
 def _buscar_dados_produtos():
@@ -1242,12 +1248,14 @@ class Produtos(QWidget):
         if len(selecionados) > 3:
             nomes += f" e mais {len(selecionados) - 3}"
 
-        resposta = perguntar(
+        escolha = perguntar_exclusao(
             self,
             "Excluir produtos",
-            f"Deseja excluir {len(selecionados)} produto(s)?\n\n{nomes}", sim="Excluir produtos", nao="Cancelar")
+            f"O que fazer com {len(selecionados)} produto(s)?\n\n{nomes}\n\n{_EXPLICA_EXCLUIR}",
+            pode_inativar=any(p.get("ativo", True) for p in selecionados),
+        )
 
-        if resposta != QMessageBox.Yes:
+        if escolha is None:
             return
 
         self._definir_excluindo(True, len(selecionados))
@@ -1257,6 +1265,7 @@ class Produtos(QWidget):
             _excluir_produtos_em_lote,
             [p["id"] for p in selecionados],
             [p["nome"] for p in selecionados],
+            escolha == "definitivo",
             ao_sucesso=self._ao_excluir_selecionados_sucesso,
             ao_erro=self._ao_excluir_selecionados_erro,
             ao_finalizar=self._ao_excluir_selecionados_finalizado,
@@ -1275,7 +1284,7 @@ class Produtos(QWidget):
 
     def _ao_excluir_selecionados_sucesso(self, resultado):
 
-        falhas, total = resultado
+        falhas, total, definitivo = resultado
 
         self.carregar()
 
@@ -1283,11 +1292,15 @@ class Produtos(QWidget):
             QMessageBox.critical(
                 self,
                 "Erro",
-                "Não foi possível excluir: " + ", ".join(falhas),
+                "Não foi possível excluir: " + ", ".join(falhas)
+                + (
+                    "\n\nProduto que já foi vendido, comprado ou contado só "
+                    "pode ser inativado." if definitivo else ""
+                ),
             )
         else:
             informar(
-                self, "Sucesso", f"{total} produto(s) excluído(s)."
+                self, "Sucesso", f"{total} produto(s) " + ("excluído(s) de vez." if definitivo else "inativado(s).")
             )
 
     def _ao_excluir_selecionados_erro(self, erro):
@@ -1558,24 +1571,25 @@ class Produtos(QWidget):
 
     def _excluir_um(self, produto):
 
-        resposta = perguntar(
+        escolha = perguntar_exclusao(
             self,
             "Excluir produto",
-            f"Deseja excluir o produto\n\n{produto['nome']} ?", sim="Excluir produto", nao="Cancelar")
+            f"O que fazer com {produto['nome']}?\n\n{_EXPLICA_EXCLUIR}",
+            pode_inativar=produto.get("ativo", True),
+        )
 
-        if resposta != QMessageBox.Yes:
+        if escolha is None:
             return
 
-        response = excluir_produto(
-            produto["id"]
-        )
+        definitivo = escolha == "definitivo"
+        response = excluir_produto(produto["id"], definitivo=definitivo)
 
         if response.status_code == 200:
 
             informar(
                 self,
                 "Sucesso",
-                "Produto excluído."
+                "Produto excluído de vez." if definitivo else "Produto inativado."
             )
 
             self.carregar()

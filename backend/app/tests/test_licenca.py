@@ -110,6 +110,24 @@ def test_relogio_atrasado_nao_estica_o_prazo(db, ligada):
     assert LicencaService.situacao(db, hoje=dias(-25))["situacao"] == "LIMITADA"
 
 
+def test_relogio_atrasado_sem_internet_nao_estica_o_periodo_gratis(db, ligada):
+    gravar(db)
+    LicencaService.registrar_data(db, hoje=dias(20))
+    LicencaService.registrar_data(db, hoje=dias(1))
+    assert LicencaService.dias_gratis(db, hoje=dias(1)) == 10
+    LicencaService.registrar_data(db, hoje=dias(41))
+    assert LicencaService.situacao(db, hoje=dias(1))["pode_vender"] is False
+
+
+def test_servidor_acerta_relogio_que_esteve_adiantado(client, auth_headers, db, ligada):
+    gravar(db)
+    LicencaService.registrar_data(db, hoje=dias(900))
+    assert LicencaService.situacao(db)["pode_vender"] is False
+    with _resposta({"token": token(dias(30), plano="TESTE")}):
+        r = client.post("/licenca/verificar", headers=auth_headers).json()
+    assert (r["situacao"], r["pode_vender"]) == ("TESTE", True)
+
+
 def test_limitada_bloqueia_so_venda_nova(client, auth_headers, db, produto, cliente, caixa_aberto, ligada):
     gravar(db, inicio_teste=dias(-41))
     r = vender(client, auth_headers, produto)

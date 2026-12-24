@@ -21,3 +21,7 @@ class Licenca(Base):
 
     # ultima resposta ASSINADA do servidor de licencas
     token: Mapped[str | None] = mapped_column(Text, nullable=True)
+
+    # maior data ja' vista neste PC: atrasar o relogio nao estica o prazo.
+    # Conferencia com o servidor acerta pela data dele.
+    ultima_data: Mapped[date | None] = mapped_column(Date, nullable=True)

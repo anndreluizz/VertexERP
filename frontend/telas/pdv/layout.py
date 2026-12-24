@@ -301,6 +301,7 @@ class LayoutMixin:
             font-size:{tokens.TAMANHO_SM}px; font-weight:700;
         """)
         layout.addWidget(self.lbl_relogio_pdv)
+        layout.addSpacing(56)  # lugar da bolinha de suporte
 
         self._timer_relogio_pdv = QTimer(self)
         self._timer_relogio_pdv.timeout.connect(self._atualizar_relogio_pdv)

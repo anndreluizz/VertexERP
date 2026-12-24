@@ -28,6 +28,7 @@ from design.widgets import (
     CampoTexto,
     DialogoPadrao,
 )
+from telas.assinatura import avisar_bloqueio
 from telas.ficha_cliente.comum import _botao_data_rapida, _dia_com_hora_atual
 from utils.erros import mensagem_de_erro
 
@@ -662,6 +663,9 @@ class LancarFiadoDialog(DialogoPadrao):
     def _ao_enviar_fiado_sucesso(self, response):
         if response.status_code in (200, 201):
             self.accept()
+        elif response.status_code == 402:
+            if avisar_bloqueio(self):
+                self.reject()
         else:
             try:
                 erro = response.json()["detail"]

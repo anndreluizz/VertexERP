@@ -320,6 +320,7 @@ class Configuracoes(PaginasMixin, ImpressoraMixin, LojasMixin, BackupMixin, QWid
         self.bt_salvar.setToolTip("Ctrl+S")
         self.bt_salvar.clicked.connect(self.salvar)
         rodape_layout.addWidget(self.bt_salvar)
+        rodape_layout.addSpacing(56)  # lugar da bolinha de suporte
 
         layout.addWidget(self.barra_salvar)
 

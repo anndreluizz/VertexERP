@@ -7,6 +7,7 @@ from app.auth.dependencies import (
     resolver_loja_id,
     usuario_tem_permissao,
 )
+from app.api.v1.licenca import exigir_licenca_para_vender
 from app.auth.dependencies import get_db
 from app.schemas.movimento_fiado import (
     FichaFiadoResponse,
@@ -51,6 +52,8 @@ def criar_movimento(
     usuario=Depends(get_current_user),
 ):
     _exigir_permissao_se_abate_sem_dinheiro(db, usuario, dados)
+    if dados.registrar_venda:  # "compra fiada" da ficha e' venda nova
+        exigir_licenca_para_vender(db)
 
     try:
         movimento = MovimentoFiadoService.criar(

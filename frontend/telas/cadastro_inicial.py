@@ -30,8 +30,11 @@ from design.login_visual import (
     Onda,
     forca,
 )
+from design.widgets import estilo_checkbox
+from services import api
 from services.api import atualizar_configuracoes, cadastrar_usuario, configuracoes, login, me
 from services.worker import em_paralelo, rodar_em_thread
+from telas.termos import rotulo_com_links
 from utils.acessibilidade import movimento_reduzido
 from utils.validacao import email_valido
 from utils.erros import mensagem_de_erro
@@ -166,6 +169,10 @@ class CadastroInicialWindow(QWidget):
         self.campos = []
         self.eh_primeiro_usuario = True
         self.ir(0)
+        rodar_em_thread(self, api.dias_gratis, ao_sucesso=self._ao_convite)
+
+    def _ao_convite(self, dias):
+        self._fundo.mostrar_gratis(dias)
 
     def resizeEvent(self, event):
         super().resizeEvent(event)
@@ -333,12 +340,11 @@ class CadastroInicialWindow(QWidget):
                 lay.addSpacing(8)
 
         if p.get("termos"):
-            self.termos = QCheckBox("Aceito os Termos de uso e a Política de Privacidade")
-            self.termos.setStyleSheet(
-                f"background:transparent;color:{T.TEXTO_SECUNDARIO};font-size:{T.TAMANHO_SM}px;"
-            )
+            self.termos = QCheckBox("Li e aceito os termos")
+            self.termos.setStyleSheet(estilo_checkbox())
             self.termos.setCursor(Qt.PointingHandCursor)
             lay.addWidget(self.termos)
+            lay.addWidget(rotulo_com_links("Leia os ", self, Qt.AlignLeft))
             lay.addSpacing(6)
         if p.get("logo"):
             b = QPushButton("  Escolher a logo da loja")

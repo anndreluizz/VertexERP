@@ -513,6 +513,7 @@ class Produtos(QWidget):
         rodape.addWidget(self.lbl_resumo_rodape)
         rodape.addSpacing(12)
         rodape.addWidget(self.bt_atualizar)
+        rodape.addSpacing(56)  # lugar da bolinha de suporte
 
         layout.addLayout(rodape)
 

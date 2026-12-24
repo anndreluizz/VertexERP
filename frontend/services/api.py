@@ -338,6 +338,18 @@ def existe_usuario():
     return response.json().get("data", {}).get("existe", True)
 
 
+def dias_gratis():
+    """Dias que faltam do periodo gratis, pra tela de login: como
+    existe_usuario, roda sem TOKEN. None = nao mostra nada."""
+
+    response = _requisitar(requests.get, f"{URL}/licenca/convite", timeout=5)
+
+    if response.status_code != 200:
+        return None
+
+    return response.json().get("dias_gratis")
+
+
 def cadastrar_usuario(nome, email, senha):
 
     return _requisitar(

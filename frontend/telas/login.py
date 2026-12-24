@@ -23,7 +23,8 @@ from widgets.dialogs.message_dialog import perguntar
 from design import tokens
 from design.fonts import familia_titulo
 from design.icons import icone
-from design.login_visual import BotaoEntrar, Fundo, Onda
+from design.login_visual import BotaoEntrar, FundoLogin, Onda
+from design.widgets import estilo_checkbox
 from services import api
 from services.api import login, me, configuracoes
 from services.preferencias_service import carregar_tema_escuro, salvar_tema_escuro
@@ -31,7 +32,7 @@ from services.worker import rodar_em_thread, em_paralelo
 from utils.acessibilidade import movimento_reduzido
 from telas.verificar_2fa import Verificar2FADialog
 from telas.principal import PrincipalWindow
-from widgets.toast import informar
+from telas.termos import rotulo_com_links
 
 
 def _saudacao():
@@ -80,7 +81,7 @@ class LoginWindow(QWidget):
         raiz.setContentsMargins(0, 0, 0, 0)
         raiz.setSpacing(0)
 
-        self._fundo = Fundo()
+        self._fundo = FundoLogin()
         raiz.addWidget(self._fundo, 58)
 
         self._painel = QWidget()
@@ -101,6 +102,11 @@ class LoginWindow(QWidget):
         self._tremor_i = 0
 
         self.usuario.setFocus()
+        # sem ao_erro: servidor fora do ar fica com o painel de sempre
+        rodar_em_thread(self, api.dias_gratis, ao_sucesso=self._ao_convite)
+
+    def _ao_convite(self, dias):
+        self._fundo.mostrar_gratis(dias)
 
     def resizeEvent(self, event):
         super().resizeEvent(event)
@@ -213,9 +219,7 @@ class LoginWindow(QWidget):
         self.manter_conectado = QCheckBox("Manter conectado")
         self.manter_conectado.setChecked(True)
         self.manter_conectado.setCursor(Qt.PointingHandCursor)
-        self.manter_conectado.setStyleSheet(
-            f"background:transparent;color:{tokens.TEXTO_SECUNDARIO};font-size:{tokens.TAMANHO_SM}px;"
-        )
+        self.manter_conectado.setStyleSheet(estilo_checkbox())
         bt_esqueceu = self._link("Esqueceu a senha?", tokens.PRIMARIA, tokens.PRIMARIA_HOVER, tokens.TAMANHO_SM)
         bt_esqueceu.clicked.connect(self.esqueceu_senha)
         opcoes.addWidget(self.manter_conectado)
@@ -242,6 +246,8 @@ class LoginWindow(QWidget):
         primeira.addWidget(bt_cadastrar)
         primeira.addStretch()
         lay.addLayout(primeira)
+        lay.addSpacing(16)
+        lay.addWidget(rotulo_com_links("Ao entrar, você concorda com os ", self))
         lay.addStretch(4)
 
         rodape = QHBoxLayout()
@@ -381,11 +387,9 @@ class LoginWindow(QWidget):
 
     def esqueceu_senha(self):
 
-        informar(
-            self,
-            "Esqueceu a senha?",
-            "Entre em contato com o suporte pra redefinir sua senha.",
-        )
+        from telas.suporte import DialogoSuporte
+
+        DialogoSuporte(busca="esqueci senha", parent=self).exec()
 
     def configurar_servidor(self):
 

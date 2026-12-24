@@ -17,9 +17,13 @@ from telas.configuracoes import Configuracoes
 from telas.caixa_bloqueado import CaixaBloqueadoDialog
 from telas.abrir_caixa import AbrirCaixaWindow
 from telas.trocar_senha import TrocarSenhaDialog
+from telas.assinatura import DialogoPagamentoEfetuado, TelaAssinatura
+from telas.boas_vindas import PASSOS, PassoAPasso
+from telas.suporte import BolinhaSuporte, PainelSuporte
 
 import os
 import sys
+from datetime import date
 
 from PySide6.QtCore import Qt, QTimer, Signal
 from PySide6.QtGui import QShortcut, QKeySequence
@@ -44,7 +48,9 @@ from design.navegacao import BarraMenu, CHAVE_INICIO
 from design.header import Header
 from design.janela import pintar_barra_titulo
 from design.widgets import BotaoSecundario, PilhaPaginas
-from services import api, atualizacao_terminal, backup_service
+from services import (
+    api, atualizacao_terminal, backup_service, licenca_service, preferencias_service,
+)
 from services.caixa_service import caixa_aberto, abrir_caixa
 from services.preferencias_service import salvar_tema_escuro
 from services.worker import rodar_em_thread
@@ -64,6 +70,8 @@ _INTERVALO_CONEXAO_MS = 20_000
 _ATRASO_PRIMEIRA_CHECAGEM_BACKUP_MS = 60_000
 _ATRASO_CHECAGEM_TERMINAL_MS = 15_000
 _INTERVALO_BACKUP_MS = 30 * 60_000
+_ATRASO_CHECAGEM_LICENCA_MS = 1_500  # cedo: as boas-vindas saem daqui
+_INTERVALO_LICENCA_MS = 30 * 60_000
 
 
 class FaixaAvisoBackup(QFrame):
@@ -74,6 +82,7 @@ class FaixaAvisoBackup(QFrame):
     (BackupService.alerta)."""
 
     ver_backups = Signal()
+    TEXTO_BOTAO = "Ver backups"
 
     def __init__(self, parent=None):
         super().__init__(parent)
@@ -100,9 +109,9 @@ class FaixaAvisoBackup(QFrame):
         """)
         layout.addWidget(self.lbl_mensagem, stretch=1)
 
-        bt_ver = BotaoSecundario("Ver backups")
-        bt_ver.clicked.connect(self.ver_backups)
-        layout.addWidget(bt_ver)
+        self.bt_ver = BotaoSecundario(self.TEXTO_BOTAO)
+        self.bt_ver.clicked.connect(self.ver_backups)
+        layout.addWidget(self.bt_ver)
 
         bt_fechar = QPushButton()
         bt_fechar.setIcon(icone("x", cor=tokens.ALERTA_TEXTO, tamanho=16))
@@ -121,6 +130,25 @@ class FaixaAvisoBackup(QFrame):
         self.setVisible(bool(alerta))
 
 
+class FaixaAvisoAssinatura(FaixaAvisoBackup):
+    """Mesma faixa, pra mensalidade do Vertex. Quem nao e' admin so' ve
+    quando a venda ja' travou -- pagar nao e' com ele."""
+
+    TEXTO_BOTAO = "Ver assinatura"
+
+    def __init__(self, admin, parent=None):
+        super().__init__(parent)
+        self._admin = admin
+        self.bt_ver.setVisible(admin)
+
+    def definir_status(self, dados):
+        aviso = dados.get("aviso") if isinstance(dados, dict) else None
+        if not self._admin and (not aviso or dados.get("pode_vender", True)):
+            aviso = None
+        self.lbl_mensagem.setText(aviso or "")
+        self.setVisible(bool(aviso))
+
+
 # telas que exigem permissao (ver app/auth/permissoes.py); "admin" =
 # so' administrador. Sem financeiro.ver o usuario e' Vendedor.
 PERMISSAO_TELA = {
@@ -134,6 +162,7 @@ PERMISSAO_TELA = {
     "relatorios": "financeiro.ver",
     "inteligencia": "bi.ver",
     "config": "admin",
+    "assinatura": "admin",
 }
 
 
@@ -246,11 +275,19 @@ class PrincipalWindow(QMainWindow):
         self.header.solicitou_trocar_senha.connect(self._abrir_trocar_senha)
         self.header.tema_alternado.connect(self._alternar_tema)
         self.header.solicitou_configuracoes.connect(lambda: self._navegar("config"))
+        self.header.solicitou_assinatura.connect(self._abrir_assinatura)
+        self.header.solicitou_ajuda.connect(self._abrir_passo_a_passo)
+        self.header.solicitou_suporte.connect(self._abrir_suporte)
+        self._licenca, self._nome_loja, self._suporte = {}, config.get("nome_loja") or "", None
         self.menu.anexar(self.header)
 
         self.faixa_backup = FaixaAvisoBackup()
         self.faixa_backup.ver_backups.connect(self._abrir_aba_backup)
         layout_central.addWidget(self.faixa_backup)
+
+        self.faixa_assinatura = FaixaAvisoAssinatura(bool(info_usuario.get("admin")))
+        self.faixa_assinatura.ver_backups.connect(self._abrir_assinatura)
+        layout_central.addWidget(self.faixa_assinatura)
 
         self.paginas = PilhaPaginas()
         layout_central.addWidget(self.paginas, stretch=1)
@@ -258,8 +295,19 @@ class PrincipalWindow(QMainWindow):
         # as demais telas sao criadas so' na 1a vez que abrem (ver __getattr__):
         # criar as 17 de uma vez travava o arranque por ~5 s ("nao esta respondendo")
         self._usuario_id = info_usuario.get("id")
+        self._primeiro_nome = (info_usuario.get("nome") or "").split(" ")[0]
+        self._admin = bool(info_usuario.get("admin"))
+        self._passo_a_passo = None
 
         layout.addWidget(area_central, stretch=1)
+
+        self.bolinha = BolinhaSuporte(
+            central, preferencias_service.carregar(self._usuario_id, "suporte_canto"),
+        )
+        self.bolinha.clicada.connect(self._abrir_suporte)
+        self.bolinha.movida.connect(
+            lambda canto: preferencias_service.salvar(self._usuario_id, "suporte_canto", canto)
+        )
 
         self._exibir_pagina(CHAVE_INICIO, self.dashboard)
         # o foco inicial nao fica no 1o item do menu (sem anel de teclado ao abrir)
@@ -298,6 +346,11 @@ class PrincipalWindow(QMainWindow):
         # (no PC-servidor quem atualiza e' o launcher; ver atualizacao_terminal)
         QTimer.singleShot(_ATRASO_CHECAGEM_TERMINAL_MS, self._checar_atualizacao_terminal)
 
+        self._timer_licenca = QTimer(self)
+        self._timer_licenca.timeout.connect(self._checar_licenca)
+        self._timer_licenca.start(_INTERVALO_LICENCA_MS)
+        QTimer.singleShot(_ATRASO_CHECAGEM_LICENCA_MS, self._checar_licenca)
+
         if info_usuario.get("admin"):
             self._timer_backup = QTimer(self)
             self._timer_backup.timeout.connect(self._checar_backup)
@@ -330,6 +383,7 @@ class PrincipalWindow(QMainWindow):
         "relatorios": lambda s: Relatorios(),
         "inteligencia": lambda s: InteligenciaNegocios(),
         "config": lambda s: Configuracoes(),
+        "assinatura": lambda s: TelaAssinatura(),
     }
 
     def __getattr__(self, nome):
@@ -365,6 +419,10 @@ class PrincipalWindow(QMainWindow):
             pagina.loja_atualizada.connect(
                 lambda loja: self.setWindowTitle(f"Vertex ERP · {loja}")
             )
+
+        elif nome == "assinatura":
+            # pagou: a faixa e o botao do topo somem na hora
+            pagina.pagina.situacao_mudou.connect(self._ao_licenca)
 
         # "Voltar" das telas leva pro Início
         if nome in (
@@ -475,6 +533,97 @@ class PrincipalWindow(QMainWindow):
         self.config._backups_carregados = False
         self.config._selecionar_aba(8)
 
+    def _checar_licenca(self):
+        # sem ao_erro: servidor antigo ou fora do ar nao vira aviso de cobranca
+        rodar_em_thread(
+            self,
+            licenca_service.consultar,
+            ao_sucesso=self._ao_licenca,
+        )
+
+    def _abrir_suporte(self):
+        # sem travar a janela: da' pra ler a resposta e ir fazendo na tela
+        if self._suporte is not None:  # segundo clique na bolinha fecha
+            self._suporte.close()
+            return
+        cobranca = self._admin and self._licenca.get("situacao") not in (None, "DESLIGADA", "ISENTA")
+        self._suporte = PainelSuporte(
+            self.bolinha, self._nome_loja, self._licenca.get("codigo") or "", cobranca,
+        )
+        self._suporte.finished.connect(self._suporte.deleteLater)
+        self._suporte.finished.connect(lambda _: setattr(self, "_suporte", None))
+        self._suporte.show()
+        self._suporte.raise_()
+        self._suporte.campo.setFocus()
+
+    def _ao_licenca(self, dados):
+        self._licenca = dados
+        self.faixa_assinatura.definir_status(dados)
+        self.header.definir_assinatura(dados)
+        self._avisar_pagamento(dados)
+        # boas-vindas: uma vez so', pra quem esta' comecando e parado no Inicio
+        if (
+            self._admin and dados.get("situacao") == "TESTE"
+            and self.menu.atual == CHAVE_INICIO
+            and QApplication.activeModalWidget() is None
+            and not preferencias_service.carregar(self._usuario_id, "boas_vindas_vista", False)
+        ):
+            preferencias_service.salvar(self._usuario_id, "boas_vindas_vista", True)
+            self._abrir_passo_a_passo(dados)
+
+    def _avisar_pagamento(self, dados):
+        """Uma vez por pagamento, mesmo que ele caia com o Vertex fechado
+        (boleto). Guarda o ultimo vencimento visto pra saber o que mudou."""
+        atual = [dados.get("plano"), dados.get("vence_em")]
+        if not self._admin or not all(atual):
+            return
+        visto = preferencias_service.carregar(self._usuario_id, "assinatura_vista")
+        if visto == atual:
+            return
+        pagou = bool(visto) and dados.get("situacao") == "ATIVA" and (
+            visto[0] == "TESTE" or atual[1] > visto[1]
+        )
+        if pagou and QApplication.activeModalWidget() is not None:
+            return  # no meio de outra janela: avisa na proxima conferencia
+        preferencias_service.salvar(self._usuario_id, "assinatura_vista", atual)
+        if pagou:
+            DialogoPagamentoEfetuado(dados, self).exec()
+
+    def _abrir_assinatura(self):
+        if pode_abrir_tela("assinatura"):
+            self._exibir_pagina("assinatura", self.assinatura)
+
+    def _abrir_passo_a_passo(self, licenca=None):
+        if self._passo_a_passo is not None:
+            return
+        dias, ate = None, ""
+        if licenca:
+            try:
+                vence = date.fromisoformat(licenca["vence_em"])
+                dias, ate = (vence - date.today()).days, vence.strftime("%d/%m/%Y")
+            except (KeyError, TypeError, ValueError):
+                pass
+        passos = [p for p in PASSOS if pode_abrir_tela(p[0]) and self.menu.item(p[0])]
+        self._passo_a_passo = PassoAPasso(
+            self, self.menu, passos, self._mostrar_no_passo, dias, ate, self._primeiro_nome,
+        )
+        self._passo_a_passo.terminou.connect(self._fim_passo_a_passo)
+        self._passo_a_passo.abrir()
+
+    def _mostrar_no_passo(self, chave):
+        # direto na tela: ir_para_pdv pergunta do caixa no meio da explicacao
+        self._exibir_pagina(chave, self._pagina(chave))
+
+    def _fim_passo_a_passo(self, chave):
+        self._passo_a_passo = None
+        self._navegar(chave)
+
+    def resizeEvent(self, evento):
+        super().resizeEvent(evento)
+        header = self.__dict__.get("header")
+        if header is not None:
+            header.compactar(self.width() < 1360)
+
     def _checar_conexao(self):
         rodar_em_thread(
             self,
@@ -504,6 +653,8 @@ class PrincipalWindow(QMainWindow):
             self.contagem_estoque.carregar()
         elif chave == "conciliacao_bancaria":
             self.conciliacao_bancaria.carregar()
+        elif chave == "assinatura":
+            self.assinatura.carregar()
 
         self.paginas.setCurrentWidget(pagina)
         self.header.definir_titulo(self._titulos.get(chave, ""))

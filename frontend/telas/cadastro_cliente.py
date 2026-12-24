@@ -23,6 +23,7 @@ from design.widgets import (
     BotaoPrimario, CampoTexto, DialogoPadrao, campo_rotulado, grade_formulario,
     titulo_secao,
 )
+from services import api
 from services.cliente_service import (
     cadastrar_cliente,
     atualizar_cliente,
@@ -338,6 +339,14 @@ class CadastroClienteDialog(ExecEmPainel, ProtegeAlteracoes, DialogoPadrao):
         self.estado.setText(cliente.get("estado") or "")
         self.chk_ativo.setChecked(cliente.get("ativo", True))
         self._exibir_avatar_padrao()
+
+        # o backend recusa os dois; aqui so' evita a pessoa tentar
+        if cliente.get("ativo", True) and not api.usuario_e_admin():
+            self.chk_ativo.setEnabled(False)
+            self.chk_ativo.setToolTip("Para desativar, use Excluir: um administrador aprova.")
+        if not api.usuario_tem_permissao("clientes.limite_credito"):
+            self.limite_credito.setEnabled(False)
+            self.limite_credito.setToolTip("Seu perfil não altera o limite de crédito.")
 
         if cliente.get("limite_credito") is not None:
             self.limite_credito.setText(

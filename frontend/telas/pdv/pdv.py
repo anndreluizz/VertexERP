@@ -20,7 +20,7 @@ from services.produto_service import (
 )
 from services.pdv_service import buscar_produto, pesquisar_produtos
 from services.caixa_service import caixa_aberto
-from services.api import me
+from services.api import me, usuario_tem_permissao
 from services import preferencias_service
 from PySide6.QtCore import Qt, QTimer, Signal, QEvent
 from PySide6.QtGui import (
@@ -751,6 +751,22 @@ class PDV(LayoutMixin, CarrinhoMixin, VendasSuspensasMixin, OrcamentoMixin, Suge
             )
             return
 
+        # mesma regra do backend (venda_service.DESCONTO_LIVRE): avisa antes
+        # de abrir o pagamento, e nao depois de o cliente ja' ter pago
+        desconto_liquido = round(self.desconto_valor - self.acrescimo_valor, 2)
+        subtotal = self._total_bruto + self.desconto_valor - self.acrescimo_valor
+        if (
+            desconto_liquido > subtotal * 0.10 + 0.005
+            and not usuario_tem_permissao("vendas.alterar_preco")
+        ):
+            QMessageBox.warning(
+                self,
+                "Aviso",
+                "Desconto acima de 10% precisa de autorização. Peça a um "
+                "administrador ou diminua o desconto."
+            )
+            return
+
         # PagamentoWindow e' so' local (forma de pagamento, troco...),
         # sem chamada de rede -- fica sincrono/modal mesmo, so' a
         # submissao da venda em si (dali pra baixo) vai pra thread.
@@ -779,8 +795,6 @@ class PDV(LayoutMixin, CarrinhoMixin, VendasSuspensasMixin, OrcamentoMixin, Suge
 
         self._venda_pagamento_tela = tela
         self._venda_total_em_andamento = total
-
-        desconto_liquido = self.desconto_valor - self.acrescimo_valor
 
         # Mesma chave em todo reenvio deste carrinho: se a resposta se
         # perder (timeout/rede) e o caixa clicar de novo, o backend

@@ -94,19 +94,28 @@ class MovimentoCaixaService:
         limit: int = 100,
         loja_id: int | None = None,
         data_inicio=None,
+        dono_id: int | None = None,
     ):
-        return MovimentoCaixaRepository.listar(db, skip, limit, loja_id, data_inicio)
+        return MovimentoCaixaRepository.listar(
+            db, skip, limit, loja_id, data_inicio, dono_id
+        )
 
     @staticmethod
     def listar_por_caixa(
         db: Session,
         caixa_id: int,
+        loja_id: int | None = None,
+        dono_id: int | None = None,
     ):
         return MovimentoCaixaRepository.listar_por_caixa(
-            db,
-            caixa_id
+            db, caixa_id, loja_id, dono_id
         )
 
     @staticmethod
-    def listar_por_tipo(db: Session, tipo: str):
-        return MovimentoCaixaRepository.listar_por_tipo(db, tipo)
+    def listar_por_tipo(
+        db: Session,
+        tipo: str,
+        loja_id: int | None = None,
+        dono_id: int | None = None,
+    ):
+        return MovimentoCaixaRepository.listar_por_tipo(db, tipo, loja_id, dono_id)

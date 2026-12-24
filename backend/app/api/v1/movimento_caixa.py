@@ -2,7 +2,12 @@ from datetime import date
 from fastapi import APIRouter, Depends, HTTPException, Query
 from sqlalchemy.orm import Session
 
-from app.auth.dependencies import get_current_user, loja_para_leitura, resolver_loja_id
+from app.auth.dependencies import (
+    get_current_user,
+    loja_para_leitura,
+    resolver_loja_id,
+    usuario_tem_permissao,
+)
 from app.auth.dependencies import get_db
 from app.schemas.movimento_caixa import (
     MovimentoCaixaCreate,
@@ -16,6 +21,12 @@ router = APIRouter(
     prefix="/movimentos-caixa",
     tags=["Movimentos Caixa"],
 )
+
+def _so_do_usuario(db, usuario) -> int | None:
+    """Sem financeiro.ver (Vendedor), so' os movimentos dos proprios
+    caixas -- mesma regra de /caixa e /vendas. None = sem esse filtro."""
+    return None if usuario_tem_permissao(db, usuario, "financeiro.ver") else usuario.id
+
 
 @router.post("/", response_model=MovimentoCaixaResponse)
 def criar_movimento(
@@ -51,7 +62,9 @@ def listar_movimentos(
     usuario=Depends(get_current_user),
 ):
     loja_id = loja_para_leitura(usuario, loja_id)
-    movimentos = MovimentoCaixaService.listar(db, skip, limit, loja_id, data_inicio)
+    movimentos = MovimentoCaixaService.listar(
+        db, skip, limit, loja_id, data_inicio, _so_do_usuario(db, usuario)
+    )
 
     return [
         MovimentoCaixaResponse.model_validate(m)
@@ -71,6 +84,8 @@ def listar_por_caixa(
     movimentos = MovimentoCaixaService.listar_por_caixa(
         db,
         caixa_id,
+        loja_para_leitura(usuario),
+        _so_do_usuario(db, usuario),
     )
 
     return [
@@ -88,7 +103,9 @@ def listar_por_tipo(
     db: Session = Depends(get_db),
     usuario=Depends(get_current_user),
 ):
-    movimentos = MovimentoCaixaService.listar_por_tipo(db, tipo)
+    movimentos = MovimentoCaixaService.listar_por_tipo(
+        db, tipo, loja_para_leitura(usuario), _so_do_usuario(db, usuario)
+    )
 
     return [
         MovimentoCaixaResponse.model_validate(m)

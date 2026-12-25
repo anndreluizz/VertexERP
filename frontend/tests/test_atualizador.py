@@ -9,6 +9,8 @@ import importlib
 import io
 import json
 import os
+import re
+import subprocess
 import sys
 import time
 import zipfile
@@ -282,6 +284,28 @@ def test_sem_internet_nao_incomoda(atualizador, tmp_path):
         str(tmp_path), perguntar, lambda *a: None, buscar=buscar,
     )
     assert "sem rede" in (tmp_path / "atualizacao_log.txt").read_text(encoding="utf-8")
+
+
+@pytest.mark.parametrize("final, completo", [
+    ("-- PostgreSQL database dump complete\n--\n\n", True),
+    ("-- PostgreSQL database dump complete\n--\n\n\\unrestrict lVTctoQAfj\n\n", True),
+    ("COPY public.vendas (id) FROM stdin;\n1\n", False),
+    ("", False),
+])
+def test_atualizar_ps1_reconhece_backup_completo(tmp_path, final, completo):
+    """Com o pg_dump 17.6+ todo backup parecia incompleto e a loja nao
+    conseguia atualizar ("O backup do banco falhou")."""
+    with open(os.path.join(_RAIZ, "scripts", "atualizar.ps1"), encoding="utf-8-sig") as arquivo:
+        funcao = re.search(r"^function Backup-Completo.*?^}", arquivo.read(), re.M | re.S).group()
+    dump = tmp_path / "antes.sql"
+    dump.write_text(final)
+    teste = tmp_path / "teste.ps1"
+    teste.write_text(f"{funcao}\nBackup-Completo '{dump}'\n", encoding="utf-8-sig")
+    saida = subprocess.run(
+        ["powershell", "-NoProfile", "-ExecutionPolicy", "Bypass", "-File", str(teste)],
+        capture_output=True, text=True,
+    )
+    assert saida.stdout.strip() == str(completo)
 
 
 def test_instalacao_roda_mesmo_o_atualizar_ps1(atualizador, tmp_path):

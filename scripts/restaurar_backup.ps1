@@ -71,7 +71,10 @@ try {
 
     # so' importa pro banco do Vertex (porta padrao) -- um Postgres de
     # teste em outra porta nao e' usado pelo sistema aberto
-    $abertos = Get-Process -Name "VertexERP", "VertexERP-Backend", "VertexERP-Frontend" -ErrorAction SilentlyContinue
+    $abertos = Get-Process -Name "VertexERP", "VertexERP-Backend", "VertexERP-Frontend" -ErrorAction SilentlyContinue |
+        # Vertex de outra pasta (ex.: um terminal) usa outro banco; sem
+        # caminho visivel, na duvida conta como aberto
+        Where-Object { -not $_.Path -or $_.Path.StartsWith($Raiz.TrimEnd("\") + "\", [StringComparison]::OrdinalIgnoreCase) }
     if ($abertos -and $Porta -eq "5442") {
         throw "O Vertex ERP ainda esta aberto. Feche o sistema (e finalize VertexERP.exe no Gerenciador de Tarefas) antes de restaurar."
     }

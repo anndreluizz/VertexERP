@@ -92,6 +92,11 @@ function Servidor-Subiu {
     return $false
 }
 
+function Backup-Completo($arquivo) {
+    # o pg_dump novo (17.6+) escreve um \unrestrict DEPOIS do "dump complete"
+    [bool]((Get-Content $arquivo -Tail 20) -match "PostgreSQL database dump complete")
+}
+
 function Remover($caminho) {
     # Remove-Item nao apaga arquivo com caminho > 260 caracteres (tem
     # varios dentro do _internal do PyInstaller); o prefixo \\?\ aceita
@@ -133,7 +138,7 @@ try {
     New-Item -ItemType Directory -Force $pastaBackup | Out-Null
     $backup = Join-Path $pastaBackup ("antes_{0}_{1}.sql" -f $Versao, (Get-Date -Format "yyyyMMdd_HHmmss"))
     & (Join-Path $Raiz "postgres-portable\bin\pg_dump.exe") -h 127.0.0.1 -p $portaBanco -U postgres -F p -f $backup vertexerp
-    if ($LASTEXITCODE -ne 0 -or -not ((Get-Content $backup -Tail 3) -match "dump complete")) {
+    if ($LASTEXITCODE -ne 0 -or -not (Backup-Completo $backup)) {
         throw "O backup do banco falhou -- nada foi alterado."
     }
     Log "backup: $backup"

@@ -1,6 +1,6 @@
 """Divide o pacote da versao em partes e escreve o ultima.json que o
 atualizador.py das lojas consulta (o Cloudflare aceita ate' 25 MiB por
-arquivo).
+arquivo). Precisa do <pacote>.assinatura ao lado (assinar.py).
 
 Uso: python preparar.py VertexERP-<versao>.zip notas.txt
 """
@@ -38,6 +38,7 @@ def preparar(origem, notas, destino, tamanho_parte=TAMANHO_PARTE):
     dados = {
         "versao": nome.group(1),
         "sha256": soma.hexdigest(),
+        "assinatura": Path(f"{origem}.assinatura").read_text(encoding="ascii").strip(),
         "partes": partes,
         "notas": notas.strip(),
     }

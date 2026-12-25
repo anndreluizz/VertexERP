@@ -3,28 +3,48 @@ aqui porque este e' o job de CI que roda em Windows). Uma atualizacao
 errada derruba a loja: comparacao de versao, hash e o "Nao" da loja nao
 podem regredir calados."""
 
+import base64
 import hashlib
-import importlib.util
+import importlib
 import io
 import json
 import os
+import re
+import subprocess
+import sys
 import time
 import zipfile
 from datetime import date
 
 import pytest
+from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PrivateKey
 
 _RAIZ = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
 
-@pytest.fixture(scope="module")
-def atualizador():
-    spec = importlib.util.spec_from_file_location(
-        "atualizador", os.path.join(_RAIZ, "atualizador.py")
-    )
-    modulo = importlib.util.module_from_spec(spec)
-    spec.loader.exec_module(modulo)
+def _par():
+    chave = Ed25519PrivateKey.generate()
+    return (base64.b64encode(chave.private_bytes_raw()).decode(),
+            base64.b64encode(chave.public_key().public_bytes_raw()).decode())
+
+
+PRIVADA, PUBLICA = _par()
+OUTRA_PRIVADA, OUTRA_PUBLICA = _par()
+
+
+@pytest.fixture
+def atualizador(monkeypatch):
+    monkeypatch.syspath_prepend(_RAIZ)
+    monkeypatch.syspath_prepend(os.path.join(_RAIZ, "scripts", "atualizacoes"))
+    modulo = importlib.import_module("atualizador")
+    monkeypatch.setattr(modulo, "CHAVES_PUBLICAS", (PUBLICA,))
     return modulo
+
+
+def _assinar(versao, sha, privada=PRIVADA):
+    mensagem = sys.modules["atualizador"].mensagem_assinada(versao, sha)
+    chave = Ed25519PrivateKey.from_private_bytes(base64.b64decode(privada))
+    return base64.b64encode(chave.sign(mensagem)).decode()
 
 
 def test_compara_versao_por_numero_nao_por_texto(atualizador):
@@ -52,7 +72,7 @@ def _resposta(conteudo):
     return Resposta(conteudo)
 
 
-def _release(zip_bytes, sha=None):
+def _release(zip_bytes, sha=None, assinatura=None):
     sha = sha or hashlib.sha256(zip_bytes).hexdigest()
     dados = {
         "tag_name": "v2026.10.14.5",
@@ -60,12 +80,14 @@ def _release(zip_bytes, sha=None):
         "assets": [
             {"name": "VertexERP-2026.10.14.5.zip", "browser_download_url": "https://x/zip"},
             {"name": "VertexERP-2026.10.14.5.zip.sha256", "browser_download_url": "https://x/sha"},
+            {"name": "VertexERP-2026.10.14.5.zip.assinatura", "browser_download_url": "https://x/ass"},
         ],
     }
     arquivos = {
         "https://api.github.com/repos/anndreluizz/VertexERP/releases/latest": json.dumps(dados).encode(),
         "https://x/zip": zip_bytes,
         "https://x/sha": f"{sha}  VertexERP-2026.10.14.5.zip\n".encode(),
+        "https://x/ass": (assinatura or _assinar("2026.10.14.5", sha)).encode(),
     }
     return _abrir(arquivos)
 
@@ -81,14 +103,10 @@ def _abrir(arquivos):
 
 def _publicado(atualizador, tmp_path, tamanho_parte=50, **trocas):
     """O que o preparar.py do release publica, servido no endereco proprio."""
-    spec = importlib.util.spec_from_file_location(
-        "preparar", os.path.join(_RAIZ, "scripts", "atualizacoes", "preparar.py")
-    )
-    modulo = importlib.util.module_from_spec(spec)
-    spec.loader.exec_module(modulo)
     origem = tmp_path / "VertexERP-2026.10.14.5.zip"
     origem.write_bytes(_zip_pacote())
-    dados = modulo.preparar(origem, "Endereço próprio\n", tmp_path / "publicar", tamanho_parte)
+    importlib.import_module("assinar").assinar(origem, PRIVADA)
+    dados = importlib.import_module("preparar").preparar(origem, "Endereço próprio\n", tmp_path / "publicar", tamanho_parte)
     arquivos = {
         f"{atualizador.URL_ATUALIZACOES}/{p.name}": p.read_bytes()
         for p in (tmp_path / "publicar").iterdir()
@@ -160,7 +178,46 @@ def test_ultima_json_fora_do_formato_cai_no_github(atualizador, tmp_path, trocas
     def abrir(pedido, timeout=None):
         return (proprio if atualizador.URL_ATUALIZACOES in pedido.full_url else github)(pedido)
 
-    assert atualizador.buscar_ultima_versao(abrir)["url_zip"] == "https://x/zip"
+    assert atualizador.buscar_ultima_versao(abrir)["urls"] == ["https://x/zip"]
+
+
+@pytest.mark.parametrize("falsa", [
+    None, "", "lixo", "ação",
+    lambda sha: _assinar("2026.10.14.5", sha, OUTRA_PRIVADA),
+    lambda sha: _assinar("2026.10.14.4", sha),
+    lambda sha: _assinar("2026.10.14.5", "0" * 64),
+])
+def test_assinatura_invalida_nem_pergunta_pra_loja(atualizador, tmp_path, falsa):
+    sha = hashlib.sha256(_zip_pacote()).hexdigest()
+    falsa = falsa(sha) if callable(falsa) else falsa
+    proprio = _abrir(_publicado(atualizador, tmp_path, assinatura=falsa))
+    github = _release(_zip_pacote(), assinatura=falsa or "lixo")
+
+    def abrir(pedido, timeout=None):
+        return (proprio if atualizador.URL_ATUALIZACOES in pedido.full_url else github)(pedido)
+
+    def perguntar(*args):
+        raise AssertionError("ofereceu versao sem assinatura valida")
+
+    assert not atualizador.verificar_uma_vez(
+        str(tmp_path), perguntar, lambda *a: None,
+        buscar=lambda: atualizador.buscar_ultima_versao(abrir),
+    )
+    assert "assinatura" in (tmp_path / "atualizacao_log.txt").read_text(encoding="utf-8")
+
+
+def test_troca_de_chave_aceita_a_antiga_e_a_nova(atualizador, monkeypatch):
+    monkeypatch.setattr(atualizador, "CHAVES_PUBLICAS", (PUBLICA, OUTRA_PUBLICA))
+    for privada in (PRIVADA, OUTRA_PRIVADA):
+        atualizador.conferir_assinatura("1.2", "ab", _assinar("1.2", "ab", privada))
+
+
+def test_assinar_com_a_chave_errada_nao_gera_arquivo(atualizador, tmp_path):
+    origem = tmp_path / "VertexERP-2026.10.14.5.zip"
+    origem.write_bytes(_zip_pacote())
+    with pytest.raises(ValueError, match="assinatura"):
+        importlib.import_module("assinar").assinar(origem, OUTRA_PRIVADA)
+    assert not (tmp_path / "VertexERP-2026.10.14.5.zip.assinatura").exists()
 
 
 def test_os_dois_enderecos_fora_do_ar_avisa_os_dois_no_log(atualizador):
@@ -169,7 +226,7 @@ def test_os_dois_enderecos_fora_do_ar_avisa_os_dois_no_log(atualizador):
 
 
 def test_nao_da_loja_so_pergunta_de_novo_amanha(atualizador, tmp_path):
-    release = {"versao": "2026.10.14.5", "url_zip": "", "url_sha256": "", "notas": ""}
+    release = {"versao": "2026.10.14.5", "urls": [], "sha256": "", "notas": ""}
     perguntas = []
 
     def perguntar(versao, notas):
@@ -190,7 +247,7 @@ def test_nao_da_loja_so_pergunta_de_novo_amanha(atualizador, tmp_path):
 
 
 def test_sim_da_loja_baixa_e_instala(atualizador, tmp_path):
-    release = {"versao": "2026.10.14.5", "url_zip": "", "url_sha256": "", "notas": ""}
+    release = {"versao": "2026.10.14.5", "urls": [], "sha256": "", "notas": ""}
     chamadas = []
 
     disparou = atualizador.verificar_uma_vez(
@@ -206,7 +263,7 @@ def test_sim_da_loja_baixa_e_instala(atualizador, tmp_path):
 
 def test_ja_atualizado_nem_pergunta(atualizador, tmp_path):
     (tmp_path / "versao.txt").write_text("2026.10.14.5")
-    release = {"versao": "2026.10.14.5", "url_zip": "", "url_sha256": "", "notas": ""}
+    release = {"versao": "2026.10.14.5", "urls": [], "sha256": "", "notas": ""}
 
     def perguntar(*args):
         raise AssertionError("perguntou sem ter versao nova")
@@ -227,6 +284,28 @@ def test_sem_internet_nao_incomoda(atualizador, tmp_path):
         str(tmp_path), perguntar, lambda *a: None, buscar=buscar,
     )
     assert "sem rede" in (tmp_path / "atualizacao_log.txt").read_text(encoding="utf-8")
+
+
+@pytest.mark.parametrize("final, completo", [
+    ("-- PostgreSQL database dump complete\n--\n\n", True),
+    ("-- PostgreSQL database dump complete\n--\n\n\\unrestrict lVTctoQAfj\n\n", True),
+    ("COPY public.vendas (id) FROM stdin;\n1\n", False),
+    ("", False),
+])
+def test_atualizar_ps1_reconhece_backup_completo(tmp_path, final, completo):
+    """Com o pg_dump 17.6+ todo backup parecia incompleto e a loja nao
+    conseguia atualizar ("O backup do banco falhou")."""
+    with open(os.path.join(_RAIZ, "scripts", "atualizar.ps1"), encoding="utf-8-sig") as arquivo:
+        funcao = re.search(r"^function Backup-Completo.*?^}", arquivo.read(), re.M | re.S).group()
+    dump = tmp_path / "antes.sql"
+    dump.write_text(final)
+    teste = tmp_path / "teste.ps1"
+    teste.write_text(f"{funcao}\nBackup-Completo '{dump}'\n", encoding="utf-8-sig")
+    saida = subprocess.run(
+        ["powershell", "-NoProfile", "-ExecutionPolicy", "Bypass", "-File", str(teste)],
+        capture_output=True, text=True,
+    )
+    assert saida.stdout.strip() == str(completo)
 
 
 def test_instalacao_roda_mesmo_o_atualizar_ps1(atualizador, tmp_path):

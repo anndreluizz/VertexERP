@@ -248,7 +248,9 @@ Cada merge no `main` que passa no CI vira uma Release no GitHub
 (`.github/workflows/release.yml`) com o pacote do PC-Servidor e também é
 publicado em `atualizacoes.vertexerp.workers.dev` (`scripts/atualizacoes/`,
 usa os segredos `CLOUDFLARE_API_TOKEN` e `CLOUDFLARE_ACCOUNT_ID` do
-repositório). O launcher consulta esse endereço 5 minutos depois de abrir e
+repositório). O pacote é assinado com o segredo `ATUALIZACAO_CHAVE_PRIVADA`
+(`scripts/atualizacoes/assinar.py`); sem ele nada é publicado, e o launcher
+ignora versão sem assinatura válida. O launcher consulta esse endereço 5 minutos depois de abrir e
 a cada hora, com o GitHub de reserva; com versão nova, pergunta **"Atualizar agora?"** (Não = pergunta de novo no dia
 seguinte). No Sim, baixa, confere o sha256 e roda o `atualizar.ps1` do
 pacote: backup do banco, troca do launcher/backend/frontend (os atuais

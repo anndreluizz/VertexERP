@@ -5,14 +5,16 @@ Cada merge no main com o CI verde vira uma versao nova (ver
 (o pacote em partes + o sha256 dele) e tambem como Release no GitHub,
 que e' a reserva se o endereco proprio nao responder. O
 launcher pergunta de tempos em tempos se tem versao nova; se tiver,
-pergunta pra loja "Atualizar agora?" e, no Sim, baixa, confere o hash,
-extrai e chama o atualizar.ps1 DO PACOTE NOVO (backup do banco, troca
-das pastas, reabre, volta sozinho pra versao anterior se der errado).
+confere a assinatura, pergunta pra loja "Atualizar agora?" e, no Sim,
+baixa, confere o hash, extrai e chama o atualizar.ps1 DO PACOTE NOVO
+(backup do banco, troca das pastas, reabre, volta sozinho pra versao
+anterior se der errado).
 
 Tudo aqui e' best-effort: sem internet, servidor fora do ar etc. so' vai
 pro atualizacao_log.txt -- nunca pode atrapalhar a loja de vender.
 """
 
+import base64
 import hashlib
 import json
 import os
@@ -29,6 +31,13 @@ URL_ATUALIZACOES = "https://atualizacoes.vertexerp.workers.dev"
 
 REPOSITORIO = "anndreluizz/VertexERP"
 URL_ULTIMA_VERSAO = f"https://api.github.com/repos/{REPOSITORIO}/releases/latest"
+
+# Quem publica assina versao + sha256 (scripts/atualizacoes/assinar.py) com
+# a chave particular, que nao fica no repositorio. Versao sem assinatura
+# valida nem e' oferecida pra loja. Pra trocar de chave: publicar uma versao
+# assinada pela antiga com as duas aqui, esperar as lojas atualizarem e so'
+# entao assinar com a nova.
+CHAVES_PUBLICAS = ("EL2NTizP9v2HGydpYg9hzcx/dS8FU+UaBT+IFdXqXfc=",)  # base64 dos 32 bytes (Ed25519)
 
 ARQUIVO_VERSAO = "versao.txt"
 ARQUIVO_ADIADO = "atualizacao_adiada.txt"
@@ -71,10 +80,34 @@ def eh_mais_nova(remota, local):
     return _numeros(remota) > _numeros(local)
 
 
+def mensagem_assinada(versao, sha256):
+    return f"VertexERP atualizacao\n{versao}\n{sha256}".encode()
+
+
+def conferir_assinatura(versao, sha256, assinatura):
+    """Levanta erro se a assinatura (base64) nao for de uma das CHAVES_PUBLICAS."""
+    # import aqui: se a biblioteca falhar, a loja fica sem atualizar, nao sem abrir
+    from cryptography.exceptions import InvalidSignature
+    from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PublicKey
+
+    try:
+        bruta = base64.b64decode(assinatura or "", validate=True)
+    except (TypeError, ValueError):
+        bruta = b""
+    for publica in CHAVES_PUBLICAS:
+        chave = Ed25519PublicKey.from_public_bytes(base64.b64decode(publica))
+        try:
+            chave.verify(bruta, mensagem_assinada(versao, sha256))
+            return
+        except InvalidSignature:
+            continue
+    raise ValueError(f"a versao {versao} nao tem uma assinatura valida do Vertex")
+
+
 def buscar_ultima_versao(abrir=urllib.request.urlopen):
-    """Ultima versao publicada: {"versao", "notas", "urls", "sha256"} do
-    endereco proprio ou, se ele falhar, {"versao", "notas", "url_zip",
-    "url_sha256"} do GitHub (None se a Release nao tiver o pacote)."""
+    """Ultima versao publicada, com a assinatura ja conferida: {"versao",
+    "notas", "urls", "sha256"} do endereco proprio ou, se ele falhar, do
+    GitHub (None se a Release nao tiver o pacote)."""
     try:
         return _buscar_endereco_proprio(abrir)
     except Exception as erro:
@@ -99,6 +132,7 @@ def _buscar_endereco_proprio(abrir):
         f"VertexERP-{versao}.zip.{n:03d}" for n in range(1, len(partes) + 1)
     ]:
         raise ValueError("ultima.json com partes fora do formato")
+    conferir_assinatura(versao, sha256, dados.get("assinatura"))
     return {
         "versao": versao,
         "urls": [f"{URL_ATUALIZACOES}/{parte}" for parte in partes],
@@ -119,10 +153,22 @@ def _buscar_github(abrir):
     zips = [nome for nome in urls if nome.endswith(".zip")]
     if not zips or f"{zips[0]}.sha256" not in urls:
         return None
+
+    def ler(nome):
+        pedido = urllib.request.Request(urls[nome], headers={"User-Agent": "VertexERP-launcher"})
+        with abrir(pedido, timeout=20) as resposta:
+            return resposta.read().decode("ascii").strip()
+
+    versao = dados["tag_name"].removeprefix("v")
+    if not re.fullmatch(r"\d+(\.\d+)+", versao):
+        raise ValueError("Release com versao fora do formato")
+    sha256 = ler(f"{zips[0]}.sha256").split()[0].lower()
+    assinatura = f"{zips[0]}.assinatura"
+    conferir_assinatura(versao, sha256, ler(assinatura) if assinatura in urls else None)
     return {
-        "versao": dados["tag_name"].lstrip("v"),
-        "url_zip": urls[zips[0]],
-        "url_sha256": urls[f"{zips[0]}.sha256"],
+        "versao": versao,
+        "urls": [urls[zips[0]]],
+        "sha256": sha256,
         "notas": (dados.get("body") or "").strip(),
     }
 
@@ -155,18 +201,8 @@ def preparar_pacote(base, release, abrir=urllib.request.urlopen):
     zip_destino = os.path.join(pasta_atualizacoes, f"VertexERP-{versao}.zip")
     pasta = os.path.join(pasta_atualizacoes, versao)
 
-    if "urls" in release:
-        _baixar(release["urls"], zip_destino, abrir)
-        esperado = release["sha256"]
-    else:
-        _baixar([release["url_zip"]], zip_destino, abrir)
-        sha_destino = zip_destino + ".sha256"
-        _baixar([release["url_sha256"]], sha_destino, abrir)
-        with open(sha_destino, encoding="utf-8") as arquivo:
-            esperado = arquivo.read().split()[0].strip().lower()
-        os.remove(sha_destino)
-
-    if _sha256(zip_destino) != esperado:
+    _baixar(release["urls"], zip_destino, abrir)
+    if _sha256(zip_destino) != release["sha256"]:
         os.remove(zip_destino)
         raise RuntimeError("O arquivo da atualizacao veio corrompido (sha256 nao confere).")
 

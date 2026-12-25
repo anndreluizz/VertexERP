@@ -101,6 +101,18 @@ jobs:
           Set-Content "$zip.sha256" "$hash  $zip" -NoNewline -Encoding ascii
           "ZIP=$zip" | Out-File $env:GITHUB_ENV -Append -Encoding utf8
 
+      # sem assinatura valida as lojas recusam a versao: para aqui, antes de publicar
+      - name: Assinar o pacote
+        shell: bash
+        env:
+          ATUALIZACAO_CHAVE_PRIVADA: ${{ secrets.ATUALIZACAO_CHAVE_PRIVADA }}
+        run: |
+          # o launcher confere a assinatura com esta biblioteca; se ela ficar
+          # fora do .exe, as lojas param de atualizar
+          pyi-archive_viewer -l dist/VertexERP.exe > conteudo.txt
+          grep -q 'cryptography.*_rust' conteudo.txt
+          python scripts/atualizacoes/assinar.py "$ZIP"
+
       - name: Publicar a Release
         shell: bash
         env:
@@ -115,7 +127,7 @@ jobs:
           else
             echo "$assunto" > notas.txt
           fi
-          gh release create "v$versao" "$ZIP" "$ZIP.sha256" \
+          gh release create "v$versao" "$ZIP" "$ZIP.sha256" "$ZIP.assinatura" \
             --target "${{ github.event.workflow_run.head_sha }}" \
             --title "Vertex ERP $versao" \
             --notes-file notas.txt

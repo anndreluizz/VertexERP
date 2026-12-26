@@ -22,6 +22,8 @@ class ItemNFeExtraido:
     codigo_barras: str | None
     quantidade: Decimal
     valor_unitario: Decimal
+    ncm: str | None = None
+    cest: str | None = None
 
 
 @dataclass
@@ -97,6 +99,8 @@ def _extrair_item(det) -> ItemNFeExtraido:
         codigo_barras=codigo_barras,
         quantidade=_quantidade(_texto(prod, "qCom")),
         valor_unitario=_valor_decimal(_texto(prod, "vUnCom"), "vUnCom"),
+        ncm=_texto(prod, "NCM"),
+        cest=_texto(prod, "CEST"),
     )
 
 

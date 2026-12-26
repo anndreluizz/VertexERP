@@ -26,6 +26,8 @@ class ItemPreviewResponse(Schema):
     codigo: str
     descricao: str
     codigo_barras: str | None = None
+    ncm: str | None = None
+    cest: str | None = None
     quantidade: Quantidade
     custo: Decimal
     produto_id: int | None = None
@@ -54,6 +56,8 @@ class ItemImportacaoRequest(Schema):
     codigo: str
     descricao: str
     codigo_barras: str | None = None
+    ncm: str | None = None
+    cest: str | None = None
     quantidade: Quantidade
     custo: Decimal
     preco_venda: Decimal

@@ -11,6 +11,8 @@ Vertex ERP é um ERP empresarial brasileiro com backend em FastAPI e frontend de
 **Opções de segurança (Configurações, desligadas por padrão):** `exigir_2fa_admin` e `mascarar_dados_clientes` (CPF/telefone/e-mail de cliente só aparecem completos pra admin ou perfil com `clientes.dados_completos`; valor mascarado devolvido numa edição é ignorado pelo servidor). Escritas em rotas só com login são registradas na auditoria (`auditar_escrita`); contagem/cancelamento de estoque exigem `estoque.ajustar`, importar CSV `produtos.importar`, cadastros financeiros `financeiro.ver`.
 Desligar a máscara em emergência: `UPDATE configuracoes SET mascarar_dados_clientes = false;`
 
+**Nota fiscal (em construção, desligada por padrão):** `VERTEX_FISCAL=1` no `backend/.env` liga as rotas `/fiscal` e a seção Configurações > Nota fiscal (só admin). Por enquanto só existe o cadastro (dados do emitente em `lojas_fiscais`, NCM/CFOP/CSOSN/origem/CEST em `produtos`); nada emite nota. Os campos fiscais do produto ficam fora de `ProdutoCreate`/`ProdutoUpdate` de propósito: mudam só por `PUT /fiscal/produtos` e pela importação do XML da compra (que só completa o que está vazio).
+
 ## Comandos
 
 Backend (executar a partir de `backend/`, usando o `.venv` do repositório):

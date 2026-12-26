@@ -1,4 +1,7 @@
 
+from pydantic import Field
+
+from app.core.fiscal import fiscal_ligado
 from app.schemas.base import Schema
 
 
@@ -59,3 +62,5 @@ class ConfiguracaoResponse(Schema):
     smtp_ativo: bool
     exigir_2fa_admin: bool = False
     mascarar_dados_clientes: bool = False
+    # mostra (ou nao) a secao Nota fiscal na tela de Configuracoes
+    fiscal_ligado: bool = Field(default_factory=fiscal_ligado)

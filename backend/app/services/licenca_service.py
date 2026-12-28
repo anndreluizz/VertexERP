@@ -23,7 +23,9 @@ from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PublicKey
 from sqlalchemy.orm import Session
 
 from app.database.session import SessionLocal
+from app.models.configuracao import Configuracao
 from app.models.licenca import Licenca
+from app.models.user import User
 
 # Constantes, e nao .env, pra loja nao apontar pra outro servidor editando um arquivo.
 URL_SERVIDOR = "https://assinatura.vertexerp.workers.dev"
@@ -59,6 +61,17 @@ def _versao_instalada() -> dict:
     return {"versao": versao} if versao else {}
 
 
+def _tem_conta(db: Session) -> bool:
+    return db.query(User.id).first() is not None
+
+
+def _nome_da_loja(db: Session) -> dict:
+    """{"loja": ...} pra quem da' suporte reconhecer a loja; {} sem nome."""
+    nome = db.query(Configuracao.nome_loja).order_by(Configuracao.id).limit(1).scalar()
+    nome = " ".join((nome or "").split())[:80]
+    return {"loja": nome} if nome else {}
+
+
 def _data(d: date) -> str:
     return d.strftime("%d/%m/%Y")
 
@@ -80,6 +93,17 @@ class LicencaService:
             db.add(licenca)
             db.commit()
         return licenca
+
+    @staticmethod
+    def comecar_teste(db: Session) -> None:
+        """Primeira conta criada: o periodo gratis conta daqui, e nao do dia
+        em que o programa foi instalado."""
+        licenca = LicencaService.obter(db)
+        if licenca.token is None:  # com token, quem manda e' o servidor
+            licenca.inicio_teste = date.today()
+            licenca.ultima_data = None
+            db.commit()
+        conferir_agora()
 
     @staticmethod
     def _hoje(licenca: Licenca, hoje: date | None = None) -> date:
@@ -175,6 +199,8 @@ class LicencaService:
     @staticmethod
     def dias_gratis(db: Session, hoje: date | None = None) -> int | None:
         """Dias que faltam do periodo gratis (None fora dele)."""
+        if LicencaService.ligada() and not _tem_conta(db):
+            return DIAS_TESTE
         situacao = LicencaService.situacao(db, hoje)
         if situacao["situacao"] != "TESTE":
             return None
@@ -203,7 +229,8 @@ class LicencaService:
         """Busca o token novo. Resposta invalida nao apaga o que vale."""
         licenca = LicencaService.obter(db)
         corpo = LicencaService._chamar(
-            "/v1/licenca", {"instalacao": licenca.instalacao_id, **_versao_instalada()}
+            "/v1/licenca",
+            {"instalacao": licenca.instalacao_id, **_versao_instalada(), **_nome_da_loja(db)},
         )
         token = corpo.get("token")
         dados = LicencaService.ler_token(token, licenca.instalacao_id)
@@ -264,21 +291,39 @@ def _intervalo(situacao: str | None, agora: datetime | None = None) -> int:
     return _INTERVALO_SEGUNDOS
 
 
+def _conferir(db: Session) -> str | None:
+    # o servidor conta o periodo gratis do primeiro contato: sem conta criada
+    # a loja ainda nao comecou a usar
+    if not _tem_conta(db):
+        return None
+    LicencaService.registrar_data(db)
+    situacao = LicencaService.situacao(db)["situacao"]
+    try:
+        return LicencaService.verificar(db)["situacao"]
+    except Exception as erro:
+        # sem internet: vale o ultimo token, tenta de novo depois
+        print(f"licenca: {erro}", file=sys.stderr)
+        return situacao
+
+
 def _loop() -> None:
     while True:
+        # antes de conferir: um aviso que chegue no meio nao se perde
+        _acordar.clear()
         db = SessionLocal()
         situacao = None
         try:
-            LicencaService.registrar_data(db)
-            situacao = LicencaService.situacao(db)["situacao"]
-            situacao = LicencaService.verificar(db)["situacao"]
+            situacao = _conferir(db)
         except Exception as erro:
-            # sem internet: vale o ultimo token, tenta de novo depois
             print(f"licenca: {erro}", file=sys.stderr)
         finally:
             db.close()
-        _acordar.clear()
         _acordar.wait(_intervalo(situacao))
+
+
+def conferir_agora() -> None:
+    """Acorda a conferencia sem fazer quem chamou esperar a internet."""
+    _acordar.set()
 
 
 def iniciar_verificacao_licenca() -> None:

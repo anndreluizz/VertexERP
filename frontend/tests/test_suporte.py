@@ -4,7 +4,7 @@ from urllib.parse import unquote
 
 import pytest
 from PySide6.QtCore import QPoint, Qt
-from PySide6.QtGui import QKeySequence, QShortcut
+from PySide6.QtGui import QGuiApplication, QKeySequence, QShortcut
 from PySide6.QtTest import QTest
 from PySide6.QtWidgets import QLineEdit, QWidget
 
@@ -61,6 +61,14 @@ def test_contato_so_com_numero_configurado(numero):
             url = unquote(abrir.call_args[0][0].toString())
             assert url.startswith("https://wa.me/5511900000000?text=")
             assert "Loja: Loja Exemplo" in url and "Código da loja: abc-1" in url
+
+
+def test_codigo_da_loja_explica_e_copia():
+    assert DialogoSuporte().bt_codigo is None
+    janela = DialogoSuporte("Loja Exemplo", "abc-1")
+    janela.bt_codigo.click()
+    assert QGuiApplication.clipboard().text() == "abc-1"
+    assert janela.bt_codigo.text() == "Código copiado"
 
 
 def test_bolinha_fica_no_canto_e_abre_com_um_clique():

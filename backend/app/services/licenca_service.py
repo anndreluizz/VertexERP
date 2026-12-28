@@ -72,6 +72,14 @@ def _nome_da_loja(db: Session) -> dict:
     return {"loja": nome} if nome else {}
 
 
+def _email_da_conta(db: Session) -> dict:
+    """{"email": ...} do administrador mais antigo: quem responde pela loja."""
+    email = db.query(User.email).filter(
+        User.admin.is_(True), User.ativo.is_(True),
+    ).order_by(User.id).limit(1).scalar()
+    return {"email": email} if email else {}
+
+
 def _data(d: date) -> str:
     return d.strftime("%d/%m/%Y")
 
@@ -230,7 +238,8 @@ class LicencaService:
         licenca = LicencaService.obter(db)
         corpo = LicencaService._chamar(
             "/v1/licenca",
-            {"instalacao": licenca.instalacao_id, **_versao_instalada(), **_nome_da_loja(db)},
+            {"instalacao": licenca.instalacao_id, **_versao_instalada(),
+             **_nome_da_loja(db), **_email_da_conta(db)},
         )
         token = corpo.get("token")
         dados = LicencaService.ler_token(token, licenca.instalacao_id)

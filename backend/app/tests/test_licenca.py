@@ -268,7 +268,7 @@ def test_confere_mais_vezes_enquanto_espera_pagamento(monkeypatch, situacao, ass
 
 
 @pytest.mark.parametrize("rota,corpo,renova", [
-    ("trocar", {"plano": "ANUAL"}, "ANUAL"), ("cancelar", {}, None),
+    ("trocar", {"plano": "ANUAL"}, "ANUAL"), ("trocar", {"plano": "PARCELADO"}, "PARCELADO"), ("cancelar", {}, None),
 ])
 def test_trocar_e_cancelar_mantem_o_que_foi_pago(client, auth_headers, db, ligada, rota, corpo, renova):
     gravar(db)
@@ -286,6 +286,21 @@ def test_trocar_e_cancelar_mantem_o_que_foi_pago(client, auth_headers, db, ligad
     assert r.status_code == 200, r.text
     assert (r.json()["situacao"], r.json()["vence_em"], r.json()["renova"]) == ("ATIVA", dias(20).isoformat(), renova)
     assert chamadas == [(rota, {"instalacao": LOJA, **corpo}), ("licenca", {"instalacao": LOJA, "email": EMAIL})]
+
+
+def test_ano_em_12x_nao_e_tratado_como_cancelado(client, auth_headers, db, ligada):
+    gravar(db, token=token(dias(4), plano="PARCELADO", renova=None))
+    r = client.get("/licenca/", headers=auth_headers).json()
+    assert (r["situacao"], r["plano"], r["pode_vender"]) == ("ATIVA", "PARCELADO", True)
+    assert "12x" in r["aviso"] and "cancelada" not in r["aviso"]
+
+
+@pytest.mark.parametrize("servidor,parcela", [
+    ({"mensal": 59.9, "anual": 599, "parcela": 54.9}, 54.9), ({"mensal": 59.9, "anual": 600}, None),
+])
+def test_planos_com_e_sem_o_parcelado(client, auth_headers, db, ligada, servidor, parcela):
+    with _resposta(servidor):
+        assert client.get("/licenca/planos", headers=auth_headers).json()["parcela"] == parcela
 
 
 def test_trocar_e_cancelar_so_admin(client, ligada):

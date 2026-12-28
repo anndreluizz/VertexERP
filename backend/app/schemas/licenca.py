@@ -9,6 +9,7 @@ from app.schemas.base import Schema
 class PlanoLicenca(str, Enum):
     MENSAL = "MENSAL"
     ANUAL = "ANUAL"
+    PARCELADO = "PARCELADO"  # um ano em 12x no cartao; nao se renova
 
 
 class LicencaResponse(Schema):
@@ -44,3 +45,4 @@ class AssinarResponse(Schema):
 class PlanosResponse(Schema):
     mensal: float
     anual: float
+    parcela: float | None = None  # cada uma das 12 do PARCELADO; None = nao oferecido

@@ -192,19 +192,25 @@ class DevolucaoService:
 
         if forma == "PRAZO":
 
-            # abate do caderninho, sem deixar o saldo negativo (mesma
-            # regra do cancelamento)
+            # quem ja' pagou parte da conta perderia a diferença calado
+            # se abatesse so' ate' o saldo: recusa e pede outra forma
             saldo = MovimentoFiadoRepository.saldo_por_cliente(db, venda.cliente_id)
-            abater = min(total, saldo)
 
-            if abater > 0:
+            if total > saldo:
+                raise Exception(
+                    f"O cliente deve só {moeda(max(saldo, Decimal('0')))} e a "
+                    f"devolução é de {moeda(total)}. Escolha outra forma de "
+                    "devolver o valor."
+                )
+
+            if total > 0:
                 db.add(
                     MovimentoFiado(
                         cliente_id=venda.cliente_id,
                         venda_id=None,
                         usuario_id=usuario_id,
                         tipo="PAGAMENTO",
-                        valor=abater,
+                        valor=total,
                         descricao=descricao,
                     )
                 )

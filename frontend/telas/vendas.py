@@ -847,13 +847,24 @@ class Vendas(QWidget):
                 {"id": venda["cliente_id"], "nome": venda.get("cliente_nome")}
                 if venda.get("cliente_id") else None
             )
-            self.troca_iniciada.emit(dialogo.valor_devolvido, cliente)
+            if dialogo.abateu_fiado:
+                informar(
+                    self,
+                    "Troca",
+                    f"{formatar_moeda(dialogo.valor_devolvido)} abatidos do fiado "
+                    "da cliente. Agora lance a peça nova como uma venda normal.",
+                )
+            # abatido do fiado não vira crédito: a cliente ganharia duas vezes
+            self.troca_iniciada.emit(
+                0.0 if dialogo.abateu_fiado else dialogo.valor_devolvido, cliente
+            )
         else:
             informar(
                 self,
                 "Devolução registrada",
                 f"Devolução de {formatar_moeda(dialogo.valor_devolvido)} registrada. "
-                "As peças voltaram para o estoque.",
+                + ("O valor foi abatido do fiado da cliente. " if dialogo.abateu_fiado else "")
+                + "As peças voltaram para o estoque.",
             )
 
         self.carregar()

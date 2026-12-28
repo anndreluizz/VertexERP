@@ -16,6 +16,7 @@ from widgets.dialogs.message_dialog import perguntar
 from design.seletor import Seletor
 from design import tokens
 from design.widgets import BotaoPrimario, BotaoSecundario, CampoTexto
+from services.movimento_fiado_service import consultar_saldo
 from services.venda_service import registrar_devolucao
 from services.worker import rodar_em_thread
 from utils.formatacao import eh_fracionado, formatar_moeda, formatar_quantidade
@@ -54,17 +55,25 @@ def fator_desconto(venda):
 
 class DevolucaoDialog(QDialog):
     """Escolhe quais peças da venda voltam e como a cliente recebe.
-    "Trocar agora" registra a devolução em dinheiro e quem abriu a tela
-    leva o valor pro PDV como crédito (ver PDV.iniciar_troca).
+    "Trocar agora" com "Abater do fiado" baixa a dívida e a peça nova é
+    uma venda normal; nas outras formas registra a devolução em dinheiro
+    e quem abriu a tela leva o valor pro PDV como crédito (ver
+    PDV.iniciar_troca).
 
-    Depois do accept(): self.troca (bool) e self.valor_devolvido."""
+    Depois do accept(): self.troca (bool), self.abateu_fiado (bool) e
+    self.valor_devolvido."""
 
     def __init__(self, venda, devolucoes, parent=None):
         super().__init__(parent)
 
         self.venda = venda
         self.troca = False
+        self.abateu_fiado = False
         self.valor_devolvido = 0.0
+        self._venda_fiada = bool(venda.get("cliente_id")) and "PRAZO" in (
+            venda.get("forma_pagamento"), venda.get("forma_pagamento_2")
+        )
+        self._saldo = None  # None = ainda não consultado
         self._fator = fator_desconto(venda)
 
         ja_devolvido = quantidades_devolvidas(devolucoes)
@@ -144,7 +153,7 @@ class DevolucaoDialog(QDialog):
             if valor == "PRAZO" and not venda.get("cliente_id"):
                 continue
             self.forma.addItem(rotulo, valor)
-        if "PRAZO" in (venda.get("forma_pagamento"), venda.get("forma_pagamento_2")):
+        if self._venda_fiada:
             self.forma.setCurrentIndex(self.forma.findData("PRAZO"))
         linha_forma.addWidget(self.forma, stretch=1)
 
@@ -171,8 +180,8 @@ class DevolucaoDialog(QDialog):
 
         self.bt_trocar = BotaoPrimario("Trocar agora")
         self.bt_trocar.setToolTip(
-            "Registra a devolução e abre o PDV com o valor da peça como "
-            "crédito. A cliente paga só a diferença."
+            "Registra a devolução e abre o PDV para vender a outra peça. "
+            "O valor devolvido abate do fiado ou vira crédito na venda nova."
         )
         self.bt_trocar.clicked.connect(lambda: self.confirmar(troca=True))
 
@@ -182,6 +191,23 @@ class DevolucaoDialog(QDialog):
         layout.addLayout(botoes)
 
         self._atualizar_total()
+
+        if self._venda_fiada:
+            # se falhar a tela continua: o servidor recusa abater mais do
+            # que a cliente deve
+            rodar_em_thread(
+                self,
+                consultar_saldo,
+                venda["cliente_id"],
+                ao_sucesso=self._ao_carregar_saldo,
+            )
+
+    def _ao_carregar_saldo(self, saldo):
+
+        self._saldo = saldo
+        # fiado já quitado: não sobrou dívida pra abater
+        if saldo <= 0 and self.forma.currentData() == "PRAZO":
+            self.forma.setCurrentIndex(self.forma.findData("DINHEIRO"))
 
     def _itens_escolhidos(self):
         return [
@@ -214,19 +240,34 @@ class DevolucaoDialog(QDialog):
             QMessageBox.warning(self, "Devolução", "Escolha pelo menos uma peça.")
             return
 
-        # na troca o valor fica como crédito da venda nova, que entra
-        # como dinheiro no pagamento -- por isso a devolução é em dinheiro
-        forma = "DINHEIRO" if troca else self.forma.currentData()
-        rotulo = "Dinheiro (crédito da troca)" if troca else self.forma.currentText()
+        forma = self.forma.currentData()
+
+        if forma == "PRAZO":
+            texto = f"Abater {formatar_moeda(self._total)} do fiado da cliente?"
+        else:
+            # na troca o valor fica como crédito da venda nova, que entra
+            # como dinheiro no pagamento -- por isso a devolução é em dinheiro
+            if troca:
+                forma = "DINHEIRO"
+            rotulo = "Dinheiro (crédito da troca)" if troca else self.forma.currentText()
+            texto = f"Devolver {formatar_moeda(self._total)} por {rotulo}?"
+
+            if self._venda_fiada and (self._saldo is None or self._saldo > 0):
+                texto += (
+                    "\n\nATENÇÃO: esta venda foi no fiado e a dívida da cliente "
+                    "NÃO vai diminuir. Para descontar da conta dela, volte e "
+                    "escolha \"Abater do fiado da cliente\"."
+                )
 
         resposta = perguntar(
             self,
             "Confirmar devolução",
-            f"Devolver {formatar_moeda(self._total)} por {rotulo}?", sim="Confirmar devolução", nao="Cancelar", padrao_sim=False)
+            texto, sim="Confirmar devolução", nao="Cancelar", padrao_sim=False)
         if resposta != QMessageBox.Yes:
             return
 
         self._troca_pedida = troca
+        self._forma_pedida = forma
         self.bt_devolver.setEnabled(False)
         self.bt_trocar.setEnabled(False)
         QApplication.setOverrideCursor(QCursor(Qt.WaitCursor))
@@ -247,6 +288,7 @@ class DevolucaoDialog(QDialog):
 
         if response.status_code == 200:
             self.troca = self._troca_pedida
+            self.abateu_fiado = self._forma_pedida == "PRAZO"
             self.valor_devolvido = float(response.json()["valor_total"])
             self.accept()
             return

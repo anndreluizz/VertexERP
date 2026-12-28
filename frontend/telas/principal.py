@@ -761,7 +761,7 @@ class PrincipalWindow(QMainWindow):
 
         if self.paginas.currentWidget() is self.pdv:
             self.pdv.iniciar_troca(credito, cliente)
-        else:
+        elif credito > 0:
             informar(
                 self,
                 "Troca",

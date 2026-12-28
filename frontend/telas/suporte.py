@@ -25,7 +25,8 @@ PERGUNTAS = (
     ("Vendas e caixa", "Como recebo o pagamento de um fiado?",
      "Abra Clientes, escolha o cliente e clique em Receber."),
     ("Vendas e caixa", "Como faço troca ou devolução?",
-     "Abra Vendas, escolha a venda e clique em Devolução / troca. Se o botão não aparecer, "
+     "Abra Vendas, escolha a venda e clique em Devolução / troca. Se a venda foi no fiado, deixe "
+     "\"Abater do fiado da cliente\" para descontar da conta dela. Se o botão não aparecer, "
      "peça a liberação para o administrador."),
     ("Vendas e caixa", "Como abro e fecho o caixa?",
      "Na tela Caixa, clique em Abrir Caixa e informe o troco. No fim do dia, clique em Fechar caixa, "

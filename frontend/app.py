@@ -81,6 +81,8 @@ from services.preferencias_service import (
     carregar_tema_escuro,
     marcar_uso,
 )
+from services import servidor_local
+from telas.aguardar_servidor import AguardarServidorDialog
 from telas.login import LoginWindow
 from telas.cadastro_inicial import CadastroInicialWindow
 from telas.conectar_servidor import ConectarServidorDialog
@@ -140,6 +142,25 @@ def _servidor_offline():
     sys.exit(1)
 
 
+def _esperar_este_pc():
+    """PC-servidor: espera o backend daqui ligar, sem pedir IP. Devolve
+    se é o primeiro acesso."""
+    if not servidor_local.abriu_pelo_launcher() and servidor_local.abrir_launcher(
+        servidor_local.raiz_servidor()
+    ):
+        # o launcher abre a janela de novo quando estiver tudo de pé
+        sys.exit(0)
+
+    espera = AguardarServidorDialog()
+    if espera.exec() != QDialog.Accepted:
+        sys.exit(0)
+    return not espera.existe
+
+
+def _este_pc_e_o_servidor():
+    return servidor_local.raiz_servidor() and servidor_local.usando_este_pc()
+
+
 try:
     primeiro_acesso = not existe_usuario()
 except (RequestException, CertificadoServidorMudou):
@@ -153,15 +174,24 @@ except (RequestException, CertificadoServidorMudou):
     # existe_usuario() agora tem timeout: um servidor que nunca
     # responde (rede lenta, endereço certo mas travado) estoura
     # Timeout, não ConnectionError.
-    dialogo = ConectarServidorDialog()
-
-    if dialogo.exec() == QDialog.Accepted and dialogo.confirmado:
-        try:
-            primeiro_acesso = not existe_usuario()
-        except (RequestException, CertificadoServidorMudou):
-            _servidor_offline()
+    #
+    # No PC-servidor nada disso vale: o backend é daqui mesmo e só está
+    # demorando a ligar, então espera em vez de pedir um IP.
+    if _este_pc_e_o_servidor():
+        primeiro_acesso = _esperar_este_pc()
     else:
-        sys.exit(0)
+        dialogo = ConectarServidorDialog()
+
+        if dialogo.exec() == QDialog.Accepted and dialogo.confirmado:
+            try:
+                primeiro_acesso = not existe_usuario()
+            except (RequestException, CertificadoServidorMudou):
+                if _este_pc_e_o_servidor():
+                    primeiro_acesso = _esperar_este_pc()
+                else:
+                    _servidor_offline()
+        else:
+            sys.exit(0)
 
 if primeiro_acesso:
     janela = CadastroInicialWindow()

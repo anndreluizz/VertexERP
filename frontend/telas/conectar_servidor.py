@@ -12,7 +12,7 @@ from design import tokens
 from design.icons import icone_pixmap
 from design.responsive import tamanho_fixo_seguro
 from design.widgets import BotaoPrimario, BotaoSecundario, CampoTexto
-from services import api
+from services import api, servidor_local
 from services.preferencias_service import salvar_servidor, carregar_servidor
 from services.worker import rodar_em_thread
 
@@ -30,7 +30,7 @@ class ConectarServidorDialog(QDialog):
         self.confirmado = False
 
         self.setWindowTitle("Conectar ao servidor")
-        tamanho_fixo_seguro(self, 420, 430)
+        tamanho_fixo_seguro(self, 420, 480 if servidor_local.raiz_servidor() else 430)
         self.setStyleSheet(f"background:{tokens.CARD};")
 
         layout = QVBoxLayout(self)
@@ -109,6 +109,14 @@ class ConectarServidorDialog(QDialog):
         linha_botoes.addWidget(bt_salvar)
 
         layout.addLayout(linha_botoes)
+
+        # endereço salvo por engano no PC que tem o banco: sem isso, só
+        # sabendo digitar 127.0.0.1 pra voltar
+        if servidor_local.raiz_servidor():
+            bt_este_pc = BotaoSecundario("Este computador é o servidor")
+            bt_este_pc.setMinimumHeight(40)
+            bt_este_pc.clicked.connect(self.usar_este_pc)
+            layout.addWidget(bt_este_pc)
 
         bt_fechar = BotaoSecundario("Fechar")
         bt_fechar.setMinimumHeight(40)
@@ -204,6 +212,11 @@ class ConectarServidorDialog(QDialog):
 
         self.confirmado = True
         self.accept()
+
+    def usar_este_pc(self):
+
+        self.endereco.setText("127.0.0.1")
+        self.salvar()
 
     def _status(self, texto, cor):
         self.lbl_status.setStyleSheet(f"""

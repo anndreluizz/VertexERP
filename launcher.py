@@ -1102,6 +1102,11 @@ def _mostrar_erro(titulo, mensagem):
     ctypes.windll.user32.MessageBoxW(None, mensagem, titulo, 0x10)
 
 
+def _mostrar_aviso(titulo, mensagem):
+    # MB_ICONINFORMATION | MB_SETFOREGROUND
+    ctypes.windll.user32.MessageBoxW(None, mensagem, titulo, 0x40 | 0x10000)
+
+
 def main():
     if not obter_trava():
         # Ja tem uma instancia rodando (backend/launcher de pe) -- so'
@@ -1113,12 +1118,23 @@ def main():
         # instancia unica, e o unico jeito de reabrir a janela era
         # saber que precisava abrir o VertexERP-Frontend.exe direto, de
         # dentro da pasta.
-        if not processo_com_imagem_rodando(FRONTEND_EXE):
-            subprocess.Popen(
-                [FRONTEND_EXE],
-                cwd=BASE_DIR,
-                env=ambiente_para_subprocessos(),
+        if processo_com_imagem_rodando(FRONTEND_EXE):
+            return
+
+        # Clique repetido enquanto o sistema ainda liga (PC lento leva
+        # minutos sem nada na tela): abrir a janela agora dava na tela
+        # "Conectar ao servidor" pedindo IP, no proprio PC-servidor.
+        if not (backend_pronto() or backend_pronto()):
+            _mostrar_aviso(
+                "Vertex ERP",
+                "O Vertex ERP ainda está ligando neste computador.\n\n"
+                "Aguarde a janela abrir. Em computadores mais lentos isso "
+                "pode levar alguns minutos.\n\n"
+                "Se ela não abrir, clique no ícone de novo.",
             )
+            return
+
+        iniciar_frontend()
         return
 
     # Se esse PC foi configurado como "Servidor" (ver garantir_env()),

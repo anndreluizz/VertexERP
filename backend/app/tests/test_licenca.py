@@ -12,6 +12,7 @@ from app.services import licenca_service
 from app.services.licenca_service import LicencaService
 
 LOJA = "11111111-2222-4333-8444-555555555555"
+EMAIL = "teste@vertex.com"  # a conta "usuario" do conftest
 CHAVE = Ed25519PrivateKey.generate()
 HOJE = date.today()
 
@@ -158,7 +159,7 @@ def test_pagar_libera_na_hora(client, auth_headers, db, produto, caixa_aberto, l
     with _resposta({"token": token(dias(30))}) as post:
         r = client.post("/licenca/verificar", headers=auth_headers)
     assert r.json()["situacao"] == "ATIVA"
-    assert post.call_args.kwargs["json"] == {"instalacao": LOJA}
+    assert post.call_args.kwargs["json"] == {"instalacao": LOJA, "email": EMAIL}
     assert vender(client, auth_headers, produto).status_code == 201
 
 
@@ -170,17 +171,17 @@ def test_informa_a_versao_instalada(client, auth_headers, db, ligada, monkeypatc
             (tmp_path / "versao.txt").write_text(conteudo, encoding="utf-8")
         with _resposta({"token": token(dias(30))}) as post:
             assert client.post("/licenca/verificar", headers=auth_headers).status_code == 200
-        assert post.call_args.kwargs["json"] == {"instalacao": LOJA, **esperado}
+        assert post.call_args.kwargs["json"] == {"instalacao": LOJA, "email": EMAIL, **esperado}
 
 
-def test_envia_so_o_nome_da_loja(client, auth_headers, db, ligada):
+def test_envia_so_o_nome_da_loja_e_o_email_do_dono(client, auth_headers, usuario_comum, db, ligada):
     gravar(db)
     for nome, esperado in (("  ", {}), (" Loja  da Ana ", {"loja": "Loja da Ana"}), ("x" * 100, {"loja": "x" * 80})):
         r = client.put("/configuracoes/", json={"nome_loja": nome, "telefone": "97999990000"}, headers=auth_headers)
         assert r.status_code == 200
         with _resposta({"token": token(dias(30))}) as post:
             assert client.post("/licenca/verificar", headers=auth_headers).status_code == 200
-        assert post.call_args.kwargs["json"] == {"instalacao": LOJA, **esperado}
+        assert post.call_args.kwargs["json"] == {"instalacao": LOJA, "email": EMAIL, **esperado}
 
 
 def test_mudar_o_nome_avisa_na_hora(client, auth_headers, db, ligada):
@@ -284,7 +285,7 @@ def test_trocar_e_cancelar_mantem_o_que_foi_pago(client, auth_headers, db, ligad
         r = client.post(f"/licenca/{rota}", headers=auth_headers, json=corpo)
     assert r.status_code == 200, r.text
     assert (r.json()["situacao"], r.json()["vence_em"], r.json()["renova"]) == ("ATIVA", dias(20).isoformat(), renova)
-    assert chamadas == [(rota, {"instalacao": LOJA, **corpo}), ("licenca", {"instalacao": LOJA})]
+    assert chamadas == [(rota, {"instalacao": LOJA, **corpo}), ("licenca", {"instalacao": LOJA, "email": EMAIL})]
 
 
 def test_trocar_e_cancelar_so_admin(client, ligada):

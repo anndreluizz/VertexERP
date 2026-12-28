@@ -659,14 +659,15 @@ class PDV(LayoutMixin, CarrinhoMixin, VendasSuspensasMixin, OrcamentoMixin, Suge
     def iniciar_troca(self, credito, cliente=None):
         """Chamado pela tela de Vendas depois de registrar a devolução
         da troca: o valor devolvido vira crédito desta venda (entra
-        como dinheiro já recebido no pagamento)."""
+        como dinheiro já recebido no pagamento). Crédito 0 = o valor já
+        foi abatido do fiado, a peça nova é uma venda comum."""
 
         if self.itens:
             self.limpar_venda()
 
         self.credito_troca = round(credito, 2)
         self.badge_troca.setText(f"Troca: crédito de {formatar_moeda(credito)}")
-        self.badge_troca.setVisible(True)
+        self.badge_troca.setVisible(self.credito_troca > 0)
 
         if cliente and cliente.get("id"):
             self.definir_cliente(cliente)

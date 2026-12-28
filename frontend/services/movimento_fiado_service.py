@@ -11,6 +11,18 @@ def saldo_cliente(cliente_id):
     return float(response.json().get("saldo", 0) or 0)
 
 
+def consultar_saldo(cliente_id):
+    """Igual a saldo_cliente(), mas falha em vez de devolver 0: pra quem
+    não pode confundir "não deve nada" com "não consegui consultar"."""
+
+    response = get(f"/fiado/saldo/{cliente_id}")
+
+    if response.status_code != 200:
+        raise Exception("Não foi possível consultar o saldo do cliente.")
+
+    return float(response.json()["saldo"])
+
+
 def listar_movimentos_cliente(cliente_id):
 
     response = get(f"/fiado/movimentos/cliente/{cliente_id}")

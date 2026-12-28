@@ -2,6 +2,7 @@
 devolução/troca e o crédito de troca no PDV/pagamento."""
 from unittest import mock
 
+import pytest
 from PySide6.QtWidgets import QMessageBox
 
 from services import api
@@ -47,6 +48,13 @@ def _venda(**extra):
 # ==================================================
 
 
+@pytest.fixture(autouse=True)
+def saldo(monkeypatch):
+    consulta = mock.Mock(return_value=100.0)
+    monkeypatch.setattr("telas.devolucao_dialog.consultar_saldo", consulta)
+    return consulta
+
+
 def test_fator_desconto_rateia_o_desconto():
     # itens somam 40, a venda saiu por 30
     assert fator_desconto(_venda()) == 0.75
@@ -75,8 +83,82 @@ def test_venda_fiado_ja_sugere_abater_do_fiado(_qapp):
     assert dialogo.forma.currentData() == "PRAZO"
 
 
-def test_trocar_agora_registra_em_dinheiro(_qapp, esperar_threads):
+def _confirmar(dialogo, esperar_threads, troca):
+    """Confirma a devolução de 1 peça; devolve (forma enviada, pergunta)."""
+    esperar_threads(dialogo)
+    dialogo.spins[0].setValue(1)
+    with mock.patch("widgets.dialogs.message_dialog._executar",
+                    return_value=QMessageBox.Yes) as pergunta, \
+         mock.patch(
+             "telas.devolucao_dialog.registrar_devolucao",
+             return_value=_Resposta(200, {"valor_total": 15.0}),
+         ) as registrar:
+        dialogo.confirmar(troca=troca)
+        esperar_threads(dialogo)
+    return registrar.call_args.args[2], pergunta.call_args.args[2]
+
+
+@pytest.mark.parametrize("formas", [
+    {"forma_pagamento": "PRAZO"},
+    {"forma_pagamento": "DINHEIRO", "forma_pagamento_2": "PRAZO"},
+])
+@pytest.mark.parametrize("troca", [True, False])
+def test_venda_fiado_abate_da_conta(_qapp, esperar_threads, formas, troca):
+    dialogo = DevolucaoDialog(_venda(**formas), [])
+    forma, pergunta = _confirmar(dialogo, esperar_threads, troca)
+    assert forma == "PRAZO" and dialogo.abateu_fiado and dialogo.troca is troca
+    assert "ATENÇÃO" not in pergunta
+
+
+@pytest.mark.parametrize("troca", [True, False])
+def test_dinheiro_em_venda_fiado_avisa_que_a_divida_continua(
+    _qapp, esperar_threads, troca
+):
     dialogo = DevolucaoDialog(_venda(forma_pagamento="PRAZO"), [])
+    dialogo.forma.setCurrentIndex(dialogo.forma.findData("DINHEIRO"))
+    forma, pergunta = _confirmar(dialogo, esperar_threads, troca)
+    assert forma == "DINHEIRO" and not dialogo.abateu_fiado
+    assert "NÃO vai diminuir" in pergunta
+
+
+def test_fiado_quitado_volta_para_dinheiro_sem_aviso(_qapp, esperar_threads, saldo):
+    saldo.return_value = 0.0
+    dialogo = DevolucaoDialog(_venda(forma_pagamento="PRAZO"), [])
+    forma, pergunta = _confirmar(dialogo, esperar_threads, True)
+    assert forma == "DINHEIRO" and "ATENÇÃO" not in pergunta
+
+
+def test_falha_ao_consultar_saldo_nao_vira_dinheiro(_qapp, esperar_threads, saldo):
+    saldo.side_effect = Exception("sem rede")
+    dialogo = DevolucaoDialog(_venda(forma_pagamento="PRAZO"), [])
+    forma, _ = _confirmar(dialogo, esperar_threads, True)
+    assert forma == "PRAZO"
+
+
+@pytest.mark.parametrize("abateu, credito", [(True, 0.0), (False, 15.0)])
+def test_troca_abatida_do_fiado_nao_vira_credito(_qapp, monkeypatch, abateu, credito):
+    tela = _tela_vendas(monkeypatch)
+    tela.venda_atual = _venda(forma_pagamento="PRAZO")
+    tela.carregar = lambda: None
+    recebidos = []
+    tela.troca_iniciada.connect(lambda *a: recebidos.append(a))
+    dialogo = mock.Mock(troca=True, abateu_fiado=abateu, valor_devolvido=15.0)
+    dialogo.exec.return_value = DevolucaoDialog.Accepted
+    falso = mock.Mock(return_value=dialogo, Accepted=DevolucaoDialog.Accepted)
+    monkeypatch.setattr("telas.vendas.DevolucaoDialog", falso)
+    monkeypatch.setattr("telas.vendas.informar", mock.Mock())
+    tela.abrir_devolucao()
+    assert recebidos == [(credito, {"id": 3, "nome": "ANA"})]
+
+
+def test_pdv_sem_credito_nao_mostra_selo_de_troca(_qapp):
+    pdv = _tela_pdv()
+    pdv.iniciar_troca(0.0, {"id": 3, "nome": "ANA"})
+    assert pdv.badge_troca.isHidden() and pdv.cliente_id == 3
+
+
+def test_trocar_agora_registra_em_dinheiro(_qapp, esperar_threads):
+    dialogo = DevolucaoDialog(_venda(), [])
     dialogo.spins[0].setValue(1)
 
     with mock.patch("widgets.dialogs.message_dialog._executar", return_value=QMessageBox.Yes), \

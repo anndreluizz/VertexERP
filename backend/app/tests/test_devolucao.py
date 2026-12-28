@@ -110,6 +110,33 @@ def test_devolucao_de_venda_fiado_abate_do_fiado(
     assert caixa["saldo_final"] == 100.0
 
 
+def test_abater_mais_do_que_o_cliente_deve_e_recusado(
+    client, auth_headers, db, produto, cliente, caixa_aberto
+):
+    from app.models.devolucao import Devolucao
+    from app.repositories.movimento_fiado_repository import MovimentoFiadoRepository
+
+    venda = _vender(
+        client, auth_headers, produto, quantidade=2,
+        forma_pagamento="PRAZO", cliente_id=cliente.id,
+    )
+    pago = client.post(
+        "/fiado/movimentos",
+        json={"cliente_id": cliente.id, "tipo": "PAGAMENTO", "valor": "30.00",
+              "forma_pagamento": "PIX"},
+        headers=auth_headers,
+    )
+    assert pago.status_code in (200, 201), pago.text
+
+    response = _devolver(client, auth_headers, venda, 1, forma="PRAZO")
+
+    assert response.status_code == 400
+    assert "10,00" in response.json()["detail"]
+    db.expire_all()
+    assert db.query(Devolucao).count() == 0
+    assert MovimentoFiadoRepository.saldo_por_cliente(db, cliente.id) == Decimal("10.00")
+
+
 def test_abater_do_fiado_exige_cliente_na_venda(
     client, auth_headers, produto, caixa_aberto
 ):

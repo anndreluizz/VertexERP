@@ -10,6 +10,7 @@ from app.models.perfil import Perfil
 from app.models.refresh_token import RefreshToken
 from app.schemas.user import UserCreate
 from app.repositories.user_repository import UserRepository
+from app.services.licenca_service import LicencaService
 
 
 def _revogar_sessoes(db: Session, usuario_id: int, exceto_id: int | None = None) -> None:
@@ -52,7 +53,10 @@ class UserService:
             admin=eh_primeiro_usuario,
         )
 
-        return UserRepository.criar(db, novo_usuario)
+        usuario = UserRepository.criar(db, novo_usuario)
+        if eh_primeiro_usuario:
+            LicencaService.comecar_teste(db)
+        return usuario
 
     @staticmethod
     def listar_usuarios(db: Session):

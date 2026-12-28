@@ -4,13 +4,13 @@ da' suporte. Abre pela bolinha no canto da janela, pelo menu do perfil e pelo
 from urllib.parse import quote
 
 from PySide6.QtCore import QEvent, QPoint, QRectF, Qt, QUrl, Signal
-from PySide6.QtGui import QColor, QDesktopServices, QPainter, QPen
+from PySide6.QtGui import QColor, QDesktopServices, QGuiApplication, QPainter, QPen
 from PySide6.QtWidgets import QApplication, QFrame, QHBoxLayout, QLabel, QPushButton, QVBoxLayout, QWidget
 
 from design import tokens
 from design.busca_rapida import _norm
 from design.icons import icone_pixmap
-from design.widgets import BotaoSucesso, CampoTexto, DialogoPadrao
+from design.widgets import BotaoSecundario, BotaoSucesso, CampoTexto, DialogoPadrao
 
 # So' numeros, com 55 e DDD. Vazio = a janela mostra so' as perguntas.
 WHATSAPP = "5597981283039"
@@ -265,6 +265,9 @@ class DialogoSuporte(DialogoPadrao):
         self.lbl_vazio.setAlignment(Qt.AlignCenter)
         self.lbl_vazio.hide()
         self.corpo.addWidget(self.lbl_vazio)
+        self.bt_codigo = None
+        if codigo:
+            self._mostrar_codigo()
         self.corpo.addStretch()
 
         self.bt_whatsapp = BotaoSucesso("Chamar no WhatsApp", icone_nome="message-circle")
@@ -281,6 +284,29 @@ class DialogoSuporte(DialogoPadrao):
         self.ajustar_altura()
         self.campo.setText(busca)
         self.campo.setFocus()
+
+    def _mostrar_codigo(self):
+        col = QVBoxLayout()
+        col.setContentsMargins(0, 8, 0, 0)
+        col.setSpacing(4)
+        col.addWidget(_texto("Código da loja", tokens.TAMANHO_LG, tokens.TEXTO, 700))
+        col.addWidget(_texto(
+            "Serve para o suporte achar a sua loja. Ele já vai na mensagem do WhatsApp deste "
+            "computador. Se for chamar pelo celular, copie e envie junto.",
+            tokens.TAMANHO_MD, tokens.TEXTO_SECUNDARIO,
+        ))
+        numero = _texto(self._codigo, tokens.TAMANHO_SM, tokens.TEXTO)
+        numero.setTextInteractionFlags(Qt.TextSelectableByMouse)
+        col.addWidget(numero)
+        self.bt_codigo = BotaoSecundario("Copiar código")
+        self.bt_codigo.setAutoDefault(False)
+        self.bt_codigo.clicked.connect(self._copiar_codigo)
+        col.addWidget(self.bt_codigo, 0, Qt.AlignLeft)
+        self.corpo.addLayout(col)
+
+    def _copiar_codigo(self):
+        QGuiApplication.clipboard().setText(self._codigo)
+        self.bt_codigo.setText("Código copiado")
 
     def _alternar(self, item):
         abrir = item.lbl_resposta.isHidden()

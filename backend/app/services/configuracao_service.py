@@ -5,6 +5,7 @@ from sqlalchemy.orm import Session
 from app.models.configuracao import Configuracao
 from app.repositories.configuracao_repository import ConfiguracaoRepository
 from app.schemas.configuracao import ConfiguracaoUpdate
+from app.services import licenca_service
 
 
 class ConfiguracaoService:
@@ -34,6 +35,8 @@ class ConfiguracaoService:
             and not configuracao.exigir_2fa_admin
         )
 
+        mudou_nome = campos.get("nome_loja", configuracao.nome_loja) != configuracao.nome_loja
+
         for campo, valor in campos.items():
             setattr(configuracao, campo, valor)
 
@@ -53,7 +56,10 @@ class ConfiguracaoService:
         if dados.logo_base64:
             configuracao.logo = base64.b64decode(dados.logo_base64)
 
-        return ConfiguracaoRepository.atualizar(db, configuracao)
+        configuracao = ConfiguracaoRepository.atualizar(db, configuracao)
+        if mudou_nome:
+            licenca_service.conferir_agora()
+        return configuracao
 
     @staticmethod
     def _provar_email_funcionando(db: Session, configuracao, por_usuario):

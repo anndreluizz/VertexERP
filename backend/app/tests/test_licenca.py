@@ -110,7 +110,7 @@ def test_relogio_atrasado_nao_estica_o_prazo(db, ligada):
     assert LicencaService.situacao(db, hoje=dias(-25))["situacao"] == "LIMITADA"
 
 
-def test_relogio_atrasado_sem_internet_nao_estica_o_periodo_gratis(db, ligada):
+def test_relogio_atrasado_sem_internet_nao_estica_o_periodo_gratis(db, usuario, ligada):
     gravar(db)
     LicencaService.registrar_data(db, hoje=dias(20))
     LicencaService.registrar_data(db, hoje=dias(1))
@@ -173,6 +173,26 @@ def test_informa_a_versao_instalada(client, auth_headers, db, ligada, monkeypatc
         assert post.call_args.kwargs["json"] == {"instalacao": LOJA, **esperado}
 
 
+def test_envia_so_o_nome_da_loja(client, auth_headers, db, ligada):
+    gravar(db)
+    for nome, esperado in (("  ", {}), (" Loja  da Ana ", {"loja": "Loja da Ana"}), ("x" * 100, {"loja": "x" * 80})):
+        r = client.put("/configuracoes/", json={"nome_loja": nome, "telefone": "97999990000"}, headers=auth_headers)
+        assert r.status_code == 200
+        with _resposta({"token": token(dias(30))}) as post:
+            assert client.post("/licenca/verificar", headers=auth_headers).status_code == 200
+        assert post.call_args.kwargs["json"] == {"instalacao": LOJA, **esperado}
+
+
+def test_mudar_o_nome_avisa_na_hora(client, auth_headers, db, ligada):
+    def salvar(dados):
+        licenca_service._acordar.clear()
+        assert client.put("/configuracoes/", json=dados, headers=auth_headers).status_code == 200
+        return licenca_service._acordar.is_set()
+    assert salvar({"nome_loja": "Loja da Ana"}) is True
+    assert salvar({"nome_loja": "Loja da Ana"}) is False
+    assert salvar({"telefone": "97999990000"}) is False
+
+
 def test_resposta_invalida_nao_apaga_o_que_vale(client, auth_headers, db, ligada):
     gravar(db, token=token(dias(30)))
     for corpo, status in (({"token": "lixo"}, 200), ({"erro": "fora"}, 502), ([], 200)):
@@ -196,11 +216,39 @@ def test_assinar_so_admin_e_so_https(client, auth_headers, auth_headers_comum, d
     ({}, 30), ({"inicio_teste": dias(-29)}, 1), ({"inicio_teste": dias(-31)}, None),
     ({"token": token(date(2099, 12, 31), "VITALICIO")}, None), ({"token": token(dias(20))}, None),
 ])
-def test_convite_do_login_sem_autenticacao(client, db, ligada, campos, esperado):
+def test_convite_do_login_sem_autenticacao(client, db, usuario, ligada, campos, esperado):
     gravar(db, **campos)
     r = client.get("/licenca/convite")
     assert r.status_code == 200
     assert r.json() == {"dias_gratis": esperado}
+
+
+def test_periodo_gratis_comeca_na_primeira_conta(client, db, ligada):
+    # instalado no sabado, conta criada na segunda
+    gravar(db, inicio_teste=dias(-2), ultima_data=dias(-2))
+    with _resposta({"token": token(dias(28), plano="TESTE")}) as post:
+        assert licenca_service._conferir(db) is None
+    post.assert_not_called()  # o servidor contaria a partir de hoje
+    assert client.get("/licenca/convite").json() == {"dias_gratis": 30}
+
+    licenca_service._acordar.clear()
+    conta = {"nome": "Ana Lima", "email": "ana@loja.com", "senha": "Senha#Forte123"}
+    r = client.post("/users/", json=conta)
+    assert r.status_code == 200, r.text
+    assert licenca_service._acordar.is_set()
+    db.expire_all()
+    assert LicencaService.situacao(db)["vence_em"] == dias(30)
+    with _resposta({"token": token(dias(30), plano="TESTE")}) as post:
+        assert licenca_service._conferir(db) == "TESTE"
+    post.assert_called_once()
+
+
+def test_segunda_conta_nao_renova_o_periodo_gratis(client, auth_headers, db, ligada):
+    gravar(db, inicio_teste=dias(-20))
+    conta = {"nome": "Bia Lima", "email": "bia@loja.com", "senha": "Senha#Forte123"}
+    assert client.post("/users/", json=conta, headers=auth_headers).status_code == 200
+    db.expire_all()
+    assert LicencaService.dias_gratis(db) == 10
 
 
 def test_convite_com_cobranca_desligada(client):

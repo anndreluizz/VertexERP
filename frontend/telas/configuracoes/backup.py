@@ -1,6 +1,9 @@
+import os
+
 from PySide6.QtCore import Qt, QUrl
 from PySide6.QtGui import QDesktopServices
 from PySide6.QtWidgets import (
+    QFileDialog,
     QWidget,
     QVBoxLayout,
     QHBoxLayout,
@@ -12,7 +15,7 @@ from PySide6.QtWidgets import (
     QHeaderView,
 )
 
-from services import backup_service
+from services import backup_service, servidor_local
 from services.worker import rodar_em_thread
 
 from design import tokens
@@ -20,6 +23,9 @@ from design.widgets import (
     BotaoPrimario, BotaoSecundario, estilo_lista,
 )
 from widgets.toast import informar
+
+
+_ESCOLHER = "Escolher pasta da cópia"
 
 
 def _formatar_data_backup(texto_iso):
@@ -53,12 +59,10 @@ class BackupMixin:
         layout.addWidget(lbl_secao)
 
         dica = QLabel(
-            "Um backup completo é gerado automaticamente ao abrir o "
-            "Vertex ERP no PC-Servidor e depois a cada 4 horas, e "
-            "guardado em Documentos\\VertexERP\\Backups. Os backups "
-            "dos últimos 7 dias ficam todos; até 30 dias fica só o "
-            "último de cada dia. Use \"Fazer Backup Agora\" pra gerar "
-            "uma cópia extra na hora, sem esperar o próximo automático."
+            "O Vertex faz um backup completo sozinho ao abrir no computador "
+            "principal e depois de hora em hora, e guarda em "
+            "Documentos\\VertexERP\\Backups. Os dos últimos 2 dias ficam "
+            "todos; até 30 dias, fica o último de cada dia."
         )
         dica.setWordWrap(True)
         dica.setStyleSheet(f"""
@@ -87,6 +91,22 @@ class BackupMixin:
         self.lbl_copia_externa.setVisible(False)
         layout.addWidget(self.lbl_copia_externa)
 
+        # a janela de escolher pasta mostra os discos DESTE pc, e quem copia
+        # e' o computador principal
+        neste_pc = servidor_local.usando_este_pc()
+        self.lbl_onde_copiar = QLabel(
+            "Para não perder tudo se este computador estragar, guarde uma "
+            "cópia fora dele: escolha uma pasta do OneDrive, do Google Drive "
+            "ou de um pendrive. A cópia tem os dados da loja, então use uma "
+            "conta da própria loja."
+            if neste_pc else
+            "Para guardar uma cópia fora da loja, abra esta tela no "
+            "computador principal."
+        )
+        self.lbl_onde_copiar.setWordWrap(True)
+        self.lbl_onde_copiar.setStyleSheet(dica.styleSheet())
+        layout.addWidget(self.lbl_onde_copiar)
+
         botoes = QHBoxLayout()
         botoes.setSpacing(8)
 
@@ -94,6 +114,12 @@ class BackupMixin:
         self.bt_backup_manual.setMinimumHeight(44)
         self.bt_backup_manual.clicked.connect(self._fazer_backup_manual)
         botoes.addWidget(self.bt_backup_manual)
+
+        self.bt_escolher_pasta = BotaoSecundario(_ESCOLHER)
+        self.bt_escolher_pasta.setMinimumHeight(44)
+        self.bt_escolher_pasta.setVisible(neste_pc)
+        self.bt_escolher_pasta.clicked.connect(self._escolher_pasta_da_copia)
+        botoes.addWidget(self.bt_escolher_pasta)
 
         bt_abrir_pasta = BotaoSecundario("Abrir pasta de backups")
         bt_abrir_pasta.setMinimumHeight(44)
@@ -214,6 +240,35 @@ class BackupMixin:
 
         informar(self, "Sucesso", "Backup gerado com sucesso.")
         self._atualizar_backups()
+
+    def _escolher_pasta_da_copia(self):
+        # o OneDrive ja' vem no Windows: abre direto nele quando existe
+        inicio = os.getenv("OneDrive") or os.path.expanduser("~")
+        pasta = QFileDialog.getExistingDirectory(self, "Onde guardar a cópia do backup", inicio)
+        if not pasta:
+            return
+        self.bt_escolher_pasta.setEnabled(False)
+        self.bt_escolher_pasta.setText("Copiando...")
+        rodar_em_thread(
+            self, backup_service.escolher_pasta_da_copia, pasta,
+            ao_sucesso=self._ao_escolher_pasta,
+            ao_erro=self._ao_escolher_pasta_erro,
+            ao_finalizar=self._ao_escolher_pasta_fim,
+        )
+
+    def _ao_escolher_pasta(self, dados):
+        self._ao_atualizar_backups_sucesso(dados)
+        informar(
+            self, "Backup",
+            f"Pronto! O primeiro backup já está em {dados['copia_externa']}. Os próximos vão sozinhos.",
+        )
+
+    def _ao_escolher_pasta_erro(self, erro):
+        QMessageBox.warning(self, "Backup", str(erro))
+
+    def _ao_escolher_pasta_fim(self):
+        self.bt_escolher_pasta.setEnabled(True)
+        self.bt_escolher_pasta.setText(_ESCOLHER)
 
     def _abrir_pasta_backups(self):
 

@@ -2,6 +2,7 @@ import ctypes
 import ctypes.wintypes
 import json
 import os
+import shutil
 import subprocess
 import threading
 import time
@@ -14,7 +15,7 @@ CREATE_NO_WINDOW = 0x08000000
 # launcher.py::_loop_backup_diario) -- mesmo nome dos dois lados.
 ARQUIVO_STATUS = "status_backup.json"
 
-# O launcher faz backup na abertura e a cada 4h; passar disso sem
+# O launcher faz backup na abertura e de hora em hora; passar disso sem
 # nenhum arquivo novo significa que o automatico parou de rodar.
 HORAS_SEM_BACKUP_PARA_ALERTA = 24
 
@@ -60,6 +61,51 @@ def _caminho_pg_dump():
             return caminho_portatil
 
     return "pg_dump"
+
+
+# lida do .env pelo launcher a cada backup automatico (launcher.py::_ler_env)
+CHAVE_COPIA = "VERTEXERP_BACKUP_EXTRA"
+# pasta propria: a limpeza do launcher apaga os .sql antigos da pasta da
+# copia, e nao pode alcancar arquivos que ja' eram da pessoa
+NOME_PASTA_COPIA = "Backup Vertex"
+
+
+def _caminho_env():
+    """None sem o launcher (dev), onde nao ha' copia automatica."""
+    raiz = os.getenv("VERTEXERP_INSTALL_DIR")
+    return os.path.join(raiz, ".env") if raiz else None
+
+
+def _pasta_copia():
+    caminho = _caminho_env()
+    if not caminho or not os.path.exists(caminho):
+        return None
+    with open(caminho, encoding="utf-8") as arquivo:
+        for linha in arquivo:
+            if linha.strip().startswith(f"{CHAVE_COPIA}="):
+                return linha.split("=", 1)[1].strip() or None
+    return None
+
+
+def _gravar_pasta_copia(pasta):
+    """Troca so' a linha da copia. O .env tem a senha do banco: grava ao lado
+    e substitui, pra uma queda de energia nunca deixar o arquivo pela metade."""
+    caminho = _caminho_env()
+    with open(caminho, encoding="utf-8", newline="") as arquivo:
+        linhas = arquivo.read().splitlines()
+    linhas = [x for x in linhas if not x.strip().startswith(f"{CHAVE_COPIA}=")]
+    linhas.append(f"{CHAVE_COPIA}={pasta}")
+    temporario = caminho + ".tmp"
+    with open(temporario, "w", encoding="utf-8") as arquivo:
+        arquivo.write("\n".join(linhas) + "\n")
+        arquivo.flush()
+        os.fsync(arquivo.fileno())
+    os.replace(temporario, caminho)
+
+
+def _dentro(pasta, de):
+    pasta, de = (os.path.normcase(os.path.realpath(p)) for p in (pasta, de))
+    return pasta == de or pasta.startswith(os.path.join(de, ""))
 
 
 _RODAPE_DUMP = b"PostgreSQL database dump complete"
@@ -166,9 +212,9 @@ class BackupService:
         if not status.get("copia_externa"):
             return (
                 "Os backups estão guardados só neste PC. Se ele "
-                "estragar, os dados se perdem. Configure "
-                "VERTEXERP_BACKUP_EXTRA no .env do Servidor com uma "
-                "pasta do OneDrive ou Google Drive."
+                "estragar, os dados se perdem. No computador principal, "
+                "escolha uma pasta do OneDrive ou Google Drive em "
+                "Configurações > Backup."
             )
 
         return None
@@ -186,10 +232,73 @@ class BackupService:
         }
 
     @staticmethod
+    def _anotar_copia(pasta, erro=None):
+        status = BackupService._ler_status() or {"erro": None}
+        status.update(copia_externa=pasta, erro_copia_externa=erro)
+        try:
+            with open(os.path.join(_pasta_backups(), ARQUIVO_STATUS), "w", encoding="utf-8") as arquivo:
+                json.dump(status, arquivo, ensure_ascii=False)
+        except OSError:
+            pass  # o proximo backup automatico grava de novo
+
+    @staticmethod
+    def definir_copia(escolhida):
+        """Passa a copiar cada backup pra pasta escolhida. Ja' faz o primeiro:
+        so' vale se a copia deu certo."""
+        if not _caminho_env() or not os.path.exists(_caminho_env()):
+            raise Exception("A cópia automática só funciona no Vertex instalado.")
+        escolhida = escolhida.strip()
+        # quebra de linha viraria outra configuracao dentro do .env
+        if any(ord(c) < 32 for c in escolhida) or not os.path.isabs(escolhida):
+            raise Exception("Essa pasta não é válida. Escolha outra.")
+        if not os.path.isdir(escolhida):
+            raise Exception("Não encontrei essa pasta neste computador.")
+        escolhida = os.path.normpath(escolhida)
+        if _dentro(escolhida, _pasta_backups()) or _dentro(escolhida, os.path.dirname(_caminho_env())):
+            raise Exception(
+                "Essa pasta já é do próprio Vertex. Escolha uma do OneDrive, "
+                "do Google Drive ou de um pendrive."
+            )
+        atual = _pasta_copia()
+        if os.path.basename(escolhida).lower() == NOME_PASTA_COPIA.lower() or (
+            atual and os.path.normcase(os.path.normpath(atual)) == os.path.normcase(escolhida)
+        ):
+            pasta = escolhida
+        else:
+            pasta = os.path.join(escolhida, NOME_PASTA_COPIA)
+
+        feito = BackupService._gerar()
+        try:
+            BackupService._copiar(feito["nome"], pasta)
+        except OSError as erro:
+            raise Exception(f"Não consegui gravar nessa pasta: {erro.strerror or erro}")
+        _gravar_pasta_copia(pasta)
+        BackupService._anotar_copia(pasta)
+
+    @staticmethod
+    def _copiar(nome, pasta):
+        os.makedirs(pasta, exist_ok=True)
+        shutil.copy2(os.path.join(_pasta_backups(), nome), os.path.join(pasta, nome))
+
+    @staticmethod
     def criar_manual():
+        """Backup na hora, tambem na pasta da copia. A copia que falha vira
+        aviso: o backup deste PC ja' deu certo."""
+        feito = BackupService._gerar()
+        pasta = _pasta_copia()
+        if pasta:
+            try:
+                BackupService._copiar(feito["nome"], pasta)
+                BackupService._anotar_copia(pasta)
+            except OSError as erro:
+                BackupService._anotar_copia(pasta, str(erro))
+        return feito
+
+    @staticmethod
+    def _gerar():
         """pg_dump direto (protocolo Postgres, nao passa pelo
         SQLAlchemy) -- mesmo comando que launcher.py::_fazer_backup
-        roda automaticamente a cada 4h, so' que disparado na hora pelo
+        roda automaticamente de hora em hora, so' que disparado na hora pelo
         usuario em vez de pelo timer."""
 
         pasta = _pasta_backups()

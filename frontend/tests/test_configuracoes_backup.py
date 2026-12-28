@@ -118,3 +118,33 @@ def test_faixa_aviso_backup_aparece_so_com_alerta():
 
     faixa.definir_status({"alerta": None})
     assert faixa.isHidden() is True
+
+
+def test_escolher_pasta_da_copia(esperar_threads):
+    tela = _tela_configuracoes(admin=True)
+    assert tela.bt_escolher_pasta.isHidden() is False
+    escolher = "telas.configuracoes.backup.QFileDialog.getExistingDirectory"
+    servico = "telas.configuracoes.backup.backup_service.escolher_pasta_da_copia"
+    resposta = {"itens": [], "pasta": r"C:\Backups", "copia_externa": r"C:\OneDrive\Backup Vertex", "alerta": None}
+
+    with mock.patch(escolher, return_value=""), mock.patch(servico) as chamar:
+        tela.bt_escolher_pasta.click()  # fechou a janela sem escolher
+        chamar.assert_not_called()
+
+    with mock.patch(escolher, return_value="C:/OneDrive"), \
+         mock.patch(servico, return_value=resposta) as chamar, \
+         mock.patch("telas.configuracoes.backup.informar") as avisar:
+        tela.bt_escolher_pasta.click()
+        assert not tela.bt_escolher_pasta.isEnabled()
+        esperar_threads(tela)
+    chamar.assert_called_once_with("C:/OneDrive")
+    assert "Backup Vertex" in avisar.call_args.args[2]
+    assert "Backup Vertex" in tela.lbl_copia_externa.text()
+    assert tela.bt_escolher_pasta.isEnabled()
+
+
+def test_em_outro_caixa_manda_ir_ao_computador_principal():
+    with mock.patch("telas.configuracoes.backup.servidor_local.usando_este_pc", return_value=False):
+        tela = _tela_configuracoes(admin=True)
+    assert tela.bt_escolher_pasta.isHidden() is True
+    assert "computador principal" in tela.lbl_onde_copiar.text()

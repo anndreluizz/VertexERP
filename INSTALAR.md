@@ -190,8 +190,8 @@ backup completo do banco é salvo em `Documentos\VertexERP\Backups\`
 (dentro dos Documentos do Windows do usuário que abriu o sistema)
 enquanto o Vertex ERP estiver aberto — o primeiro roda logo na abertura,
 os seguintes de hora em hora (um backup igual ao anterior, com a loja
-parada, é descartado). Os backups dos últimos 7 dias ficam todos;
-entre 7 e 30 dias fica só o último de cada dia; com mais de 30 dias são
+parada, é descartado). Os backups dos últimos 2 dias ficam todos;
+entre 2 e 30 dias fica só o último de cada dia; com mais de 30 dias são
 apagados, pra não acumular espaço em disco sem limite.
 
 Terminais não guardam nada localmente, então esse backup só existe (e só
@@ -215,17 +215,13 @@ outro arquivo).
 
 1. Instale e configure o app do OneDrive/Google Drive/Dropbox no
    PC-Servidor, se ainda não tiver.
-2. Anote o caminho da pasta sincronizada localmente (ex.:
-   `C:\Users\SeuNome\OneDrive\VertexERP-Backups`).
-3. Abra o arquivo `.env` (na pasta do Servidor, do lado do
-   `VertexERP.exe`) num editor de texto e acrescente uma linha:
-   ```
-   VERTEXERP_BACKUP_EXTRA=C:\Users\SeuNome\OneDrive\VertexERP-Backups
-   ```
-4. Salve e reabra o Vertex ERP.
+2. No PC-Servidor, entre como administrador em **Configurações → Backup** e
+   clique em **Escolher pasta da cópia**.
+3. Escolha a pasta sincronizada (ex.: `C:\Users\SeuNome\OneDrive`). O Vertex
+   cria dentro dela a pasta `Backup Vertex` e já copia o primeiro backup.
 
-Da próxima vez que o backup automático rodar, uma cópia extra vai pra essa
-pasta também (mesma regra de retenção acima) -- o backup local continua
+A escolha fica gravada em `VERTEXERP_BACKUP_EXTRA`, no `.env`. Todo backup
+automático passa a ir pra essa pasta também (mesma regra de retenção acima) -- o backup local continua
 existindo do mesmo jeito de sempre, essa é só uma cópia a mais.
 
 ### Kit de emergência (PC-Servidor quebrou)

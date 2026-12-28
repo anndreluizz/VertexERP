@@ -990,7 +990,7 @@ class Header(QFrame):
         elif situacao in ("ATRASADA", "LIMITADA"):
             texto, fundo = "Escolher plano" if dados.get("plano") == "TESTE" else "Renovar plano", tokens.SOBRE_ESCURO_ALERTA
         elif situacao == "ATIVA":
-            texto = {"MENSAL": "Plano mensal", "ANUAL": "Plano anual"}.get(dados.get("plano"), "Assinatura")
+            texto = {"MENSAL": "Plano mensal", "ANUAL": "Plano anual", "PARCELADO": "Plano anual"}.get(dados.get("plano"), "Assinatura")
             fundo, cor = tokens.SIDEBAR_HOVER, tokens.TEXTO_CLARO
         self._texto_plano = texto
         self.bt_plano.setIcon(icone("gift" if situacao == "TESTE" else "credit-card", cor=cor, tamanho=16))

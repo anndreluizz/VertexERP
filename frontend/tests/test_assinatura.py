@@ -42,6 +42,7 @@ def test_pagamento_confirmado_avisa_a_janela():
 
 def test_economia_do_anual():
     assert "118,80" in texto_economia(59.90, 600)
+    assert "60,00" in texto_economia(59.90, 54.90 * 12)
     assert texto_economia(100, 1200) == ""
 
 
@@ -67,7 +68,48 @@ def test_vitrine_de_quem_ainda_nao_assina():
     pagina._ao_planos({"mensal": 59.9, "anual": 600.0})
     assert "50,00" in pagina.cartoes["ANUAL"].lbl_equivale.text()
     assert "118,80" in pagina.cartoes["ANUAL"].selo.text()
-    assert all(c.botao.isEnabled() for c in pagina.cartoes.values())
+    assert all(pagina.cartoes[p].botao.isEnabled() for p in ("MENSAL", "ANUAL"))
+    assert pagina.cartoes["PARCELADO"].isHidden()  # servidor sem o preco da parcela
+
+
+PRECOS = {"mensal": 59.9, "anual": 599.0, "parcela": 54.9}
+
+
+def test_vitrine_com_o_anual_em_12x():
+    pagina = PaginaAssinatura()
+    pagina._ao_planos(PRECOS)
+    pagina._ao_situacao({"situacao": "TESTE", "plano": "TESTE", "vence_em": "2027-01-22"})
+    cartao = pagina.cartoes["PARCELADO"]
+    assert not cartao.isHidden() and cartao.botao.isEnabled()
+    assert cartao.lbl_preco.text().startswith("12x") and "54,90" in cartao.lbl_preco.text()
+    assert "658,80" in cartao.lbl_equivale.text() and "60,00" in cartao.selo.text()
+    assert "119,80" in pagina.cartoes["ANUAL"].selo.text()
+    pagina._ao_situacao({"situacao": "ISENTA", "plano": "VITALICIO"})
+    assert cartao.isHidden()
+
+
+@pytest.mark.parametrize("faltam,avisa", [(200, False), (20, True)])
+def test_quem_pagou_em_12x_nao_aparece_como_cancelado(faltam, avisa):
+    pagina = PaginaAssinatura()
+    pagina._ao_planos(PRECOS)
+    vence = (date.today() + timedelta(days=faltam)).isoformat()
+    pagina._ao_situacao({"situacao": "ATIVA", "plano": "PARCELADO", "renova": None, "vence_em": vence})
+    painel = pagina.painel
+    assert painel.selo.text() == "Em dia" and painel.lbl_plano.text() == "Plano anual em 12x"
+    assert painel._datas[1][1].text() == "Você escolhe"
+    assert painel.aviso.isHidden() is not avisa
+    if avisa:
+        assert painel.bt_principal.text() == "Renovar anual em 12x" and painel.bt_principal.isEnabled()
+    assert pagina.cartoes["PARCELADO"].botao.text() == "Plano atual"
+    assert not pagina.cartoes["PARCELADO"].botao.isEnabled()
+    assert pagina.bt_cancelar.isHidden() and pagina.bt_fatura.isHidden()
+
+
+def test_dialogo_do_12x_mostra_o_total():
+    from PySide6.QtWidgets import QLabel
+    dialogo = DialogoAssinar("PARCELADO", 54.9)
+    textos = " ".join(r.text() for r in dialogo.findChildren(QLabel))
+    assert "12x de" in textos and "658,80" in textos and "limite" in textos and "Pix" not in textos
 
 
 def test_assinante_ve_o_seu_plano_e_pode_trocar():
@@ -79,8 +121,8 @@ def test_assinante_ve_o_seu_plano_e_pode_trocar():
     assert painel.lbl_plano.text() == "Plano mensal" and "59,90" in painel.lbl_preco.text()
     assert painel._datas[0][1].text() == "22/01/2027"
     assert painel.aviso.isHidden()  # em dia: nada a resolver
-    # os dois planos continuam na tela, com o dele marcado
-    assert not any(c.isHidden() for c in cartoes.values())
+    # os planos continuam na tela, com o dele marcado
+    assert not any(cartoes[p].isHidden() for p in ("MENSAL", "ANUAL"))
     assert cartoes["MENSAL"].selo.text() == "Seu plano" and not cartoes["MENSAL"].botao.isEnabled()
     assert "118,80" in cartoes["ANUAL"].selo.text()
     assert cartoes["ANUAL"].botao.text() == "Trocar para o anual" and cartoes["ANUAL"].botao.isEnabled()
@@ -293,7 +335,7 @@ def test_loja_vitalicia_nao_ve_planos():
     assert pagina.selo.text() == "Acesso vitalício"
     assert all(c.isHidden() for c in pagina.cartoes.values())
     pagina._ao_situacao({"situacao": "TESTE", "plano": "TESTE", "vence_em": "2027-01-22"})
-    assert not any(c.isHidden() for c in pagina.cartoes.values())
+    assert not any(pagina.cartoes[p].isHidden() for p in ("MENSAL", "ANUAL"))
 
 
 PAGA = {"situacao": "ATIVA", "plano": "MENSAL", "renova": "MENSAL", "vence_em": "2027-03-01", "pode_vender": True, "aviso": None}

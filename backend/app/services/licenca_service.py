@@ -200,7 +200,9 @@ class LicencaService:
             aviso = (
                 f"O período grátis termina em {_data(vence)}."
                 if teste else f"A mensalidade vence em {_data(vence)}."
-                if comum["renova"] else f"Sua assinatura foi cancelada e vale até {_data(vence)}."
+                if comum["renova"]
+                else f"Seu ano pago em 12x termina em {_data(vence)}. Escolha um plano para continuar."
+                if plano == "PARCELADO" else f"Sua assinatura foi cancelada e vale até {_data(vence)}."
             )
         return resposta("TESTE" if teste else "ATIVA", **comum, aviso=aviso)
 

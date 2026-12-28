@@ -18,8 +18,12 @@ from utils.erros import mensagem_de_erro
 from utils.formatacao import formatar_moeda
 from widgets.toast import informar
 
-_PLANOS = {"MENSAL": "Plano mensal", "ANUAL": "Plano anual"}
-_PERIODO = {"MENSAL": "mês", "ANUAL": "ano"}
+_NOMES = {"MENSAL": "mensal", "ANUAL": "anual", "PARCELADO": "anual em 12x"}
+_PLANOS = {plano: f"Plano {nome}" for plano, nome in _NOMES.items()}
+_PERIODO = {"MENSAL": "por mês", "ANUAL": "por ano", "PARCELADO": "no cartão"}
+_PARCELAS = 12
+# o PARCELADO nao se renova: perto do fim a tela oferece comprar outro ano
+_DIAS_RENOVAR_PARCELADO = 30
 # depois de abrir a fatura: pergunta sozinho ao servidor se ja' foi paga
 _ESPERA_PAGAMENTO_MS = 5 * 1000
 _CONSULTAS_PAGAMENTO = 360  # 30 min; depois disso o backend segue conferindo
@@ -38,9 +42,20 @@ def _data(iso):
 
 
 def texto_economia(mensal, anual):
-    """Selo da promocao -- vazio se o anual nao sai mais barato."""
+    """Selo do plano de um ano -- vazio se ele nao sai mais barato."""
     economia = mensal * 12 - anual
-    return f"Promoção: economize {formatar_moeda(economia)}" if economia > 0 else ""
+    return f"Economize {formatar_moeda(economia)}" if economia > 0 else ""
+
+
+def texto_preco(plano, preco):
+    """`preco` do PARCELADO e' o de cada parcela."""
+    if plano == "PARCELADO":
+        return f"{_PARCELAS}x de {formatar_moeda(preco)} no cartão"
+    return f"{formatar_moeda(preco)} {_PERIODO[plano]}"
+
+
+def total_do_ano(plano, preco):
+    return preco if plano == "ANUAL" else preco * 12
 
 
 def resumo_situacao(dados, hoje=None):
@@ -68,6 +83,8 @@ def resumo_situacao(dados, hoje=None):
             "os dias que faltam continuam valendo."
         )
     if situacao == "ATIVA":
+        if not renova and dados.get("plano") == "PARCELADO":
+            return "Em dia", "sucesso", plano, f"Pago até {vence}. Não renova sozinho: perto do fim, escolha de novo."
         if not renova:
             return "Cancelada", "alerta", plano or "Assinatura cancelada", (
                 f"Você usa tudo normalmente até {vence}, sem nova cobrança. "
@@ -112,7 +129,7 @@ class CartaoPlano(QFrame):
         col.setSpacing(8)
 
         topo = QHBoxLayout()
-        topo.addWidget(_texto(plano.capitalize(), tokens.TAMANHO_LG, tokens.TEXTO, 700))
+        topo.addWidget(_texto(_NOMES[plano].capitalize(), tokens.TAMANHO_LG, tokens.TEXTO, 700))
         topo.addStretch()
         self.selo = Badge("", "sucesso")
         self.selo.hide()
@@ -124,7 +141,7 @@ class CartaoPlano(QFrame):
         self.lbl_preco = _texto("—", tokens.TAMANHO_TITULO, tokens.TEXTO, 700)
         self.lbl_preco.setWordWrap(False)
         preco.addWidget(self.lbl_preco)
-        periodo = _texto(f"por {_PERIODO[plano]}", tokens.TAMANHO_MD, tokens.TEXTO_SECUNDARIO)
+        periodo = _texto(_PERIODO[plano], tokens.TAMANHO_MD, tokens.TEXTO_SECUNDARIO)
         periodo.setWordWrap(False)
         preco.addWidget(periodo, alignment=Qt.AlignBottom)
         preco.addStretch()
@@ -145,7 +162,7 @@ class CartaoPlano(QFrame):
         col.addStretch()
         col.addSpacing(12)
 
-        self.botao = (BotaoPrimario if destaque else BotaoSecundario)(f"Assinar {plano.lower()}")
+        self.botao = (BotaoPrimario if destaque else BotaoSecundario)(f"Assinar {_NOMES[plano]}")
         self.botao.setMinimumHeight(46)
         self.botao.setEnabled(False)
         col.addWidget(self.botao)
@@ -160,6 +177,13 @@ class CartaoPlano(QFrame):
     def definir_selo(self, texto):
         self.selo.setText(texto)
         self.selo.setVisible(bool(texto))
+
+
+def _falta_pouco(iso):
+    try:
+        return (date.fromisoformat(iso) - date.today()).days <= _DIAS_RENOVAR_PARCELADO
+    except (TypeError, ValueError):
+        return False
 
 
 class DialogoMudarPlano(DialogoPadrao):
@@ -260,9 +284,10 @@ class PainelAssinante(QWidget):
         renova = renova if renova in _PLANOS else None
         vence = _data(dados.get("vence_em"))
         em_dia = dados.get("situacao") == "ATIVA"
+        parcelado = plano == "PARCELADO" and not renova
 
         def preco(p):
-            return f"{formatar_moeda(precos[p])} por {_PERIODO[p]}" if precos else ""
+            return texto_preco(p, precos[p]) if p in precos else ""
 
         selo, variante, _titulo, _detalhe = resumo_situacao(dados)
         self.selo.setText(selo)
@@ -270,7 +295,10 @@ class PainelAssinante(QWidget):
         self.lbl_plano.setText(_PLANOS[plano])
         self.lbl_preco.setText(preco(plano))
         if em_dia:
-            datas = ("Pago até", vence), ("Próxima cobrança", vence if renova else "Nenhuma")
+            datas = ("Pago até", vence), (
+                ("Renovação", "Você escolhe") if parcelado
+                else ("Próxima cobrança", vence if renova else "Nenhuma")
+            )
         else:
             bloqueada = dados.get("situacao") == "LIMITADA"
             datas = ("Venceu em", vence), (
@@ -281,23 +309,26 @@ class PainelAssinante(QWidget):
             rotulo.setText(nome)
             valor.setText(texto)
 
-        self.aviso.setVisible(not em_dia or renova != plano)
+        self.aviso.setVisible(
+            not em_dia or (_falta_pouco(dados.get("vence_em")) if parcelado else renova != plano)
+        )
         if not em_dia:
             titulo = "Pague para continuar vendendo"
-            texto = "Pix, boleto ou cartão. Quando o pagamento cair, o Vertex libera sozinho."
+            meios = "No cartão de crédito" if (renova or plano) == "PARCELADO" else "Pix, boleto ou cartão"
+            texto = f"{meios}. Quando o pagamento cair, o Vertex libera sozinho."
             botao, self._plano_do_botao = "Pagar agora", renova or plano
         elif not renova:
             titulo = f"Quer continuar depois de {vence}?"
             texto = "Assine de novo quando quiser. Os dias já pagos continuam valendo."
-            botao, self._plano_do_botao = f"Reativar {plano.lower()}", plano
+            botao, self._plano_do_botao = f"{'Renovar' if parcelado else 'Reativar'} {_NOMES[plano]}", plano
         else:
             titulo = f"O {_PLANOS[renova].lower()} começa em {vence}"
             texto = f"{preco(renova)}. Você pode desistir da troca até lá."
-            botao, self._plano_do_botao = f"Continuar no {plano.lower()}", plano
+            botao, self._plano_do_botao = f"Continuar no {_NOMES[plano]}", plano
         self.lbl_titulo.setText(titulo)
         self.lbl_texto.setText(texto)
         self.bt_principal.setText(botao)
-        self.bt_principal.setEnabled(bool(precos) and livre)
+        self.bt_principal.setEnabled(self._plano_do_botao in precos and livre)
 
 
 class DialogoAssinar(DialogoPadrao):
@@ -306,8 +337,7 @@ class DialogoAssinar(DialogoPadrao):
     def __init__(self, plano, preco, loja=None, parent=None):
         super().__init__(
             f"Assinar o {_PLANOS[plano].lower()}",
-            f"{formatar_moeda(preco)} por {_PERIODO[plano]}",
-            "credit-card", largura=DialogoPadrao.PEQUENO, parent=parent,
+            texto_preco(plano, preco), "credit-card", largura=DialogoPadrao.PEQUENO, parent=parent,
         )
         self.plano = plano
         self.url = None
@@ -327,7 +357,9 @@ class DialogoAssinar(DialogoPadrao):
         self.lbl_erro.hide()
         self.corpo.addWidget(self.lbl_erro)
         self.corpo.addWidget(_texto(
-            "Na próxima página você escolhe Pix, boleto ou cartão.",
+            f"Total de {formatar_moeda(total_do_ano(plano, preco))}, cobrado agora no cartão em {_PARCELAS} parcelas. "
+            "O cartão precisa ter limite para o total."
+            if plano == "PARCELADO" else "Na próxima página você escolhe Pix, boleto ou cartão.",
             tokens.TAMANHO_SM, tokens.TEXTO_SECUNDARIO,
         ))
         self.corpo.addStretch()
@@ -382,6 +414,7 @@ class PaginaAssinatura(QWidget):
     def __init__(self, parent=None):
         super().__init__(parent)
         self._precos = {}
+        self._isenta = False
         self._loja = {}
         self._situacao = {}
         self._consultas = 0
@@ -426,13 +459,14 @@ class PaginaAssinatura(QWidget):
         self._trocando = False
         self.cartoes = {
             "MENSAL": CartaoPlano("MENSAL"), "ANUAL": CartaoPlano("ANUAL", destaque=True),
+            "PARCELADO": CartaoPlano("PARCELADO"),
         }
         for plano, cartao in self.cartoes.items():
             cartao.botao.clicked.connect(lambda _=False, p=plano: self._escolher(p))
             planos.addWidget(cartao, 1)
         raiz.addLayout(planos)
         self.lbl_rodape = _texto(
-            "Pagamento por Pix, boleto ou cartão, na página segura do Asaas.",
+            "Pagamento na página segura do Asaas: Pix, boleto ou cartão.",
             tokens.TAMANHO_SM, tokens.TEXTO_SECUNDARIO,
         )
         self.lbl_rodape.setAlignment(Qt.AlignCenter)
@@ -490,6 +524,7 @@ class PaginaAssinatura(QWidget):
         self.bt_verificar.setVisible(not isenta and not assinante)
         for peca in (self.lbl_planos, self.lbl_rodape, *self.cartoes.values()):
             peca.setVisible(not isenta)
+        self._isenta = isenta
         self._atualizar_cartoes()
         self.situacao_mudou.emit(dados)
 
@@ -498,11 +533,17 @@ class PaginaAssinatura(QWidget):
 
     def _ao_planos(self, precos):
         self._precos = {"MENSAL": precos["mensal"], "ANUAL": precos["anual"]}
-        for plano, cartao in self.cartoes.items():
-            cartao.lbl_preco.setText(formatar_moeda(self._precos[plano]))
+        if precos.get("parcela"):
+            self._precos["PARCELADO"] = precos["parcela"]
+            self.cartoes["PARCELADO"].lbl_preco.setText(f"{_PARCELAS}x {formatar_moeda(precos['parcela'])}")
+            self.cartoes["PARCELADO"].lbl_equivale.setText(
+                f"Total de {formatar_moeda(total_do_ano('PARCELADO', precos['parcela']))}, um ano de uso"
+            )
+        for plano in ("MENSAL", "ANUAL"):
+            self.cartoes[plano].lbl_preco.setText(formatar_moeda(self._precos[plano]))
         self.cartoes["MENSAL"].lbl_equivale.setText("Cobrado todo mês")
         self.cartoes["ANUAL"].lbl_equivale.setText(
-            f"Equivale a {formatar_moeda(precos['anual'] / 12)} por mês"
+            f"À vista. Equivale a {formatar_moeda(precos['anual'] / 12)} por mês"
         )
         self._atualizar_cartoes()
 
@@ -518,11 +559,12 @@ class PaginaAssinatura(QWidget):
         assinante = renova in self.cartoes
         pagou = self._ja_pagou()
         self.lbl_planos.setText("Planos" if pagou else "Seu plano" if assinante else "Escolha seu plano")
+        self.cartoes["PARCELADO"].setVisible("PARCELADO" in self._precos and not self._isenta)
         for plano, cartao in self.cartoes.items():
             cartao.definir_destaque(plano == (atual if pagou else renova if assinante else "ANUAL"))
             economia = (
-                texto_economia(self._precos["MENSAL"], self._precos["ANUAL"])
-                if plano == "ANUAL" and self._precos else ""
+                texto_economia(self._precos["MENSAL"], total_do_ano(plano, self._precos[plano]))
+                if plano in self._precos else ""
             )
             parado = pagou and plano in (atual, renova)
             if parado:  # o que da' pra fazer com ele esta' no painel de cima
@@ -533,12 +575,12 @@ class PaginaAssinatura(QWidget):
                 cartao.botao.setText("Abrir fatura")
             else:
                 cartao.definir_selo(economia)
-                cartao.botao.setText(f"{'Trocar para o' if assinante else 'Assinar'} {plano.lower()}")
-            cartao.botao.setEnabled(bool(self._precos) and not self._trocando and not parado)
+                cartao.botao.setText(f"{'Trocar para o' if assinante else 'Assinar'} {_NOMES[plano]}")
+            cartao.botao.setEnabled(plano in self._precos and not self._trocando and not parado)
         if pagou:
             self.painel.mostrar(self._situacao, self._precos, livre=not self._trocando)
         self.bt_fatura.setVisible(assinante and pagou and self._situacao.get("situacao") == "ATIVA")
-        self.bt_fatura.setEnabled(bool(self._precos) and not self._trocando)
+        self.bt_fatura.setEnabled(renova in self._precos and not self._trocando)
         self.bt_cancelar.setVisible(assinante)
         self.bt_cancelar.setEnabled(not self._trocando)
 
@@ -553,7 +595,7 @@ class PaginaAssinatura(QWidget):
         vence = _data(self._situacao.get("vence_em"))
         nome = _PLANOS[plano].lower()
         if DialogoMudarPlano(
-            f"Trocar para o {nome}", f"{formatar_moeda(self._precos[plano])} por {_PERIODO[plano]}",
+            f"Trocar para o {nome}", texto_preco(plano, self._precos[plano]),
             (("Agora", "Você não paga nada"),
              (f"Até {vence}", "Continua tudo como está"),
              ("Depois disso", f"Começa o {nome}")),

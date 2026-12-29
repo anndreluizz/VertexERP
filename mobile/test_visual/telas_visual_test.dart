@@ -14,6 +14,7 @@ import 'package:mobile/core/sessao_controller.dart';
 import 'package:mobile/features/auth/login_screen.dart';
 import 'package:mobile/features/dashboard/dashboard_provider.dart';
 import 'package:mobile/features/aprovacoes/aprovacoes_screen.dart';
+import 'package:mobile/features/assinatura/assinatura_screen.dart';
 import 'package:mobile/features/auth/lock_screen.dart';
 import 'package:mobile/features/financeiro/comprovante_screen.dart';
 import 'package:mobile/features/notificacoes/notificacoes_provider.dart';
@@ -73,6 +74,17 @@ const _nomes = [
 ];
 
 final _rotas = <String, Object>{
+  '/licenca/': {
+    'situacao': 'ATRASADA',
+    'plano': 'MENSAL',
+    'renova': 'MENSAL',
+    'vence_em': _dia(-3),
+    'limita_em': _dia(7),
+    'pode_vender': true,
+    'aviso':
+        'A mensalidade venceu há 3 dias. Novas vendas ficam bloqueadas em 7 dias.',
+  },
+  '/licenca/planos': {'mensal': 99.9, 'anual': 999.0, 'parcela': 89.9},
   '/vendas/': [
     for (var i = 0; i < 28; i++)
       {
@@ -550,6 +562,7 @@ void main() {
     'relatorios': () => const RelatoriosScreen(),
     'sessoes': () => const SessoesScreen(),
     'aprovacoes': () => const AprovacoesScreen(),
+    'assinatura': () => const AssinaturaScreen(),
     'pagamento': () => RealizarPagamentoScreen(conta: contas[1]),
     'historico_conta': () => HistoricoContaScreen(conta: contas[5]),
     'bloqueio': () => const LockScreen(),

@@ -9,6 +9,7 @@ import '../aprovacoes/aprovacoes_provider.dart';
 import '../aprovacoes/aprovacoes_screen.dart';
 import '../assinatura/assinatura_provider.dart';
 import '../assinatura/assinatura_screen.dart';
+import '../atualizacao/aviso_atualizacao.dart';
 import '../caixas/caixas_screen.dart';
 import 'dados_loja_screen.dart';
 import '../financeiro/financeiro_screen.dart';
@@ -151,6 +152,12 @@ class MaisScreen extends ConsumerWidget {
                 titulo: 'Sessões',
                 subtitulo: 'Aparelhos conectados à sua conta',
                 aoTocar: () => _abrir(context, const SessoesScreen()),
+              ),
+              _ItemMenu(
+                icone: Icons.system_update_outlined,
+                titulo: 'Atualização do app',
+                subtitulo: 'Ver se saiu uma versão nova',
+                aoTocar: () => procurarAtualizacao(context),
               ),
             ],
           ),

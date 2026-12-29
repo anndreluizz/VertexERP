@@ -173,6 +173,8 @@ def _carregar_busca():
 
 
 def pode_abrir_tela(chave):
+    if chave == "pdv":
+        return api.usuario_pode("vendas.criar")
     permissao = PERMISSAO_TELA.get(chave)
     if permissao is None:
         return True
@@ -770,6 +772,13 @@ class PrincipalWindow(QMainWindow):
             )
 
     def ir_para_pdv(self):
+
+        # atalhos e a troca chegam aqui sem passar pelo menu
+        if not pode_abrir_tela("pdv"):
+            QMessageBox.warning(
+                self, "PDV", "Você não tem permissão para vender. Peça a um administrador."
+            )
+            return
 
         info = caixa_aberto()
 

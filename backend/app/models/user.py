@@ -1,7 +1,7 @@
 from sqlalchemy import Boolean, ForeignKey, String
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
-from app.auth.permissoes import PERMISSOES_DISPONIVEIS
+from app.auth.permissoes import PERMISSOES_BASICAS, PERMISSOES_DISPONIVEIS
 
 from app.database.base import Base
 
@@ -74,4 +74,12 @@ class User(Base):
         if self.admin:
             return list(PERMISSOES_DISPONIVEIS)
 
-        return list(self.perfil.permissoes) if self.perfil else []
+        return list(self.perfil.permissoes if self.perfil else PERMISSOES_BASICAS)
+
+    @property
+    def bloqueios(self) -> list[str]:
+        """Acoes basicas que o perfil tirou. As telas escondem por aqui, e
+        nao pela falta em `permissoes`: assim um app novo falando com um
+        servidor antigo (que nao manda isto) nao esconde o Vender."""
+        permitidas = self.permissoes
+        return [c for c in PERMISSOES_BASICAS if c not in permitidas]

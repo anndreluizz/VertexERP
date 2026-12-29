@@ -43,13 +43,19 @@ class EstoqueScreen extends ConsumerWidget {
 
     return Scaffold(
       appBar: AppBar(title: const Text('Estoque')),
-      floatingActionButton: FloatingActionButton(
-        tooltip: 'Novo produto',
-        onPressed: () => Navigator.of(context).push(
-          MaterialPageRoute(builder: (_) => const CadastroProdutoScreen()),
-        ),
-        child: const Icon(Icons.add_outlined),
-      ),
+      floatingActionButton:
+          ref.watch(sessaoControllerProvider).usuario?.podeCadastrarProduto ??
+              true
+          ? FloatingActionButton(
+              tooltip: 'Novo produto',
+              onPressed: () => Navigator.of(context).push(
+                MaterialPageRoute(
+                  builder: (_) => const CadastroProdutoScreen(),
+                ),
+              ),
+              child: const Icon(Icons.add_outlined),
+            )
+          : null,
       body: Column(
         children: [
           if (financeiro && todos.isNotEmpty)

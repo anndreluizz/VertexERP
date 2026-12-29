@@ -62,6 +62,10 @@ class _Ficha extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
+    final usuario = ref.watch(sessaoControllerProvider).usuario;
+    // negativado não compra: o servidor recusa
+    final podeAnotar = !cliente.negativado && (usuario?.podeVender ?? true);
+    final podeReceber = usuario?.podeReceberFiado ?? true;
     final saldoAsync = ref.watch(saldoFiadoProvider(cliente.id));
     final historicoAsync = ref.watch(historicoFiadoProvider(cliente.id));
     final analise = historicoAsync.hasValue
@@ -102,7 +106,9 @@ class _Ficha extends ConsumerWidget {
                   style: OutlinedButton.styleFrom(
                     minimumSize: const Size(64, 52),
                   ),
-                  onPressed: () => _abrirAnotar(context, ref),
+                  onPressed: podeAnotar
+                      ? () => _abrirAnotar(context, ref)
+                      : null,
                   icon: const Icon(Icons.edit_note_outlined, size: 22),
                   label: const Text('Anotar'),
                 ),
@@ -115,7 +121,9 @@ class _Ficha extends ConsumerWidget {
                   style: FilledButton.styleFrom(
                     minimumSize: const Size(64, 52),
                   ),
-                  onPressed: () => _abrirReceber(context, ref, saldo ?? 0),
+                  onPressed: podeReceber
+                      ? () => _abrirReceber(context, ref, saldo ?? 0)
+                      : null,
                   icon: const Icon(Icons.payments_outlined, size: 20),
                   label: const Text('Receber'),
                 ),

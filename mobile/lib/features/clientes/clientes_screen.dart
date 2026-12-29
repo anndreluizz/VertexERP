@@ -76,13 +76,17 @@ class _ClientesScreenState extends ConsumerState<ClientesScreen> {
     );
 
     return Scaffold(
-      floatingActionButton: FloatingActionButton(
-        tooltip: 'Novo cliente',
-        onPressed: () => Navigator.of(
-          context,
-        ).push(MaterialPageRoute(builder: (_) => const NovoClienteScreen())),
-        child: const Icon(Icons.person_add_alt_1_outlined),
-      ),
+      floatingActionButton:
+          ref.watch(sessaoControllerProvider).usuario?.podeCadastrarCliente ??
+              true
+          ? FloatingActionButton(
+              tooltip: 'Novo cliente',
+              onPressed: () => Navigator.of(context).push(
+                MaterialPageRoute(builder: (_) => const NovoClienteScreen()),
+              ),
+              child: const Icon(Icons.person_add_alt_1_outlined),
+            )
+          : null,
       body: SafeArea(
         bottom: false,
         child: Column(

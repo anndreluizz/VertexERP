@@ -5,6 +5,8 @@ import '../../core/formatadores.dart';
 import '../../core/privacidade.dart';
 import '../../models/venda.dart';
 import '../../theme/vertex_colors.dart';
+import '../../core/providers.dart';
+import 'venda_acoes.dart';
 import 'vendas_provider.dart';
 
 class VendaDetalheScreen extends ConsumerWidget {
@@ -15,6 +17,14 @@ class VendaDetalheScreen extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final produtosAsync = ref.watch(produtosLookupProvider);
+    final usuario = ref.watch(sessaoControllerProvider).usuario;
+    final finalizada = venda.status == 'FINALIZADA';
+    // venda sem itens é compra fiada anotada na ficha: não tem o que devolver
+    final podeDevolver =
+        finalizada &&
+        venda.itens.isNotEmpty &&
+        (usuario?.podeDevolver ?? false);
+    final podeCancelar = finalizada && (usuario?.podeCancelarVenda ?? false);
 
     return Scaffold(
       appBar: AppBar(title: Text('Venda #${venda.id}')),
@@ -36,6 +46,17 @@ class VendaDetalheScreen extends ConsumerWidget {
                     formatarQuando(venda.data),
                     style: TextStyle(color: VertexColors.textoSecundario),
                   ),
+                  if (venda.status == 'CANCELADA')
+                    Padding(
+                      padding: const EdgeInsets.only(top: 4),
+                      child: Text(
+                        'Venda cancelada',
+                        style: TextStyle(
+                          color: VertexColors.erro,
+                          fontWeight: FontWeight.w700,
+                        ),
+                      ),
+                    ),
                   const Divider(height: 28),
                   if (venda.usuarioNome != null)
                     _linha(context, 'Vendedor', venda.usuarioNome!),
@@ -86,6 +107,30 @@ class VendaDetalheScreen extends ConsumerWidget {
               ),
             ),
           ),
+          if (podeDevolver) ...[
+            const SizedBox(height: 24),
+            OutlinedButton.icon(
+              onPressed: () => devolverItens(
+                context,
+                ref,
+                venda,
+                produtosAsync.valueOrNull ?? const {},
+              ),
+              icon: const Icon(Icons.assignment_return_outlined),
+              label: const Text('Devolver itens'),
+            ),
+          ],
+          if (podeCancelar) ...[
+            SizedBox(height: podeDevolver ? 8 : 24),
+            OutlinedButton.icon(
+              style: OutlinedButton.styleFrom(
+                foregroundColor: VertexColors.erro,
+              ),
+              onPressed: () => cancelarVenda(context, ref, venda),
+              icon: const Icon(Icons.cancel_outlined),
+              label: const Text('Cancelar venda'),
+            ),
+          ],
         ],
       ),
     );

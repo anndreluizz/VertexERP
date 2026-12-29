@@ -33,7 +33,14 @@ from design.widgets import (
 
 
 # permissão -> área, na ordem em que aparecem; o que não estiver aqui cai em "Outras"
+DIA_A_DIA = "Dia a dia"
+
 GRUPOS_PERMISSAO = {
+    # perfil novo ja' vem com estas marcadas (ver novo())
+    DIA_A_DIA: [
+        "vendas.criar", "caixa.abrir", "caixa.movimentar",
+        "fiado.receber", "clientes.cadastrar", "produtos.cadastrar",
+    ],
     "Vendas": ["vendas.cancelar", "vendas.devolver", "vendas.alterar_preco"],
     "Produtos e estoque": [
         "produtos.excluir", "produtos.importar", "produtos.editar_preco",
@@ -291,6 +298,12 @@ class PaginaPerfis(QWidget):
         for checkbox in self.checkboxes.values():
             checkbox.setChecked(marcar)
 
+    def _marcar_padrao(self):
+        """Perfil novo comeca com o dia a dia marcado: sem isso, quem
+        recebesse o perfil deixava de vender sem ninguem perceber."""
+        for chave, checkbox in self.checkboxes.items():
+            checkbox.setChecked(chave in GRUPOS_PERMISSAO[DIA_A_DIA])
+
     def _atualizar_contador(self):
         total = len(self.checkboxes)
         marcadas = sum(c.isChecked() for c in self.checkboxes.values())
@@ -350,6 +363,8 @@ class PaginaPerfis(QWidget):
                     linha += 1
             if len(chaves) % 2 == 1:
                 linha += 1
+        if self.perfil_selecionado_id is None:
+            self._marcar_padrao()
         self._atualizar_contador()
 
         rodar_em_thread(
@@ -409,8 +424,7 @@ class PaginaPerfis(QWidget):
         self.perfil_selecionado_id = None
         self.nome.clear()
         self.tabela.clearSelection()
-        for checkbox in self.checkboxes.values():
-            checkbox.setChecked(False)
+        self._marcar_padrao()
         self._atualizar_modo()
         self.nome.setFocus()
 

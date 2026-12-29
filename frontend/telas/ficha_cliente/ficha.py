@@ -227,6 +227,7 @@ class FichaClienteDialog(ExecEmPainel, WhatsAppMixin, ObservacoesMixin, Historic
         self.bt_editar_cabecalho = BotaoPrimario("Editar cliente", icone_nome="edit-2")
         self.bt_editar_cabecalho.setAutoDefault(False)
         self.bt_editar_cabecalho.clicked.connect(self.editar_cliente)
+        self.bt_editar_cabecalho.setVisible(api.usuario_pode("clientes.cadastrar"))
         linha_contato.addWidget(self.bt_editar_cabecalho)
 
         # admin ou perfil com clientes.negativar (o backend tambem barra)
@@ -308,6 +309,8 @@ class FichaClienteDialog(ExecEmPainel, WhatsAppMixin, ObservacoesMixin, Historic
         self.bt_csv.setAutoDefault(False)
         self.bt_csv.clicked.connect(self.exportar_csv)
 
+        self.bt_lancar_fiado.setVisible(api.usuario_pode("vendas.criar"))
+        self.bt_pagar.setVisible(api.usuario_pode("fiado.receber"))
         layout.addWidget(self.bt_lancar_fiado)
         layout.addWidget(self.bt_pagar)
         layout.addStretch()

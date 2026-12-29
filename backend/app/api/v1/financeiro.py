@@ -60,6 +60,17 @@ def _exigir_permissao_se_divida_sem_venda(db, usuario, dados):
         )
 
 
+def _exigir_permissao_basica(db, usuario, dados):
+    """Receber fiado e lancar compra fiada tem cada um a sua permissao."""
+    tipo = (dados.tipo or "").upper()
+    chave = {"PAGAMENTO": "fiado.receber", "COMPRA": "vendas.criar"}.get(tipo)
+    if chave and not usuario_tem_permissao(db, usuario, chave):
+        raise HTTPException(
+            status_code=403,
+            detail="Você não tem permissão para realizar essa ação.",
+        )
+
+
 @router.post("/movimentos", response_model=MovimentoFiadoResponse)
 def criar_movimento(
     dados: MovimentoFiadoCreate,
@@ -69,6 +80,8 @@ def criar_movimento(
 ):
     _exigir_permissao_se_abate_sem_dinheiro(db, usuario, dados)
     _exigir_permissao_se_divida_sem_venda(db, usuario, dados)
+    if dados.tipo.upper() != "COMPRA" or dados.registrar_venda:
+        _exigir_permissao_basica(db, usuario, dados)
     if dados.registrar_venda:  # "compra fiada" da ficha e' venda nova
         exigir_licenca_para_vender(db)
 

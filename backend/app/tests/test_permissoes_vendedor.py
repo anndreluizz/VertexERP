@@ -4,6 +4,7 @@ desativar cliente sem aprovacao e lancar divida sem venda."""
 
 import pytest
 
+from app.auth.permissoes import PERMISSOES_BASICAS
 from app.models.caixa import Caixa
 from app.models.loja import Loja
 from app.models.movimento_caixa import MovimentoCaixa
@@ -11,7 +12,8 @@ from app.models.perfil import Perfil
 
 
 def _dar(db, usuario, *permissoes):
-    perfil = Perfil(nome="Perfil", permissoes=list(permissoes))
+    # como todo perfil que ja existia (ver migracao c6e8a0b2d4f5)
+    perfil = Perfil(nome="Perfil", permissoes=[*PERMISSOES_BASICAS, *permissoes])
     db.add(perfil)
     db.commit()
     usuario.perfil_id = perfil.id

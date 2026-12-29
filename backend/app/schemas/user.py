@@ -74,3 +74,4 @@ class UserResponse(Schema):
     perfil_id: int | None = None
     perfil_nome: str | None = None
     permissoes: list[str] = []
+    bloqueios: list[str] = []

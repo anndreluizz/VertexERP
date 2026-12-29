@@ -114,7 +114,7 @@ def criar(
     dados: VendaCreate,
     loja_id: int | None = None,
     db: Session = Depends(get_db),
-    usuario=Depends(get_current_user),
+    usuario=Depends(exigir_permissao("vendas.criar", auditar=False)),
 ):
     try:
         loja_efetiva = resolver_loja_id(db, usuario, loja_id)
@@ -136,7 +136,7 @@ def suspender(
     dados: VendaSuspensaCreate,
     loja_id: int | None = None,
     db: Session = Depends(get_db),
-    usuario=Depends(get_current_user),
+    usuario=Depends(exigir_permissao("vendas.criar", auditar=False)),
 ):
     try:
         loja_efetiva = resolver_loja_id(db, usuario, loja_id)

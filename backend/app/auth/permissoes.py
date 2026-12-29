@@ -6,6 +6,12 @@ editar configuracoes da loja continuam admin-only sempre (nunca entram
 aqui), pra nao abrir brecha de um perfil se auto-conceder mais poder."""
 
 PERMISSOES_DISPONIVEIS = {
+    "vendas.criar": "Vender (PDV, app e compra fiada)",
+    "caixa.abrir": "Abrir caixa",
+    "caixa.movimentar": "Fazer sangria e suprimento",
+    "fiado.receber": "Receber pagamento de fiado",
+    "clientes.cadastrar": "Cadastrar e editar clientes",
+    "produtos.cadastrar": "Cadastrar e editar produtos",
     "produtos.excluir": "Excluir produtos",
     "categorias.excluir": "Excluir categorias de produto",
     "marcas.excluir": "Excluir marcas",
@@ -34,3 +40,15 @@ PERMISSOES_DISPONIVEIS = {
     # e nao abre Contas a Pagar, Relatorios, Conciliacao nem Compras
     "financeiro.ver": "Ver financeiro: faturamento da loja, vendas de todos, contas a pagar, relatórios, conciliação e compras",
 }
+
+# acoes do dia a dia que qualquer usuario fazia antes de virarem
+# permissao: quem nao tem perfil continua podendo todas; pra tirar uma
+# delas, o admin da' um perfil sem ela
+PERMISSOES_BASICAS = (
+    "vendas.criar",
+    "caixa.abrir",
+    "caixa.movimentar",
+    "fiado.receber",
+    "clientes.cadastrar",
+    "produtos.cadastrar",
+)

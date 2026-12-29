@@ -108,7 +108,7 @@ def criar(
     dados: ProdutoCreate,
     loja_id: int | None = None,
     db: Session = Depends(get_db),
-    usuario=Depends(get_current_user),
+    usuario=Depends(exigir_permissao("produtos.cadastrar", auditar=False)),
 ):
     try:
         return ProdutoService.criar(
@@ -167,7 +167,7 @@ def adicionar_foto(
     produto_id: int,
     dados: ProdutoFotoCreate,
     db: Session = Depends(get_db),
-    usuario=Depends(get_current_user),
+    usuario=Depends(exigir_permissao("produtos.cadastrar", auditar=False)),
 ):
     try:
         return ProdutoFotoService.adicionar(db, produto_id, dados)
@@ -180,7 +180,7 @@ def remover_foto(
     produto_id: int,
     foto_id: int,
     db: Session = Depends(get_db),
-    usuario=Depends(get_current_user),
+    usuario=Depends(exigir_permissao("produtos.cadastrar", auditar=False)),
 ):
     try:
         return ProdutoFotoService.remover(db, produto_id, foto_id)
@@ -196,7 +196,7 @@ def marcar_foto_principal(
     produto_id: int,
     foto_id: int,
     db: Session = Depends(get_db),
-    usuario=Depends(get_current_user),
+    usuario=Depends(exigir_permissao("produtos.cadastrar", auditar=False)),
 ):
     try:
         return ProdutoFotoService.marcar_principal(db, produto_id, foto_id)
@@ -263,7 +263,7 @@ def atualizar(
     dados: ProdutoUpdate,
     loja_id: int | None = None,
     db: Session = Depends(get_db),
-    usuario=Depends(get_current_user),
+    usuario=Depends(exigir_permissao("produtos.cadastrar", auditar=False)),
 ):
     _exigir_permissao_se_mudar_preco(db, usuario, produto_id, dados)
 
@@ -371,7 +371,7 @@ def adicionar_item_kit(
     kit_id: int,
     dados: KitItemCreate,
     db: Session = Depends(get_db),
-    usuario=Depends(get_current_user),
+    usuario=Depends(exigir_permissao("produtos.cadastrar", auditar=False)),
 ):
     try:
         return KitItemService.adicionar(db, kit_id, dados)
@@ -384,7 +384,7 @@ def remover_item_kit(
     kit_id: int,
     item_id: int,
     db: Session = Depends(get_db),
-    usuario=Depends(get_current_user),
+    usuario=Depends(exigir_permissao("produtos.cadastrar", auditar=False)),
 ):
     try:
         KitItemService.remover(db, kit_id, item_id)

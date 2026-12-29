@@ -3,6 +3,7 @@ from fastapi import APIRouter, Depends, HTTPException, Query
 from sqlalchemy.orm import Session
 
 from app.auth.dependencies import (
+    exigir_permissao,
     get_current_user,
     loja_para_leitura,
     resolver_loja_id,
@@ -33,7 +34,7 @@ def criar_movimento(
     dados: MovimentoCaixaCreate,
     loja_id: int | None = None,
     db: Session = Depends(get_db),
-    usuario=Depends(get_current_user),
+    usuario=Depends(exigir_permissao("caixa.movimentar", auditar=False)),
 ):
     try:
         movimento = MovimentoCaixaService.criar(

@@ -73,3 +73,12 @@ def test_dashboard_abre_para_admin_e_vendedor(_qapp, monkeypatch):
         tela = Inicio(usuario_id=1)
         # vendedor: so' 2 numeros (caixa e ticket nem entram na tela)
         assert (tela.num_caixa.parent() is None) is (not info["admin"])
+
+
+def test_perfil_sem_vender_esconde_o_pdv(monkeypatch):
+    telas = _telas(monkeypatch, {
+        "admin": False, "permissoes": [], "bloqueios": ["vendas.criar"],
+    })
+
+    assert "pdv" not in telas
+    assert "vendas" in telas

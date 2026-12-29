@@ -178,6 +178,15 @@ class Produto(Base):
         nullable=True
     )
 
+    # dados fiscais (nota fiscal): so' mudam por /fiscal/produtos e pela
+    # importacao do XML da compra. Fora de ProdutoCreate/ProdutoUpdate de
+    # proposito: programa ou celular antigo salvando o produto nao apaga
+    ncm: Mapped[str | None] = mapped_column(String(8), nullable=True)
+    cest: Mapped[str | None] = mapped_column(String(7), nullable=True)
+    cfop: Mapped[str | None] = mapped_column(String(4), nullable=True)
+    csosn: Mapped[str | None] = mapped_column(String(3), nullable=True)
+    origem: Mapped[str | None] = mapped_column(String(1), nullable=True)
+
     favorito: Mapped[bool] = mapped_column(
         Boolean,
         default=False,

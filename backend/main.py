@@ -8,6 +8,7 @@ from app.auth.dependencies import auditar_escrita, exigir_financeiro
 from fastapi.responses import JSONResponse
 from fastapi.staticfiles import StaticFiles
 
+from app.api.v1.fiscal import router as fiscal_router
 from app.api.v1.pdv import router as pdv_router
 from app.api.v1.contas_pagar import router as contas_pagar_router
 from app.api.v1.contas_recorrentes import router as contas_recorrentes_router
@@ -134,6 +135,7 @@ app.include_router(backup_router)
 app.include_router(aprovacoes_router)
 app.include_router(lojas_router)
 app.include_router(licenca_router)
+app.include_router(fiscal_router, dependencies=[Depends(auditar_escrita)])
 app.include_router(fornecedores_router, dependencies=[Depends(auditar_escrita)])
 app.include_router(compras_router, dependencies=[Depends(auditar_escrita)])
 

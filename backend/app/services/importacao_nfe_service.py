@@ -15,6 +15,7 @@ from app.schemas.nfe_importacao import (
     NFePreviewResponse,
 )
 from app.services.compra_service import CompraService
+from app.services.fiscal_service import FiscalService
 from app.services.fornecedor_service import FornecedorService
 from app.services.nfe_service import parsear_nfe
 from app.services.produto_service import ProdutoService
@@ -70,6 +71,8 @@ class ImportacaoNfeService:
                     codigo=item.codigo,
                     descricao=item.descricao,
                     codigo_barras=item.codigo_barras,
+                    ncm=item.ncm,
+                    cest=item.cest,
                     quantidade=item.quantidade,
                     custo=item.valor_unitario,
                     produto_id=produto.id if produto else None,
@@ -157,6 +160,8 @@ class ImportacaoNfeService:
                 if item.atualizar_preco_venda:
                     produto.preco_venda = item.preco_venda
                 ProdutoRepository.atualizar(db, produto)
+
+            FiscalService.completar_pelo_xml(db, produto, item.ncm, item.cest)
 
             itens_compra.append(
                 ItemCompraCreate(

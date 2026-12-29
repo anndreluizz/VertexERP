@@ -33,6 +33,7 @@ from utils.validacao import email_valido
 from telas.configuracoes.backup import BackupMixin
 from telas.configuracoes.comum import Interruptor, ItemMenuConfig, _SECOES, _SECOES_DO_RODAPE, frase
 from design.fonts import familia_titulo
+from telas.configuracoes.fiscal import PaginaFiscal
 from telas.configuracoes.impressora import ImpressoraMixin
 from telas.configuracoes.lojas import LojasMixin
 from telas.configuracoes.paginas import PaginasMixin
@@ -53,6 +54,7 @@ PALAVRAS_SECAO = {
     "Usuários": "usuarios senha vendedor administrador funcionario excluir",
     "Auditoria": "auditoria registro log historico quem fez acoes",
     "Perfis de acesso": "perfis permissao cargo gerente caixa estoquista acesso",
+    "Nota fiscal": "nota fiscal nfce nfc-e ncm cfop csosn cnpj inscricao estadual contadora",
     "Backup": "backup copia seguranca restaurar onedrive",
 }
 
@@ -183,6 +185,12 @@ class Configuracoes(PaginasMixin, ImpressoraMixin, LojasMixin, BackupMixin, QWid
         self.bt_auditoria_menu.clicked.connect(lambda: self._selecionar_aba(11))
         self.bt_auditoria_menu.setVisible(usuario_tem_permissao("auditoria.ver"))
 
+        # so' aparece quando o servidor diz que a nota fiscal esta' ligada
+        # (ver _ao_carregar_sucesso)
+        self.bt_fiscal_menu = ItemMenuConfig("file-text", "Nota fiscal")
+        self.bt_fiscal_menu.clicked.connect(lambda: self._selecionar_aba(12))
+        self.bt_fiscal_menu.hide()
+
         # Vertex 2.0: busca no menu (nome da secao ou palavras: "pix",
         # "cupom", "senha"...)
         self.busca_config = QLineEdit()
@@ -217,6 +225,7 @@ class Configuracoes(PaginasMixin, ImpressoraMixin, LojasMixin, BackupMixin, QWid
         submenu_layout.addWidget(self.bt_atalhos)
         submenu_layout.addWidget(self.bt_impressora)
         submenu_layout.addWidget(self.bt_hardware)
+        submenu_layout.addWidget(self.bt_fiscal_menu)
         submenu_layout.addWidget(grupo("Comunicação"))
         submenu_layout.addWidget(self.bt_whatsapp)
         submenu_layout.addWidget(self.bt_email_config)
@@ -235,7 +244,7 @@ class Configuracoes(PaginasMixin, ImpressoraMixin, LojasMixin, BackupMixin, QWid
             self.bt_gerais, self.bt_lojas, self.bt_pix, self.bt_atalhos,
             self.bt_impressora, self.bt_hardware, self.bt_whatsapp,
             self.bt_email_config, self.bt_usuarios_menu, self.bt_perfis_menu,
-            self.bt_auditoria_menu, self.bt_backup,
+            self.bt_auditoria_menu, self.bt_backup, self.bt_fiscal_menu,
         ]
         self._visivel_por_permissao = {bt: not bt.isHidden() for bt in self._itens_menu}
         self.busca_config.textChanged.connect(self._filtrar_menu)
@@ -276,6 +285,8 @@ class Configuracoes(PaginasMixin, ImpressoraMixin, LojasMixin, BackupMixin, QWid
         self.paginas.addWidget(self.pagina_perfis)
         self.pagina_auditoria = PaginaAuditoria()
         self.paginas.addWidget(self.pagina_auditoria)
+        self.pagina_fiscal = PaginaFiscal()
+        self.paginas.addWidget(self.pagina_fiscal)
         self.pagina_usuarios.abrir_auditoria.connect(lambda: self._selecionar_aba(11))
 
         # largura de formulario: campo esticado por 1000px nao parece
@@ -355,6 +366,7 @@ class Configuracoes(PaginasMixin, ImpressoraMixin, LojasMixin, BackupMixin, QWid
         self.bt_usuarios_menu.setChecked(indice == 9)
         self.bt_perfis_menu.setChecked(indice == 10)
         self.bt_auditoria_menu.setChecked(indice == 11)
+        self.bt_fiscal_menu.setChecked(indice == 12)
 
         # lista + ficha (usuários, perfis) pedem mais largura que um formulário
         self.paginas.setMaximumWidth(1200 if indice >= 9 else 880)
@@ -364,7 +376,10 @@ class Configuracoes(PaginasMixin, ImpressoraMixin, LojasMixin, BackupMixin, QWid
         # usuários, perfis e auditoria pegam a lista atual do servidor a
         # cada vez que a página é aberta (e só aí, não quando a tela de
         # Configurações aparece por outro motivo)
-        pagina_com_lista = {9: self.pagina_usuarios, 10: self.pagina_perfis, 11: self.pagina_auditoria}.get(indice)
+        pagina_com_lista = {
+            9: self.pagina_usuarios, 10: self.pagina_perfis,
+            11: self.pagina_auditoria, 12: self.pagina_fiscal,
+        }.get(indice)
         if pagina_com_lista is not None:
             pagina_com_lista.carregar()
 
@@ -529,6 +544,11 @@ class Configuracoes(PaginasMixin, ImpressoraMixin, LojasMixin, BackupMixin, QWid
         self.smtp_ativo.setChecked(bool(dados.get("smtp_ativo")))
         self.exigir_2fa_admin.setChecked(bool(dados.get("exigir_2fa_admin")))
         self.mascarar_dados_clientes.setChecked(bool(dados.get("mascarar_dados_clientes")))
+
+        self._visivel_por_permissao[self.bt_fiscal_menu] = (
+            bool(dados.get("fiscal_ligado")) and usuario_e_admin()
+        )
+        self._filtrar_menu(self.busca_config.text())
 
         self._carregando_dados = False
         self._alterado = False

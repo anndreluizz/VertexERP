@@ -785,6 +785,8 @@ class ImportarNFeDialog(DialogoPadrao):
                 "codigo": original["codigo"],
                 "descricao": original["descricao"],
                 "codigo_barras": original.get("codigo_barras"),
+                "ncm": original.get("ncm"),
+                "cest": original.get("cest"),
                 "quantidade": quantidade,  # KG/L vem fracionado na nota
                 "custo": f"{custo:.2f}",
                 "preco_venda": f"{venda:.2f}",

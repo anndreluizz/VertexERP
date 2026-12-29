@@ -39,3 +39,4 @@ from app.models.devolucao import Devolucao, ItemDevolucao
 from app.models.conta_recorrente import ContaRecorrente
 from app.models.beneficiario_boleto import BeneficiarioBoleto
 from app.models.licenca import Licenca
+from app.models.loja_fiscal import LojaFiscal

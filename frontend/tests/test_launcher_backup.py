@@ -135,3 +135,27 @@ def test_backup_igual_ao_anterior_e_descartado(launcher, tmp_path, monkeypatch):
     launcher._fazer_backup()
     assert len(list(tmp_path.glob("*.sql"))) == 2
     assert not list(tmp_path.glob("*.tmp"))
+
+
+def test_backup_igual_ainda_vai_pra_copia_que_nao_tem_ele(launcher, tmp_path, monkeypatch):
+    # pasta escolhida agora, com a loja parada: esperar a proxima venda
+    # deixaria a copia vazia
+    conteudo = "-- dump\n-- PostgreSQL database dump complete\n"
+    local, copia = tmp_path / "local", tmp_path / "copia"
+    local.mkdir()
+    copia.mkdir()
+    (local / "vertexerp_a.sql").write_text(conteudo)
+
+    def pg_dump_falso(args, **kwargs):
+        with open(args[args.index("-f") + 1], "w") as arquivo:
+            arquivo.write(conteudo)
+        return type("R", (), {"returncode": 0, "stderr": ""})()
+
+    monkeypatch.setattr(launcher, "_pasta_backups", lambda: str(local))
+    monkeypatch.setattr(launcher, "_pasta_backup_extra", lambda: str(copia))
+    monkeypatch.setattr(launcher, "_senha_banco", lambda: "x")
+    monkeypatch.setattr(launcher.subprocess, "run", pg_dump_falso)
+
+    assert launcher._fazer_backup() == (str(copia), None)
+    assert [p.name for p in copia.iterdir()] == ["vertexerp_a.sql"]
+    assert len(list(local.iterdir())) == 1

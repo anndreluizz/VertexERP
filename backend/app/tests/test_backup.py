@@ -3,6 +3,9 @@ import os
 from datetime import datetime, timedelta
 from unittest import mock
 
+import pytest
+
+from app.services import backup_service
 from app.services.backup_service import BackupService
 
 
@@ -159,7 +162,7 @@ def test_alerta_quando_backup_fica_so_neste_pc():
     alerta = BackupService.alerta([_item(1, agora)], status, agora)
 
     assert "só neste PC" in alerta
-    assert "VERTEXERP_BACKUP_EXTRA" in alerta
+    assert "Configurações > Backup" in alerta
 
 
 def test_alerta_quando_copia_externa_falhou():
@@ -234,3 +237,77 @@ def test_aviso_de_backup_no_celular_nao_repete_o_mesmo_alerta_toda_hora():
     assert deve_avisar("Nenhum backup", falhou, agora - timedelta(hours=1), agora)
     # tudo certo: nada
     assert not deve_avisar(None, falhou, agora, agora)
+
+
+ENV = "DB_PASSWORD=segredo\n\nVERTEXERP_HOST=127.0.0.1\n"
+
+
+@pytest.fixture
+def loja(tmp_path, monkeypatch):
+    """Vertex instalado, com um pg_dump que so' escreve o arquivo."""
+    raiz, backups, nuvem = (tmp_path / n for n in ("vertex", "backups", "José OneDrive"))
+    for pasta in (raiz, backups, nuvem):
+        pasta.mkdir()
+    (raiz / ".env").write_text(ENV, encoding="utf-8")
+    monkeypatch.setenv("VERTEXERP_INSTALL_DIR", str(raiz))
+    monkeypatch.setattr(backup_service, "_pasta_backups", lambda: str(backups))
+
+    def pg_dump(comando, **kwargs):
+        with open(comando[comando.index("-f") + 1], "w", encoding="utf-8") as arquivo:
+            arquivo.write("-- PostgreSQL database dump complete\n")
+        return mock.Mock(returncode=0, stderr="")
+
+    monkeypatch.setattr(backup_service.subprocess, "run", pg_dump)
+    return mock.Mock(raiz=raiz, backups=backups, nuvem=nuvem, env=raiz / ".env")
+
+
+def test_escolher_pasta_ja_copia_e_guarda_a_escolha(loja):
+    (loja.nuvem / "meu_banco.sql").write_text("da pessoa")
+    BackupService.definir_copia(str(loja.nuvem))
+    destino = loja.nuvem / "Backup Vertex"  # nunca junto dos arquivos da pessoa
+    assert [p.name for p in destino.iterdir()] == [p.name for p in loja.backups.glob("*.sql")]
+    assert loja.env.read_text(encoding="utf-8") == ENV + f"VERTEXERP_BACKUP_EXTRA={destino}\n"
+    resumo = BackupService.resumo()
+    assert (resumo["copia_externa"], resumo["alerta"]) == (str(destino), None)
+
+    # escolher de novo, a mesma ou a de dentro, nao cria outra nem repete a linha
+    BackupService.definir_copia(str(destino))
+    assert loja.env.read_text(encoding="utf-8").count("VERTEXERP_BACKUP_EXTRA") == 1
+    assert not (destino / "Backup Vertex").exists()
+
+
+def test_backup_manual_tambem_vai_pra_copia_e_avisa_se_falhar(loja):
+    BackupService.definir_copia(str(loja.nuvem))
+    destino = loja.nuvem / "Backup Vertex"
+    for p in destino.iterdir():
+        p.unlink()
+    nome = BackupService.criar_manual()["nome"]
+    assert (destino / nome).exists()
+    with mock.patch.object(backup_service.shutil, "copy2", side_effect=OSError("sem espaço")):
+        assert BackupService.criar_manual()["nome"]  # o deste PC deu certo
+    assert "sem espaço" in BackupService.resumo()["alerta"]
+
+
+def test_pasta_ruim_nao_muda_nada(loja, tmp_path):
+    for ruim in ("relativa", str(tmp_path / "nao existe"), str(loja.backups), str(loja.raiz),
+                 f"{loja.nuvem}\nSECRET_KEY=x"):
+        with pytest.raises(Exception):
+            BackupService.definir_copia(ruim)
+    with mock.patch.object(backup_service.shutil, "copy2", side_effect=PermissionError(13, "Acesso negado")):
+        with pytest.raises(Exception, match="Acesso negado"):
+            BackupService.definir_copia(str(loja.nuvem))
+    assert loja.env.read_text(encoding="utf-8") == ENV
+
+
+def test_rota_da_copia_so_admin_e_so_no_pc_principal(client, auth_headers, auth_headers_comum, loja):
+    from fastapi.testclient import TestClient
+    dados = {"pasta": str(loja.nuvem)}
+    assert client.put("/backup/copia", json=dados, headers=auth_headers_comum).status_code == 403
+    assert client.put("/backup/copia", json=dados, headers=auth_headers).status_code == 403  # outro caixa
+    assert loja.env.read_text(encoding="utf-8") == ENV
+    local = TestClient(client.app, client=("127.0.0.1", 5000))
+    r = local.put("/backup/copia", json=dados, headers=auth_headers)
+    assert r.status_code == 200, r.text
+    assert r.json()["copia_externa"].endswith("Backup Vertex") and len(r.json()["itens"]) == 1
+    r = local.put("/backup/copia", json={"pasta": str(loja.raiz)}, headers=auth_headers)
+    assert r.status_code == 400 and "OneDrive" in r.json()["detail"]

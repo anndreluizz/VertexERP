@@ -858,10 +858,11 @@ def _fazer_backup():
         # mesmo segundo seria dado como "igual" sem ler -- limpa antes
         filecmp.clear_cache()
         if ultimo and filecmp.cmp(temporario, ultimo, shallow=False):
-            # nada mudou desde o ultimo backup -- ele continua valendo
-            return _ler_env("VERTEXERP_BACKUP_EXTRA"), None
-
-        os.replace(temporario, arquivo)
+            # nada mudou desde o ultimo backup -- ele continua valendo (e
+            # ainda pode faltar na copia: pasta recem-escolhida, pendrive)
+            arquivo = ultimo
+        else:
+            os.replace(temporario, arquivo)
 
     finally:
         if os.path.exists(temporario):
@@ -876,7 +877,9 @@ def _fazer_backup():
         pasta_extra = _pasta_backup_extra()
 
         if pasta_extra:
-            shutil.copy2(arquivo, os.path.join(pasta_extra, os.path.basename(arquivo)))
+            copia = os.path.join(pasta_extra, os.path.basename(arquivo))
+            if not os.path.exists(copia):
+                shutil.copy2(arquivo, copia)
     except OSError as erro:
         # a copia externa e um extra -- se a pasta sincronizada
         # estiver temporariamente inacessivel (OneDrive pausado,

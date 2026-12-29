@@ -93,15 +93,9 @@ class DevolucaoService:
         if not dados.itens:
             raise Exception("Escolha pelo menos um item para devolver.")
 
-        caixa = CaixaRepository.buscar_aberto(
-            db, usuario_id, venda.loja_id, para_atualizar=True
+        caixa = CaixaRepository.buscar_para_estorno(
+            db, usuario_id, venda.id, venda.loja_id
         )
-
-        if not caixa:
-            raise Exception(
-                "Não existe caixa aberto. Abra o caixa antes de "
-                "registrar a devolução."
-            )
 
         itens_venda = {item.id: item for item in venda.itens}
         ja_devolvido = quantidades_devolvidas(db, venda.id)

@@ -463,6 +463,7 @@ class Caixa(QWidget):
             QPushButton:disabled {{ background:rgba(255,255,255,0.45); }}
         """)
         self.bt_abrir.clicked.connect(self.abrir_caixa)
+        self.bt_abrir.setVisible(api.usuario_pode("caixa.abrir"))
         botoes.addWidget(self.bt_abrir)
 
         self.bt_anteriores_vazio = QPushButton("  Caixas anteriores")
@@ -665,9 +666,11 @@ class Caixa(QWidget):
         self.bt_suprimento = BotaoSecundario("Suprimento", icone_nome="plus")
         self.bt_suprimento.setToolTip("Colocar dinheiro na gaveta (ex.: troco extra)")
         self.bt_suprimento.clicked.connect(self.suprimento)
+        self.bt_suprimento.setVisible(api.usuario_pode("caixa.movimentar"))
         self.bt_sangria = BotaoSecundario("Sangria", icone_nome="arrow-down")
         self.bt_sangria.setToolTip("Tirar dinheiro da gaveta (ex.: levar ao cofre)")
         self.bt_sangria.clicked.connect(self.sangria)
+        self.bt_sangria.setVisible(api.usuario_pode("caixa.movimentar"))
         self.bt_encerrar = BotaoPerigo("Fechar caixa", icone_nome="lock")
         self.bt_encerrar.clicked.connect(self.fechar_caixa)
         self.bt_encerrar.setVisible(api.usuario_tem_permissao("caixa.fechar"))

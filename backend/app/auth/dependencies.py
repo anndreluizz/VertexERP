@@ -6,6 +6,7 @@ from fastapi.security import HTTPBearer, HTTPAuthorizationCredentials
 from sqlalchemy.orm import Session
 
 from app.auth.jwt import SECRET_KEY, ALGORITHM
+from app.auth.permissoes import PERMISSOES_BASICAS
 from app.database.session import SessionLocal
 from app.models.loja import Loja
 from app.models.perfil import Perfil
@@ -186,7 +187,7 @@ def usuario_tem_permissao(db: Session, usuario: User, chave: str) -> bool:
         return True
 
     if usuario.perfil_id is None:
-        return False
+        return chave in PERMISSOES_BASICAS
 
     perfil = db.query(Perfil).filter(Perfil.id == usuario.perfil_id).first()
 

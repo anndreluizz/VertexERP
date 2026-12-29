@@ -16,7 +16,8 @@ final clientesProvider = FutureProvider.autoDispose<List<Cliente>>((ref) async {
 
   final clientes = (resposta.data as List<dynamic>)
       .map((json) => Cliente.fromJson(json as Map<String, dynamic>))
-      .where((cliente) => cliente.ativo)
+      // negativado só aparece no computador (filtro Negativados)
+      .where((cliente) => cliente.ativo && !cliente.negativado)
       .toList();
 
   clientes.sort((a, b) => a.nome.compareTo(b.nome));

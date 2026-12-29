@@ -7,6 +7,7 @@ class Usuario {
     required this.admin,
     this.lojaId,
     this.permissoes = const [],
+    this.bloqueios = const [],
   });
 
   factory Usuario.fromJson(Map<String, dynamic> json) {
@@ -18,6 +19,7 @@ class Usuario {
       admin: json['admin'] as bool,
       lojaId: json['loja_id'] as int?,
       permissoes: (json['permissoes'] as List?)?.cast<String>() ?? const [],
+      bloqueios: (json['bloqueios'] as List?)?.cast<String>() ?? const [],
     );
   }
 
@@ -32,6 +34,20 @@ class Usuario {
 
   // admin ja' vem com o catalogo inteiro (ver User.permissoes no backend)
   final List<String> permissoes;
+
+  /// Ações do dia a dia que o perfil tirou. Servidor antigo não manda
+  /// nada: tudo continua liberado, como era antes.
+  final List<String> bloqueios;
+
+  bool get podeVender => !bloqueios.contains('vendas.criar');
+  bool get podeAbrirCaixa => !bloqueios.contains('caixa.abrir');
+  bool get podeReceberFiado => !bloqueios.contains('fiado.receber');
+  bool get podeCadastrarCliente => !bloqueios.contains('clientes.cadastrar');
+  bool get podeCadastrarProduto => !bloqueios.contains('produtos.cadastrar');
+
+  bool get podeFecharCaixa => admin || permissoes.contains('caixa.fechar');
+  bool get podeCancelarVenda => admin || permissoes.contains('vendas.cancelar');
+  bool get podeDevolver => admin || permissoes.contains('vendas.devolver');
 
   /// Sem financeiro.ver = Vendedor: so' as proprias vendas/caixa, sem
   /// Financeiro nem Relatorios (o backend tambem barra).

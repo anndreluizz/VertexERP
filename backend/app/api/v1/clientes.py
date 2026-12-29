@@ -77,7 +77,7 @@ def criar_cliente(
     dados: ClienteCreate,
     loja_id: int | None = None,
     db: Session = Depends(get_db),
-    usuario=Depends(get_current_user)
+    usuario=Depends(exigir_permissao("clientes.cadastrar", auditar=False))
 ):
     try:
         return _ver(db, usuario, ClienteService.criar(
@@ -212,7 +212,7 @@ def atualizar_cliente(
     cliente_id: int,
     dados: ClienteUpdate,
     db: Session = Depends(get_db),
-    usuario=Depends(get_current_user)
+    usuario=Depends(exigir_permissao("clientes.cadastrar", auditar=False))
 ):
     _exigir_permissao_se_muda_campo_restrito(db, usuario, cliente_id, dados)
 

@@ -32,6 +32,21 @@ Future<void> gerenciarCaixa(BuildContext context, WidgetRef ref) async {
   if (!context.mounted) return;
 
   final aberto = caixa != null;
+  final usuario = ref.read(sessaoControllerProvider).usuario;
+  final pode = aberto
+      ? usuario?.podeFecharCaixa ?? true
+      : usuario?.podeAbrirCaixa ?? true;
+  if (!pode) {
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        content: Text(
+          'Você não tem permissão para ${aberto ? 'fechar' : 'abrir'} o '
+          'caixa. Peça a um administrador.',
+        ),
+      ),
+    );
+    return;
+  }
   final dados = await showDialog<Map<String, double>>(
     context: context,
     builder: (_) => _DialogoCaixa(caixa: caixa),

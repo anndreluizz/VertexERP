@@ -498,11 +498,11 @@ class PainelCliente(Card):
             bt.clicked.connect(lambda: self.reativar.emit(cliente))
             botoes.append(bt)
         else:
-            if saldo > 0.009:
+            if saldo > 0.009 and api.usuario_pode("fiado.receber"):
                 bt = BotaoSucesso("Receber", icone_nome="wallet")
                 bt.clicked.connect(lambda: self.receber.emit(cliente))
                 botoes.append(bt)
-            if not cliente.get("negativado"):
+            if not cliente.get("negativado") and api.usuario_pode("vendas.criar"):
                 bt = BotaoSecundario("Lançar fiado", icone_nome="plus")
                 bt.clicked.connect(lambda: self.lancar.emit(cliente))
                 botoes.append(bt)
@@ -641,6 +641,7 @@ class Clientes(QWidget):
 
         self.bt_novo = BotaoPrimario("Novo cliente", icone_nome="plus")
         self.bt_novo.clicked.connect(self.novo_cliente)
+        self.bt_novo.setVisible(api.usuario_pode("clientes.cadastrar"))
 
         cabecalho.addWidget(self.bt_voltar)
         cabecalho.addLayout(col_titulo)

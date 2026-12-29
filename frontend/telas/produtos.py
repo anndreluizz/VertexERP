@@ -218,6 +218,7 @@ class Produtos(QWidget):
 
         self.bt_novo = BotaoPrimario("Novo produto", icone_nome="plus")
         self.bt_novo.clicked.connect(self.novo_produto)
+        self.bt_novo.setVisible(api.usuario_pode("produtos.cadastrar"))
 
         cabecalho.addWidget(self.bt_voltar)
         cabecalho.addLayout(col_titulo)

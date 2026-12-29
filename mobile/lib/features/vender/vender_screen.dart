@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../core/formatadores.dart';
+import '../../core/providers.dart';
 import '../../models/produto.dart';
 import '../../theme/animacoes.dart';
 import '../../theme/componentes.dart';
@@ -87,6 +88,18 @@ class _VenderScreenState extends ConsumerState<VenderScreen> {
         .toList();
 
     final naCesta = {for (final i in carrinho) i.produtoId: i.qtd};
+
+    if (!(ref.watch(sessaoControllerProvider).usuario?.podeVender ?? true)) {
+      return const Scaffold(
+        body: Center(
+          child: EstadoVazio(
+            icone: Icons.lock_outline,
+            titulo: 'Você não tem permissão para vender',
+            dica: 'Peça a um administrador para liberar no seu perfil.',
+          ),
+        ),
+      );
+    }
 
     final ultimo = carrinho.isEmpty ? null : carrinho.last;
     final caixaAsync = ref.watch(caixaAbertoProvider);
@@ -386,9 +399,7 @@ class _VenderScreenState extends ConsumerState<VenderScreen> {
                     children: [
                       const Text(
                         'Cobrar',
-                        style: TextStyle(
-                          fontWeight: FontWeight.w700,
-                        ),
+                        style: TextStyle(fontWeight: FontWeight.w700),
                       ),
                       if (carrinho.isNotEmpty) ...[
                         const SizedBox(width: 8),

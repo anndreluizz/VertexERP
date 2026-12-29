@@ -501,6 +501,14 @@ def usuario_tem_permissao(chave: str) -> bool:
     return chave in (_INFO_USUARIO_CACHE.get("permissoes") or [])
 
 
+def usuario_pode(chave: str) -> bool:
+    """Acoes basicas (vender, abrir caixa...): liberadas, a nao ser que o
+    perfil tenha tirado. Le `bloqueios` e nao `permissoes` porque um
+    servidor ainda nao atualizado nao manda nada -- e ai' tudo segue
+    liberado, como era antes."""
+    return chave not in (_INFO_USUARIO_CACHE.get("bloqueios") or [])
+
+
 def configuracoes():
 
     response = get("/configuracoes")

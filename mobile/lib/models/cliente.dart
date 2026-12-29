@@ -14,6 +14,7 @@ class Cliente {
     required this.dataNascimento,
     required this.limiteCredito,
     required this.temFoto,
+    this.negativado = false,
   });
 
   factory Cliente.fromJson(Map<String, dynamic> json) {
@@ -33,6 +34,7 @@ class Cliente {
           : null,
       limiteCredito: (json['limite_credito'] as num?)?.toDouble(),
       temFoto: json['tem_foto'] as bool? ?? false,
+      negativado: json['negativado'] as bool? ?? false,
     );
   }
 
@@ -49,6 +51,9 @@ class Cliente {
   final DateTime? dataNascimento;
   final double? limiteCredito;
   final bool temFoto;
+
+  /// Não compra nada, nem à vista (o servidor recusa).
+  final bool negativado;
 
   String get enderecoCompleto {
     final partes = [

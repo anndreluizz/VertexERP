@@ -346,7 +346,7 @@ def test_cancelar_venda_com_caixa_fechado_e_bloqueada(
     )
 
     assert response.status_code == 400
-    assert "já está fechado" in response.json()["detail"]
+    assert "Não existe caixa aberto" in response.json()["detail"]
 
     # Cancelamento bloqueado: nem estoque nem a venda devem ser alterados.
     venda_ainda_existe = client.get(

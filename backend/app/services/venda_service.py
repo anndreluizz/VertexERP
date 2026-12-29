@@ -861,14 +861,11 @@ class VendaService:
         # caixa -- cancelar so' desfaz o fiado, nao estorna caixa
         venda_manual = not venda.itens
 
-        if not venda_manual and not CaixaRepository.buscar_aberto(
-            db, usuario_id, venda.loja_id, para_atualizar=True
-        ):
-            raise Exception(
-                "O caixa já está fechado. Abra um caixa antes de "
-                "cancelar essa venda para que o estorno seja "
-                "registrado corretamente."
+        caixa = (
+            None if venda_manual else CaixaRepository.buscar_para_estorno(
+                db, usuario_id, venda_id, venda.loja_id
             )
+        )
 
         # Devolve o estoque (automatico, registrado no historico)
         for item in venda.itens:
@@ -915,12 +912,6 @@ class VendaService:
             # aberto. So dinheiro fisico mexe no saldo da gaveta
             # (pix/cartao/prazo nunca afetaram saldo_final na criacao,
             # entao tambem nao devem afetar no estorno).
-            caixa = (
-                None if venda_manual else CaixaRepository.buscar_aberto(
-                    db, usuario_id, venda.loja_id, para_atualizar=True
-                )
-            )
-
             if caixa:
 
                 if forma_parcela == "DINHEIRO":

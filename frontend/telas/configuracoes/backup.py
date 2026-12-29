@@ -17,6 +17,7 @@ from PySide6.QtWidgets import (
 
 from services import backup_service, servidor_local
 from services.worker import rodar_em_thread
+from telas.importar_lite import ImportarLiteDialog
 
 from design import tokens
 from design.widgets import (
@@ -133,6 +134,22 @@ class BackupMixin:
         linha_divisoria.setFixedHeight(1)
         linha_divisoria.setStyleSheet(f"background:{tokens.BORDA};")
         layout.addWidget(linha_divisoria)
+
+        layout.addWidget(self._titulo_bloco("Veio do Vertex Lite?"))
+        linha_lite = QHBoxLayout()
+        linha_lite.setSpacing(16)
+        lbl_lite = QLabel(
+            "Traga produtos, clientes, fiado e contas a pagar do aplicativo "
+            "de celular, com o backup feito nele."
+        )
+        lbl_lite.setWordWrap(True)
+        lbl_lite.setStyleSheet(dica.styleSheet())
+        linha_lite.addWidget(lbl_lite, 1)
+        self.bt_importar_lite = BotaoSecundario("Trazer dados do Vertex Lite")
+        self.bt_importar_lite.setMinimumHeight(44)
+        self.bt_importar_lite.clicked.connect(lambda: ImportarLiteDialog(self).exec())
+        linha_lite.addWidget(self.bt_importar_lite)
+        layout.addLayout(linha_lite)
 
         lbl_historico = self._titulo_bloco("Histórico")
         layout.addWidget(lbl_historico)

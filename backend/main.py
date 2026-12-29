@@ -47,6 +47,7 @@ from app.api.v1.atualizacao import router as atualizacao_router
 from app.api.v1.configuracoes import router as configuracoes_router
 from app.api.v1.notificacoes import router as notificacoes_router
 from app.api.v1.backup import router as backup_router
+from app.api.v1.importacao_lite import router as importacao_lite_router
 from app.api.v1.aprovacoes import router as aprovacoes_router
 from app.api.v1.licenca import router as licenca_router
 from app.api.v1.lojas import router as lojas_router
@@ -131,6 +132,7 @@ app.include_router(atualizacao_router)
 app.include_router(configuracoes_router)
 app.include_router(notificacoes_router)
 app.include_router(backup_router)
+app.include_router(importacao_lite_router)
 app.include_router(aprovacoes_router)
 app.include_router(lojas_router)
 app.include_router(licenca_router)

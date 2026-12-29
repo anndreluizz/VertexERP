@@ -3,12 +3,14 @@ import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../core/formatadores.dart';
+import '../../core/providers.dart';
 import '../../core/valor_digitado.dart';
 import '../../models/cliente.dart';
 import '../../theme/componentes.dart';
 import '../../theme/vertex_colors.dart';
 import '../clientes/clientes_provider.dart';
 import '../clientes/novo_cliente_screen.dart';
+import 'desconto_sheet.dart';
 import 'venda_concluida_screen.dart';
 import 'venda_logica.dart';
 import 'vender_provider.dart';
@@ -28,7 +30,8 @@ class _PagamentoScreenState extends ConsumerState<PagamentoScreen> {
   String? _erro;
   bool _enviando = false;
 
-  int get _total => totalCarrinho(ref.read(carrinhoProvider));
+  int get _subtotal => totalCarrinho(ref.read(carrinhoProvider));
+  int get _total => _subtotal - ref.read(descontoProvider);
 
   @override
   void initState() {
@@ -110,6 +113,26 @@ class _PagamentoScreenState extends ConsumerState<PagamentoScreen> {
     }
   }
 
+  Future<void> _mudarDesconto() async {
+    final novo = await showModalBottomSheet<int>(
+      context: context,
+      isScrollControlled: true,
+      showDragHandle: true,
+      builder: (_) => DescontoSheet(
+        subtotal: _subtotal,
+        atual: ref.read(descontoProvider),
+        semLimite:
+            ref.read(sessaoControllerProvider).usuario?.descontoSemLimite ??
+            false,
+      ),
+    );
+    if (novo == null || !mounted) return;
+    // o total mudou: os pagamentos já lançados são refeitos
+    ref.read(descontoProvider.notifier).state = novo;
+    _clienteId = null;
+    _sugerirFalta();
+  }
+
   Future<void> _novoCliente() async {
     final nome = await Navigator.of(context).push<String>(
       MaterialPageRoute(builder: (_) => const NovoClienteScreen()),
@@ -148,6 +171,7 @@ class _PagamentoScreenState extends ConsumerState<PagamentoScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final desconto = ref.watch(descontoProvider);
     final pagamentos = ref.watch(pagamentosProvider);
     final clientes = ref.watch(clientesProvider).valueOrNull ?? const [];
     final total = _total;
@@ -168,6 +192,10 @@ class _PagamentoScreenState extends ConsumerState<PagamentoScreen> {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
+                  if (desconto > 0) ...[
+                    _Linha('Subtotal', formatarMoeda(_subtotal / 100)),
+                    _Linha('Desconto', '- ${formatarMoeda(desconto / 100)}'),
+                  ],
                   _Linha('Total da venda', formatarMoeda(total / 100)),
                   _Linha('Já pago', formatarMoeda((total - falta) / 100)),
                   const SizedBox(height: 8),
@@ -188,6 +216,17 @@ class _PagamentoScreenState extends ConsumerState<PagamentoScreen> {
                       color: falta == 0
                           ? VertexColors.sucesso
                           : VertexColors.alertaTexto,
+                    ),
+                  ),
+                  const SizedBox(height: 8),
+                  OutlinedButton.icon(
+                    style: OutlinedButton.styleFrom(
+                      minimumSize: const Size(0, 48),
+                    ),
+                    onPressed: _enviando ? null : _mudarDesconto,
+                    icon: const Icon(Icons.local_offer_outlined, size: 18),
+                    label: Text(
+                      desconto > 0 ? 'Mudar desconto' : 'Dar desconto',
                     ),
                   ),
                 ],

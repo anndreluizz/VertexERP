@@ -47,6 +47,8 @@ class Usuario {
 
   bool get podeFecharCaixa => admin || permissoes.contains('caixa.fechar');
   bool get podeCancelarVenda => admin || permissoes.contains('vendas.cancelar');
+  bool get descontoSemLimite =>
+      admin || permissoes.contains('vendas.alterar_preco');
   bool get podeDevolver => admin || permissoes.contains('vendas.devolver');
 
   /// Sem financeiro.ver = Vendedor: so' as proprias vendas/caixa, sem

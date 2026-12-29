@@ -83,6 +83,22 @@ class VendaConcluidaScreen extends ConsumerWidget {
                   padding: const EdgeInsets.all(16),
                   child: Column(
                     children: [
+                      if (venda.desconto > 0)
+                        Padding(
+                          padding: const EdgeInsets.symmetric(vertical: 3),
+                          child: Row(
+                            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                            children: [
+                              const Text('Desconto dado'),
+                              Text(
+                                '- ${formatarMoeda(venda.desconto / 100)}',
+                                style: const TextStyle(
+                                  fontWeight: FontWeight.w700,
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
                       for (final p in venda.pagamentos)
                         Padding(
                           padding: const EdgeInsets.symmetric(vertical: 3),

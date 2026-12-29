@@ -76,6 +76,27 @@ class Pagamento {
 int totalCarrinho(List<ItemCarrinho> itens) =>
     itens.fold(0, (soma, i) => soma + i.preco * i.qtd);
 
+/// Desconto que qualquer vendedor pode dar (10%), com o mesmo
+/// arredondamento do servidor (venda_service.DESCONTO_LIVRE).
+int descontoLivre(int subtotal) => (subtotal + 5) ~/ 10;
+
+int descontoPorPercentual(int subtotal, double percentual) =>
+    (subtotal * percentual / 100).round();
+
+/// Confere o desconto antes de cobrar o cliente (ou lança [ErroVenda]).
+void validarDesconto(int subtotal, int desconto, {required bool semLimite}) {
+  if (desconto < 0) throw const ErroVenda('Informe um desconto válido.');
+  if (desconto > 0 && desconto >= subtotal) {
+    throw const ErroVenda('O desconto precisa ser menor que o total da venda.');
+  }
+  if (!semLimite && desconto > descontoLivre(subtotal)) {
+    throw ErroVenda(
+      'Desconto acima de 10% precisa de autorização. '
+      'Nesta venda você pode dar até ${_brl(descontoLivre(subtotal))}.',
+    );
+  }
+}
+
 int faltaPagar(int total, List<Pagamento> pagamentos) {
   final pago = pagamentos.fold(0, (soma, p) => soma + p.valor);
   return total - pago < 0 ? 0 : total - pago;
@@ -136,8 +157,9 @@ Map<String, dynamic> montarVenda({
   required List<ItemCarrinho> itens,
   required List<Pagamento> pagamentos,
   required String chave,
+  int desconto = 0,
 }) {
-  final total = totalCarrinho(itens);
+  final total = totalCarrinho(itens) - desconto;
   if (itens.isEmpty) throw const ErroVenda('O carrinho está vazio.');
 
   final falta = faltaPagar(total, pagamentos);
@@ -159,6 +181,8 @@ Map<String, dynamic> montarVenda({
         },
     ],
   };
+
+  if (desconto > 0) json['desconto'] = _reais(desconto);
 
   if (pagamentos.length > 1) {
     json['forma_pagamento_2'] = pagamentos[1].forma.codigo;

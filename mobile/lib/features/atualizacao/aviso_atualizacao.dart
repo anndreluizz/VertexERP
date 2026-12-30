@@ -1,5 +1,5 @@
-// Atualização do app: a tela cheia que oferece, baixa e instala, e o aviso
-// que fica no início para quem deixou para depois.
+// Atualização do app: a tela cheia obrigatória, que baixa e instala, e o aviso
+// que fica no início quando não deu para atualizar.
 import 'package:flutter/material.dart';
 
 import '../../core/atualizacao.dart';
@@ -10,10 +10,10 @@ import '../../theme/vertex_colors.dart';
 final atualizacao = Atualizacao('erp');
 
 class AvisoAtualizacao extends StatefulWidget {
-  const AvisoAtualizacao({super.key, this.de, this.podeAbrir});
+  const AvisoAtualizacao({super.key, this.de, this.naFrente = true});
 
   final Atualizacao? de; // os testes passam outra
-  final bool Function()? podeAbrir; // falso = o início não está na frente
+  final bool naFrente; // falso = o app está em outra aba
 
   @override
   State<AvisoAtualizacao> createState() => _AvisoAtualizacaoState();
@@ -27,7 +27,19 @@ class _AvisoAtualizacaoState extends State<AvisoAtualizacao>
   void initState() {
     super.initState();
     WidgetsBinding.instance.addObserver(this);
-    _conferir();
+  }
+
+  // Roda ao abrir e também quando a tela que estava por cima do início fecha.
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    if (ModalRoute.of(context)?.isCurrent ?? false) _conferir();
+  }
+
+  @override
+  void didUpdateWidget(AvisoAtualizacao antes) {
+    super.didUpdateWidget(antes);
+    if (widget.naFrente && !antes.naFrente) _conferir();
   }
 
   @override
@@ -41,15 +53,15 @@ class _AvisoAtualizacaoState extends State<AvisoAtualizacao>
     if (state == AppLifecycleState.resumed) _conferir();
   }
 
-  /// Oferece sozinha uma vez por versão, e nunca por cima de outra tela:
-  /// não pode interromper uma venda.
+  /// Só abre no início, nunca por cima de outra tela: não pode interromper
+  /// uma venda. A atualização cobra assim que a pessoa volta para cá.
   Future<void> _conferir() async {
     await _a.conferir();
     if (!mounted) return;
     final n = _a.nova;
     if (n == null || _a.oferecida == n.codigo) return;
     if (!(ModalRoute.of(context)?.isCurrent ?? false)) return;
-    if (!(widget.podeAbrir?.call() ?? true)) return;
+    if (!widget.naFrente) return;
     await abrirAtualizacao(context, _a);
   }
 
@@ -102,8 +114,8 @@ Future<void> abrirAtualizacao(BuildContext context, Atualizacao a) {
   );
 }
 
-/// Enquanto baixa, a tela fica travada: não volta nem fecha. Se der erro,
-/// destrava, para ninguém ficar sem vender por causa da internet.
+/// Obrigatória: não volta nem fecha. Só se der erro aparece uma saída, para
+/// ninguém ficar sem vender por causa da internet.
 class AtualizacaoTela extends StatelessWidget {
   const AtualizacaoTela({super.key, required this.de});
 
@@ -118,10 +130,7 @@ class AtualizacaoTela extends StatelessWidget {
       final p = de.progresso;
       final erro = de.erro;
       final (titulo, apoio) = switch (null) {
-        _ when p != null => (
-          'Atualizando...',
-          'Não feche o app até terminar.',
-        ),
+        _ when p != null => ('Atualizando...', 'Não feche o app até terminar.'),
         _ when n == null => ('Tudo certo', 'Você já está na versão mais nova.'),
         _ when erro != null => ('Não deu para atualizar', erro),
         _ when de.baixada => (
@@ -130,11 +139,11 @@ class AtualizacaoTela extends StatelessWidget {
         ),
         _ => (
           'Tem versão nova',
-          'Versão ${n.versao}, ${n.megas}. Você continua conectado à loja.',
+          'Versão ${n.versao}, ${n.megas}. Atualize para continuar. Você continua conectado à loja.',
         ),
       };
       return PopScope(
-        canPop: p == null,
+        canPop: p == null && (n == null || erro != null),
         child: Scaffold(
           body: SafeArea(
             child: Padding(
@@ -250,11 +259,13 @@ class AtualizacaoTela extends StatelessWidget {
                             : 'Atualizar',
                       ),
                     ),
-                    const SizedBox(height: 8),
-                    TextButton(
-                      onPressed: () => Navigator.of(context).pop(),
-                      child: const Text('Agora não'),
-                    ),
+                    if (erro != null) ...[
+                      const SizedBox(height: 8),
+                      TextButton(
+                        onPressed: () => Navigator.of(context).pop(),
+                        child: const Text('Continuar sem atualizar'),
+                      ),
+                    ],
                   ],
                 ],
               ),

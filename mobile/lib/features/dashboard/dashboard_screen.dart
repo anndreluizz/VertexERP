@@ -124,7 +124,9 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen> {
               ],
             ),
             AvisoAtualizacao(
-              podeAbrir: () => ref.read(abaSelecionadaProvider) == 0,
+              naFrente: ref.watch(
+                abaSelecionadaProvider.select((aba) => aba == 0),
+              ),
             ),
             Padding(
               padding: const EdgeInsets.only(top: 16),

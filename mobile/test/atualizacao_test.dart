@@ -150,7 +150,30 @@ void main() {
     expect(velho.existsSync(), isFalse);
   });
 
-  testWidgets('tela cheia: oferece uma vez, trava baixando, destrava no erro', (
+  testWidgets('com outra tela aberta, espera voltar para o início', (t) async {
+    canal(null);
+    final a = _Pronta();
+    final n = a.nova;
+    a.nova = null;
+    await t.pumpWidget(
+      MaterialApp(
+        theme: VertexTheme.claro,
+        home: Scaffold(body: AvisoAtualizacao(de: a)),
+      ),
+    );
+    final telas = t.state<NavigatorState>(find.byType(Navigator));
+    telas.push(MaterialPageRoute<void>(builder: (_) => const Text('venda')));
+    await t.pumpAndSettle();
+    a.nova = n;
+    a.muda();
+    await t.pumpAndSettle();
+    expect(find.byType(AtualizacaoTela), findsNothing);
+    telas.pop();
+    await t.pumpAndSettle();
+    expect(find.byType(AtualizacaoTela), findsOneWidget);
+  });
+
+  testWidgets('tela cheia: obrigatória, trava baixando, só tem saída no erro', (
     t,
   ) async {
     t.view.physicalSize = const Size(360, 640);
@@ -163,9 +186,7 @@ void main() {
       theme: VertexTheme.claro,
       home: Scaffold(
         body: ListView(
-          children: [
-            AvisoAtualizacao(key: k, de: a, podeAbrir: () => naFrente),
-          ],
+          children: [AvisoAtualizacao(key: k, de: a, naFrente: naFrente)],
         ),
       ),
     );
@@ -174,17 +195,22 @@ void main() {
     expect(find.byType(AtualizacaoTela), findsNothing, reason: 'outra aba');
     expect(find.text('Tem versão nova: 9.0.0'), findsOneWidget);
 
-    naFrente = true;
-    await t.pumpWidget(app(const Key('2')));
+    naFrente = true; // voltou para o início
+    await t.pumpWidget(app(const Key('1')));
     await t.pumpAndSettle();
     expect(find.byType(AtualizacaoTela), findsOneWidget);
     expect(find.text('Coisa nova'), findsOneWidget);
+
+    expect(find.text('Continuar sem atualizar'), findsNothing);
+    await t.binding.handlePopRoute();
+    await t.pumpAndSettle();
+    expect(find.byType(AtualizacaoTela), findsOneWidget, reason: 'obrigatória');
 
     await t.tap(find.text('Atualizar'));
     a.muda(progresso: 0.4);
     await t.pump();
     expect(find.textContaining('40%'), findsOneWidget);
-    expect(find.text('Agora não'), findsNothing);
+    expect(find.text('Continuar sem atualizar'), findsNothing);
     await t.binding.handlePopRoute();
     await t.pump(const Duration(seconds: 1));
     expect(find.byType(AtualizacaoTela), findsOneWidget, reason: 'travada');
@@ -197,7 +223,7 @@ void main() {
     await t.pump();
     expect(find.text('Falhou.'), findsOneWidget);
     expect(find.text('Tentar de novo'), findsOneWidget);
-    await t.tap(find.text('Agora não'));
+    await t.tap(find.text('Continuar sem atualizar'));
     await t.pumpAndSettle();
     expect(find.byType(AtualizacaoTela), findsNothing);
 

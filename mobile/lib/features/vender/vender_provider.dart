@@ -71,10 +71,17 @@ final carrinhoProvider =
       (ref) => CarrinhoController(),
     );
 
-/// Pagamentos da venda. Voltam a vazio sempre que o carrinho muda, para
+/// Desconto da venda em centavos. Zera quando o carrinho muda.
+final descontoProvider = StateProvider<int>((ref) {
+  ref.watch(carrinhoProvider);
+  return 0;
+});
+
+/// Pagamentos da venda. Voltam a vazio quando o carrinho ou o desconto muda, para
 /// não sobrar pagamento de um total antigo.
 final pagamentosProvider = StateProvider<List<Pagamento>>((ref) {
   ref.watch(carrinhoProvider);
+  ref.watch(descontoProvider);
   return const [];
 });
 
@@ -86,6 +93,7 @@ String _novaChave() =>
 /// carrinho ou os pagamentos mudam, para nunca reaproveitar a venda antiga.
 final chaveVendaProvider = StateProvider<String>((ref) {
   ref.watch(carrinhoProvider);
+  ref.watch(descontoProvider);
   ref.watch(pagamentosProvider);
   return _novaChave();
 });
@@ -96,6 +104,7 @@ class VendaConcluida {
     required this.total,
     required this.pagamentos,
     required this.troco,
+    this.desconto = 0,
     this.clienteId,
     this.clienteNome,
     this.novoSaldo,
@@ -105,6 +114,7 @@ class VendaConcluida {
   final int total; // centavos
   final List<Pagamento> pagamentos;
   final int troco; // centavos
+  final int desconto; // centavos
   final int? clienteId;
   final String? clienteNome;
   final double? novoSaldo;
@@ -121,11 +131,13 @@ class VenderActions {
     String Function(int id)? nomeCliente,
   }) async {
     final itens = _ref.read(carrinhoProvider);
+    final desconto = _ref.read(descontoProvider);
     final pagamentos = _ref.read(pagamentosProvider);
     final corpo = montarVenda(
       itens: itens,
       pagamentos: pagamentos,
       chave: _ref.read(chaveVendaProvider),
+      desconto: desconto,
     );
 
     final api = _ref.read(apiClientProvider);
@@ -157,7 +169,8 @@ class VenderActions {
 
     final resultado = VendaConcluida(
       vendaId: vendaId,
-      total: totalCarrinho(itens),
+      total: totalCarrinho(itens) - desconto,
+      desconto: desconto,
       pagamentos: pagamentos,
       troco: pagamentos.fold(0, (s, p) => s + (p.troco ?? 0)),
       clienteId: clienteId,

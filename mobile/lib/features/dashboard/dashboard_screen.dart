@@ -17,6 +17,7 @@ import '../../theme/vertex_colors.dart';
 import '../../theme/vertex_theme.dart';
 import '../aprovacoes/aprovacoes_provider.dart';
 import '../aprovacoes/aprovacoes_screen.dart';
+import '../atualizacao/aviso_atualizacao.dart';
 import '../clientes/clientes_provider.dart';
 import '../financeiro/financeiro_screen.dart';
 import '../notificacoes/notificacoes_provider.dart';
@@ -121,6 +122,11 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen> {
                   ),
                 ),
               ],
+            ),
+            AvisoAtualizacao(
+              naFrente: ref.watch(
+                abaSelecionadaProvider.select((aba) => aba == 0),
+              ),
             ),
             Padding(
               padding: const EdgeInsets.only(top: 16),

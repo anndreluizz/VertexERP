@@ -324,3 +324,75 @@ def test_instalacao_roda_mesmo_o_atualizar_ps1(atualizador, tmp_path):
             break
         time.sleep(0.5)
     assert marca.exists()
+
+
+def _funcoes_ps1(*nomes):
+    with open(os.path.join(_RAIZ, "scripts", "atualizar.ps1"), encoding="utf-8-sig") as arquivo:
+        script = arquivo.read()
+    return "\n".join(
+        re.search(rf"^function {nome} \{{.*?^\}}", script, re.S | re.M).group() for nome in nomes
+    )
+
+
+def _rodar_ps1(tmp_path, texto):
+    teste = tmp_path / "teste.ps1"
+    teste.write_text(texto, encoding="utf-8-sig")
+    saida = subprocess.run(
+        ["powershell", "-NoProfile", "-ExecutionPolicy", "Bypass", "-File", str(teste)],
+        capture_output=True, text=True, timeout=60,
+    )
+    assert saida.returncode == 0, saida.stderr
+    return saida.stdout.split()
+
+
+# relogio de mentira: $t = segundos desde que o Vertex foi aberto
+@pytest.mark.parametrize("launcher, backend, porta, subiu, no_maximo", [
+    ("$true", "$t -gt 30", "$t -gt 40", True, 60),
+    # PC lento: 10 min so' de backup e Postgres, porta abre aos 14 min
+    ("$true", "$t -gt 600", "$t -gt 840", True, 860),
+    # morreu na primeira (antivirus) e o launcher subiu de novo
+    ("$true", "($t -gt 30 -and $t -lt 50) -or $t -gt 60", "$t -gt 200", True, 220),
+    # backend morreu de vez, launcher parado na janela de erro
+    ("$true", "$t -gt 30 -and $t -lt 50", "$false", False, 130),
+    # launcher nem ficou aberto
+    ("$t -lt 5", "$false", "$false", False, 80),
+    # abre a porta e cai logo depois, sempre
+    ("$true", "$false", "$true", False, 60),
+    # travado: nem morre nem responde
+    ("$true", "$true", "$false", False, 1210),
+])
+def test_espera_pc_lento_mas_nao_espera_quem_morreu(
+        tmp_path, launcher, backend, porta, subiu, no_maximo):
+    resultado, segundos = _rodar_ps1(tmp_path, f"""
+$script:t = 0
+function Get-Date {{ ([datetime]"2026-01-01").AddSeconds($script:t) }}
+function Start-Sleep($s) {{ $script:t += $s }}
+function Log($x) {{}}
+function Processos($nome) {{
+    if ($nome -eq "VertexERP") {{ if ({launcher}) {{ "p" }} }}
+    elseif ({backend}) {{ "p" }}
+}}
+{_funcoes_ps1("Servidor-Subiu")}
+function Porta-Aberta {{ {porta} }}
+Servidor-Subiu
+$script:t
+""")
+    assert resultado == str(subiu)
+    assert int(segundos) <= no_maximo
+
+
+def test_guarda_o_registro_do_servidor_que_nao_abriu(tmp_path):
+    pasta = tmp_path / "VertexERP-Backend"
+    pasta.mkdir()
+    chamar = f"""
+$Raiz = "{tmp_path}"; $Versao = "9.9"
+function Log($x) {{}}
+{_funcoes_ps1("Guardar-Registro")}
+Guardar-Registro
+"""
+    _rodar_ps1(tmp_path, chamar)  # sem registro: segue em frente
+    assert not (tmp_path / "atualizacao_erro.txt").exists()
+    (pasta / "backend_log.txt").write_text("motivo da migração\n", encoding="utf-8")
+    _rodar_ps1(tmp_path, chamar)
+    guardado = (tmp_path / "atualizacao_erro.txt").read_text(encoding="utf-8-sig")
+    assert "9.9" in guardado and "motivo da migração" in guardado

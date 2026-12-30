@@ -80,6 +80,8 @@ class Atualizacao extends ChangeNotifier {
   String instalada = '';
   double? progresso; // nulo = não está baixando
   String? erro;
+  bool baixada = false; // já abriu a instalação do Android
+  int? oferecida; // versão que já apareceu em tela cheia desde que o app abriu
   DateTime? _conferida;
   bool _conferindo = false;
 
@@ -118,7 +120,9 @@ class Atualizacao extends ChangeNotifier {
     if (progresso != null) return;
     progresso = 0;
     erro = null;
+    baixada = false;
     notifyListeners();
+    unawaited(_telaAcesa(true));
     try {
       // confere de novo: pode ter saído outra versão desde o aviso
       final pasta = Directory(await _buscar());
@@ -127,6 +131,7 @@ class Atualizacao extends ChangeNotifier {
       final pronto = File('${pasta.path}/${n.codigo}.apk');
       await _obter(n, pasta, pronto);
       await canal.invokeMethod<void>('instalar', pronto.path);
+      baixada = true;
     } on _ArquivoRuim {
       erro = 'O arquivo não chegou inteiro. Tente de novo.';
     } on PlatformException {
@@ -138,7 +143,22 @@ class Atualizacao extends ChangeNotifier {
     } finally {
       progresso = null;
       notifyListeners();
+      unawaited(_telaAcesa(false));
     }
+  }
+
+  /// Com a tela apagada o Android não deixa abrir a instalação.
+  static Future<void> _telaAcesa(bool sim) async {
+    try {
+      await canal.invokeMethod<void>('telaAcesa', sim);
+    } catch (_) {} // é só conforto: não atrapalha a atualização
+  }
+
+  void _andou(int bytes, int total) {
+    final novo = bytes / total;
+    if ((novo * 100).floor() == ((progresso ?? 0) * 100).floor()) return;
+    progresso = novo;
+    notifyListeners();
   }
 
   Future<void> _obter(NovaVersao n, Directory pasta, File pronto) async {
@@ -164,12 +184,17 @@ class Atualizacao extends ChangeNotifier {
       await saida.truncate(prontas * n.parte);
       await saida.setPosition(prontas * n.parte);
       for (var i = prontas; i < n.partes.length; i++) {
-        progresso = i * n.parte / n.tamanho;
-        notifyListeners();
+        _andou(i * n.parte, n.tamanho);
         final certo = i < n.partes.length - 1
             ? n.parte
             : n.tamanho - i * n.parte;
-        final bytes = await _insistir(() => _baixar(n.partes[i], certo));
+        final bytes = await _insistir(
+          () => _baixar(
+            n.partes[i],
+            certo,
+            chegou: (b) => _andou(i * n.parte + b, n.tamanho),
+          ),
+        );
         if (bytes.length != certo) throw const _ArquivoRuim();
         await saida.writeFrom(bytes);
       }
@@ -202,7 +227,11 @@ class Atualizacao extends ChangeNotifier {
     }
   }
 
-  Future<Uint8List> _baixar(String nome, int limite) async {
+  Future<Uint8List> _baixar(
+    String nome,
+    int limite, {
+    void Function(int bytes)? chegou,
+  }) async {
     final http = HttpClient()..connectionTimeout = const Duration(seconds: 15);
     try {
       final pedido = await http.getUrl(Uri.parse('$servidor/$nome'));
@@ -212,6 +241,7 @@ class Atualizacao extends ChangeNotifier {
       await for (final b in r.timeout(const Duration(seconds: 25))) {
         bytes.add(b);
         if (bytes.length > limite) throw const _ArquivoRuim();
+        chegou?.call(bytes.length);
       }
       return bytes.takeBytes();
     } finally {

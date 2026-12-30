@@ -8,7 +8,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mobile/core/atualizacao.dart';
 import 'package:mobile/features/atualizacao/aviso_atualizacao.dart'
-    show AvisoAtualizacao;
+    show AtualizacaoTela, AvisoAtualizacao;
 import 'package:mobile/theme/vertex_theme.dart';
 
 final _apk = List.generate(2500, (i) => i * 7 % 256);
@@ -105,7 +105,11 @@ void main() {
 
   test('baixa, confere e abre a instalação; não baixa duas vezes', () async {
     final a = nova();
+    final andamento = <double>[];
+    a.addListener(() => andamento.add(a.progresso ?? 1));
     await a.atualizar();
+    expect(andamento, [...andamento]..sort(), reason: 'a barra só avança');
+    expect(a.baixada, isTrue);
     expect(a.erro, isNull);
     expect(a.progresso, isNull);
     expect(File(instalados.single).readAsBytesSync(), _apk);
@@ -146,38 +150,86 @@ void main() {
     expect(velho.existsSync(), isFalse);
   });
 
-  testWidgets('cartão: aviso, andamento e erro', (t) async {
+  testWidgets('tela cheia: oferece uma vez, trava baixando, destrava no erro', (
+    t,
+  ) async {
     t.view.physicalSize = const Size(360, 640);
     t.view.devicePixelRatio = 1;
     addTearDown(t.view.reset);
     canal(null); // aqui só a tela
-    final a = nova();
-    await t.pumpWidget(
-      MaterialApp(
-        theme: VertexTheme.claro,
-        home: Scaffold(
-          body: ListView(children: [AvisoAtualizacao(de: a)]),
+    final a = _Pronta();
+    var naFrente = false;
+    Widget app(Key k) => MaterialApp(
+      theme: VertexTheme.claro,
+      home: Scaffold(
+        body: ListView(
+          children: [
+            AvisoAtualizacao(key: k, de: a, podeAbrir: () => naFrente),
+          ],
         ),
       ),
     );
-    expect(find.text('Atualizar'), findsNothing);
-    a.nova = NovaVersao.ler(_aviso());
-    a.notifyListeners();
-    await t.pump();
+    await t.pumpWidget(app(const Key('1')));
+    await t.pumpAndSettle();
+    expect(find.byType(AtualizacaoTela), findsNothing, reason: 'outra aba');
     expect(find.text('Tem versão nova: 9.0.0'), findsOneWidget);
-    expect(find.text('• Coisa nova'), findsOneWidget);
-    expect(find.text('Atualizar'), findsOneWidget);
-    a.progresso = 0.4;
-    a.notifyListeners();
+
+    naFrente = true;
+    await t.pumpWidget(app(const Key('2')));
+    await t.pumpAndSettle();
+    expect(find.byType(AtualizacaoTela), findsOneWidget);
+    expect(find.text('Coisa nova'), findsOneWidget);
+
+    await t.tap(find.text('Atualizar'));
+    a.muda(progresso: 0.4);
     await t.pump();
     expect(find.textContaining('40%'), findsOneWidget);
-    expect(find.text('Atualizar'), findsNothing);
-    a
-      ..progresso = null
-      ..erro = 'Falhou.'
-      ..notifyListeners();
+    expect(find.text('Agora não'), findsNothing);
+    await t.binding.handlePopRoute();
+    await t.pump(const Duration(seconds: 1));
+    expect(find.byType(AtualizacaoTela), findsOneWidget, reason: 'travada');
+
+    a.muda(baixada: true);
     await t.pump();
+    expect(find.text('Instalar'), findsOneWidget);
+
+    a.muda(erro: 'Falhou.');
+    await t.pump();
+    expect(find.text('Falhou.'), findsOneWidget);
     expect(find.text('Tentar de novo'), findsOneWidget);
+    await t.tap(find.text('Agora não'));
+    await t.pumpAndSettle();
+    expect(find.byType(AtualizacaoTela), findsNothing);
+
+    await t.pumpWidget(app(const Key('3')));
+    await t.pumpAndSettle();
+    expect(find.byType(AtualizacaoTela), findsNothing, reason: 'já ofereceu');
+    a.muda();
+    await t.pump();
+    await t.tap(find.text('Atualizar'));
+    await t.pumpAndSettle();
+    expect(find.byType(AtualizacaoTela), findsOneWidget);
     expect(t.takeException(), isNull);
   });
+}
+
+/// Já achou a versão nova; o teste manda no andamento.
+class _Pronta extends Atualizacao {
+  _Pronta() : super('loja') {
+    nova = NovaVersao.ler(_aviso());
+  }
+
+  @override
+  Future<bool> conferir({bool agora = false}) async => true;
+
+  @override
+  Future<void> atualizar() async {}
+
+  void muda({double? progresso, String? erro, bool baixada = false}) {
+    this
+      ..progresso = progresso
+      ..erro = erro
+      ..baixada = baixada
+      ..notifyListeners();
+  }
 }

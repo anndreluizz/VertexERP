@@ -3,6 +3,7 @@ package com.vertexerp.mobile
 import android.app.Activity
 import android.content.Intent
 import android.os.Build
+import android.view.WindowManager
 import androidx.core.content.FileProvider
 import io.flutter.plugin.common.BinaryMessenger
 import io.flutter.plugin.common.MethodChannel
@@ -30,6 +31,11 @@ fun canalAtualizacao(tela: Activity, mensageiro: BinaryMessenger) {
                 r.success(null)
             } catch (e: Exception) {
                 r.error("instalar", e.message, null)
+            }
+            "telaAcesa" -> {
+                val acesa = WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON
+                if (c.arguments == true) tela.window.addFlags(acesa) else tela.window.clearFlags(acesa)
+                r.success(null)
             }
             else -> r.notImplemented()
         }

@@ -251,8 +251,10 @@ a cada hora, com o GitHub de reserva; com versão nova, pergunta **"Atualizar ag
 seguinte). No Sim, baixa, confere o sha256 e roda o `atualizar.ps1` do
 pacote: backup do banco, troca do launcher/backend/frontend (os atuais
 ficam como `*_antes_atualizacao`), reabre e, se o servidor novo não
-subir em 2 minutos, volta sozinho pra versão anterior e restaura o
-backup. Histórico em `atualizacao_log.txt`; versão instalada em
+subir (espera até 20 minutos, porque PC lento demora; se ele fechar
+sozinho, desiste antes), volta sozinho pra versão anterior e restaura o
+backup. Histórico em `atualizacao_log.txt`; o motivo de o servidor novo
+não ter aberto fica em `atualizacao_erro.txt`; versão instalada em
 `versao.txt`. Pra desligar: `VERTEXERP_ATUALIZAR=0` no `.env`.
 
 Terminais (só o frontend) ainda são atualizados à mão.

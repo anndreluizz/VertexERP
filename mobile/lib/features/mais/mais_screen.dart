@@ -7,6 +7,9 @@ import '../../theme/lista_agrupada.dart';
 import '../../theme/vertex_colors.dart';
 import '../aprovacoes/aprovacoes_provider.dart';
 import '../aprovacoes/aprovacoes_screen.dart';
+import '../assinatura/assinatura_provider.dart';
+import '../assinatura/assinatura_screen.dart';
+import '../atualizacao/aviso_atualizacao.dart';
 import '../caixas/caixas_screen.dart';
 import 'dados_loja_screen.dart';
 import '../financeiro/financeiro_screen.dart';
@@ -37,6 +40,11 @@ class MaisScreen extends ConsumerWidget {
     // quem nao e so ia devolver 403 sem necessidade.
     final qtdAprovacoes = ehAdmin
         ? ref.watch(aprovacoesPendentesProvider).valueOrNull?.length
+        : null;
+
+    // aviso de vencimento da mensalidade do Vertex, já escrito pelo servidor
+    final avisoAssinatura = ehAdmin
+        ? ref.watch(assinaturaProvider).valueOrNull?.aviso
         : null;
 
     final vencidas = !(sessao.usuario?.financeiro ?? true)
@@ -123,6 +131,13 @@ class MaisScreen extends ConsumerWidget {
           ListaAgrupada(
             recuo: 54,
             linhas: [
+              if (ehAdmin)
+                _ItemMenu(
+                  icone: Icons.workspace_premium_outlined,
+                  titulo: 'Assinatura do Vertex',
+                  subtitulo: avisoAssinatura ?? 'Ver o plano e pagar',
+                  aoTocar: () => _abrir(context, const AssinaturaScreen()),
+                ),
               _ItemMenu(
                 icone: Icons.notifications_outlined,
                 titulo: 'Notificações',
@@ -137,6 +152,12 @@ class MaisScreen extends ConsumerWidget {
                 titulo: 'Sessões',
                 subtitulo: 'Aparelhos conectados à sua conta',
                 aoTocar: () => _abrir(context, const SessoesScreen()),
+              ),
+              _ItemMenu(
+                icone: Icons.system_update_outlined,
+                titulo: 'Atualização do app',
+                subtitulo: 'Ver se saiu uma versão nova',
+                aoTocar: () => procurarAtualizacao(context),
               ),
             ],
           ),

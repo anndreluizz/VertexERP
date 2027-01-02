@@ -36,6 +36,49 @@ def _devolvido_por_venda(db, ids):
     return {venda_id: valor or Decimal("0") for venda_id, valor in linhas}
 
 
+def _itens_do_lucro(db, ids, produto_id=None, categoria=None):
+    """(categoria, receita, custo unitario, quantidade) de cada item vendido e,
+    negativo, de cada item devolvido. Receita ja' com o desconto/acrescimo da
+    venda rateado (mesmo fator da devolucao). Custo: o do dia da venda; venda
+    antiga nao guardou, usa o atual do produto."""
+    custo = func.coalesce(ItemVenda.custo_unitario, Produto.preco_custo)
+    vendidos = (
+        db.query(
+            ItemVenda.venda_id, Produto.categoria, ItemVenda.subtotal,
+            custo, ItemVenda.quantidade,
+        )
+        .join(Produto, ItemVenda.produto_id == Produto.id)
+        .filter(ItemVenda.venda_id.in_(ids))
+    )
+    devolvidos = (
+        db.query(
+            Produto.categoria, -ItemDevolucao.valor, custo, -ItemDevolucao.quantidade
+        )
+        .join(ItemVenda, ItemVenda.id == ItemDevolucao.item_venda_id)
+        .join(Produto, ItemVenda.produto_id == Produto.id)
+        .filter(ItemVenda.venda_id.in_(ids))
+    )
+    fatores = {
+        venda_id: total / soma if soma else Decimal("1")
+        for venda_id, total, soma in db.query(
+            Venda.id, Venda.valor_total, func.sum(ItemVenda.subtotal)
+        )
+        .join(ItemVenda, ItemVenda.venda_id == Venda.id)
+        .filter(Venda.id.in_(ids))
+        .group_by(Venda.id)
+    }
+    if produto_id is not None:
+        vendidos = vendidos.filter(Produto.id == produto_id)
+        devolvidos = devolvidos.filter(Produto.id == produto_id)
+    if categoria is not None:
+        vendidos = vendidos.filter(Produto.categoria == categoria)
+        devolvidos = devolvidos.filter(Produto.categoria == categoria)
+    return [
+        (cat, subtotal * fatores[venda_id], custo or 0, qtd)
+        for venda_id, cat, subtotal, custo, qtd in vendidos
+    ] + [(cat, valor, custo or 0, qtd) for cat, valor, custo, qtd in devolvidos]
+
+
 class RelatorioService:
 
     @staticmethod
@@ -301,33 +344,24 @@ class RelatorioService:
         if not ids:
             return []
 
-        itens = (
-            db.query(ItemVenda, Produto.categoria, Produto.preco_custo)
-            .join(Produto, ItemVenda.produto_id == Produto.id)
-            .filter(ItemVenda.venda_id.in_(ids))
-            .all()
-        )
-
         agregados: dict[str, dict] = {}
 
-        for item, categoria, preco_custo in itens:
+        for categoria, receita, custo, quantidade in _itens_do_lucro(db, ids):
             chave = categoria or "Sem categoria"
             bucket = agregados.setdefault(
                 chave, {"receita": Decimal("0"), "lucro": Decimal("0"), "quantidade": 0,
                         "custo_incompleto": False}
             )
-            bucket["custo_incompleto"] |= not preco_custo
-            bucket["receita"] += item.subtotal
-            bucket["lucro"] += (
-                item.valor_unitario - (preco_custo or 0)
-            ) * item.quantidade
-            bucket["quantidade"] += item.quantidade
+            bucket["custo_incompleto"] |= not custo
+            bucket["receita"] += receita
+            bucket["lucro"] += receita - custo * quantidade
+            bucket["quantidade"] += quantidade
 
         resultado = [
             {
                 "categoria": categoria,
-                "receita": dados["receita"],
-                "lucro": dados["lucro"],
+                "receita": round(dados["receita"], 2),
+                "lucro": round(dados["lucro"], 2),
                 "margem_pct": (
                     round(dados["lucro"] / dados["receita"] * 100, 2)
                     if dados["receita"] else Decimal("0")
@@ -1006,41 +1040,11 @@ class RelatorioService:
             .scalar()
         )
 
-        itens_query = (
-            db.query(ItemVenda, Produto.preco_custo)
-            .join(Produto, ItemVenda.produto_id == Produto.id)
-            .filter(ItemVenda.venda_id.in_(ids))
+        itens = _itens_do_lucro(db, ids, produto_id, categoria)
+        lucro = round(
+            sum((receita - custo * qtd for _, receita, custo, qtd in itens), Decimal("0")), 2
         )
-
-        if produto_id is not None:
-            itens_query = itens_query.filter(Produto.id == produto_id)
-
-        if categoria is not None:
-            itens_query = itens_query.filter(Produto.categoria == categoria)
-
-        itens = itens_query.all()
-
-        lucro = sum(
-            (item.valor_unitario - (preco_custo or 0)) * item.quantidade
-            for item, preco_custo in itens
-        )
-
-        produtos_vendidos = sum(item.quantidade for item, _ in itens)
-
-        # pecas devolvidas saem do lucro e das pecas vendidas
-        devolvidos_query = (
-            db.query(ItemDevolucao, Produto.preco_custo)
-            .join(Devolucao, Devolucao.id == ItemDevolucao.devolucao_id)
-            .join(Produto, ItemDevolucao.produto_id == Produto.id)
-            .filter(Devolucao.venda_id.in_(ids))
-        )
-        if produto_id is not None:
-            devolvidos_query = devolvidos_query.filter(Produto.id == produto_id)
-        if categoria is not None:
-            devolvidos_query = devolvidos_query.filter(Produto.categoria == categoria)
-        for item_dev, preco_custo in devolvidos_query.all():
-            lucro -= item_dev.valor - (preco_custo or 0) * item_dev.quantidade
-            produtos_vendidos -= item_dev.quantidade
+        produtos_vendidos = sum(qtd for *_, qtd in itens)
 
         ticket_medio = (
             receita_total / quantidade_vendas
@@ -1061,7 +1065,7 @@ class RelatorioService:
             "margem_lucro": margem_lucro,
             # produto vendido sem custo cadastrado conta custo 0 e o
             # "lucro" vira o faturamento -- a tela mostra "—" em vez disso
-            "custo_incompleto": any(not custo for _, custo in itens),
+            "custo_incompleto": any(not custo for _, _, custo, _ in itens),
         }
 
     @staticmethod

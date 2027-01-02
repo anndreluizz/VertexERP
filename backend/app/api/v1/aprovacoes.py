@@ -1,4 +1,4 @@
-from fastapi import APIRouter, Depends, HTTPException
+from fastapi import APIRouter, Depends
 from sqlalchemy.orm import Session
 
 from app.auth.dependencies import exigir_permissao
@@ -31,10 +31,7 @@ def aprovar(
     db: Session = Depends(get_db),
     usuario=Depends(exigir_permissao("aprovacoes.gerenciar")),
 ):
-    try:
-        return AprovacaoService.aprovar(db, solicitacao_id, usuario.id)
-    except Exception as e:
-        raise HTTPException(status_code=400, detail=str(e))
+    return AprovacaoService.aprovar(db, solicitacao_id, usuario.id)
 
 
 @router.post(
@@ -46,7 +43,4 @@ def rejeitar(
     db: Session = Depends(get_db),
     usuario=Depends(exigir_permissao("aprovacoes.gerenciar")),
 ):
-    try:
-        return AprovacaoService.rejeitar(db, solicitacao_id, usuario.id)
-    except Exception as e:
-        raise HTTPException(status_code=400, detail=str(e))
+    return AprovacaoService.rejeitar(db, solicitacao_id, usuario.id)

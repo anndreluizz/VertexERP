@@ -307,3 +307,99 @@ def test_haver_avisa(client, auth_headers, db, usuario, produto, cliente, caixa_
     assert response.status_code == 200
 
     assert "Haver lançado" in _titulos_do(db, usuario.id)
+
+
+# ---- aviso semanal de fiado atrasado (so' admins, sem nome de cliente)
+
+
+def _devedor(db, usuario, nome, compra_dias, pagou=None, **campos):
+    """Compra de R$ 100 ha' compra_dias; pagou = (valor, ha' quantos dias)."""
+    from datetime import datetime, timedelta
+
+    from app.models.cliente import Cliente
+    from app.models.movimento_fiado import MovimentoFiado
+
+    novo = Cliente(nome=nome, email=f"{nome}@x.com", **{"ativo": True, **campos})
+    db.add(novo)
+    db.commit()
+    movimentos = [("COMPRA", 100, compra_dias)]
+    if pagou:
+        movimentos.append(("PAGAMENTO", *pagou))
+    for tipo, valor, dias in movimentos:
+        db.add(MovimentoFiado(
+            cliente_id=novo.id, usuario_id=usuario.id, tipo=tipo, valor=valor,
+            data=datetime.now() - timedelta(days=dias),
+        ))
+    db.commit()
+
+
+def _avisos_fiado(db):
+    from app.models.notificacao import Notificacao
+
+    return db.query(Notificacao).filter(Notificacao.titulo == "Fiado atrasado").all()
+
+
+def _verificar(db):
+    from app.services.aviso_vencimento_service import verificar_vencimentos_e_notificar
+
+    verificar_vencimentos_e_notificar(db)
+
+
+def test_fiado_atrasado_conta_so_quem_passou_de_60_dias(db, usuario):
+    _devedor(db, usuario, "Dora", 61)
+    _devedor(db, usuario, "Edu", 200, pagou=(40, 61))  # deve 60, parou de pagar
+    _devedor(db, usuario, "Gil", 60)  # no limite: ainda nao
+    _devedor(db, usuario, "Ivo", 200, pagou=(10, 5))  # pagou ha' pouco
+    _devedor(db, usuario, "Juca", 200, pagou=(100, 90))  # quitou
+    _devedor(db, usuario, "Lia", 200, negativado=True)
+    _devedor(db, usuario, "Nei", 200, ativo=False)
+
+    _verificar(db)
+
+    (aviso,) = _avisos_fiado(db)
+    assert aviso.corpo == (
+        "2 clientes há mais de 60 dias sem pagar, R$ 160,00. "
+        "Veja quem são no Início do computador."
+    )
+
+
+def test_fiado_atrasado_vai_so_pra_admin_ativo(db, usuario, usuario_comum):
+    from app.models.user import User
+
+    db.add(User(nome="Ex", email="ex@vertex.com", senha="x", ativo=False, admin=True))
+    db.commit()
+    _devedor(db, usuario, "Dora", 61)
+
+    _verificar(db)
+
+    (aviso,) = _avisos_fiado(db)
+    assert aviso.usuario_id == usuario.id
+    assert aviso.corpo.startswith("1 cliente há mais de 60 dias sem pagar, R$ 100,00.")
+    assert "Dora" not in aviso.corpo
+
+
+def test_fiado_atrasado_repete_so_depois_de_7_dias(db, usuario):
+    from datetime import datetime, time, timedelta
+
+    _devedor(db, usuario, "Dora", 61)
+    _verificar(db)
+    _verificar(db)  # reiniciou no mesmo dia
+    (aviso,) = _avisos_fiado(db)
+
+    hoje = datetime.now().date()
+    aviso.criado_em = datetime.combine(hoje - timedelta(days=6), time.min)
+    db.commit()
+    _verificar(db)
+    assert len(_avisos_fiado(db)) == 1
+
+    # 7 dias no calendario, mesmo que falte pouco pra completar as horas
+    aviso.criado_em = datetime.combine(hoje - timedelta(days=7), time.max)
+    db.commit()
+    _verificar(db)
+    assert len(_avisos_fiado(db)) == 2
+
+
+def test_sem_fiado_atrasado_nao_cria_aviso(db, usuario):
+    _devedor(db, usuario, "Gil", 10)
+    _verificar(db)
+    assert _avisos_fiado(db) == []

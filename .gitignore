@@ -51,3 +51,4 @@ backend/certs/
 .claude/agents/*
 !.claude/agents/*.md
 skills-lock.json
+.coverage

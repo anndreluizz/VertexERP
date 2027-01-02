@@ -235,6 +235,7 @@ class _CartaoAprovacao(QFrame):
 # assunto da notificação, deduzido do título (o backend não guarda tipo):
 # (palavra-chave, ícone, tom)
 _CATEGORIAS = (
+    ("fiado atrasado", "calendar", "alerta"),
     ("caixa", "wallet", "pri"), ("conta", "file-text", "alerta"),
     ("boleto", "file-text", "alerta"), ("vencimento", "calendar", "alerta"),
     ("vence", "calendar", "alerta"), ("backup", "download", "erro"),

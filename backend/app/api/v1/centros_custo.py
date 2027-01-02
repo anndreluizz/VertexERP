@@ -1,4 +1,4 @@
-from fastapi import APIRouter, Depends, HTTPException
+from fastapi import APIRouter, Depends
 from sqlalchemy.orm import Session
 
 from app.auth.dependencies import exigir_permissao, get_current_user
@@ -31,10 +31,7 @@ def criar(
     db: Session = Depends(get_db),
     usuario=Depends(get_current_user),
 ):
-    try:
-        return CentroCustoService.criar(db, dados)
-    except Exception as e:
-        raise HTTPException(status_code=400, detail=str(e))
+    return CentroCustoService.criar(db, dados)
 
 
 @router.put("/{centro_id}", response_model=CentroCustoResponse)
@@ -44,12 +41,9 @@ def atualizar(
     db: Session = Depends(get_db),
     usuario=Depends(get_current_user),
 ):
-    try:
-        return CentroCustoService.atualizar(
-            db, centro_id, dados
-        )
-    except Exception as e:
-        raise HTTPException(status_code=400, detail=str(e))
+    return CentroCustoService.atualizar(
+        db, centro_id, dados
+    )
 
 
 @router.delete("/{centro_id}")
@@ -58,11 +52,8 @@ def excluir(
     db: Session = Depends(get_db),
     usuario=Depends(exigir_permissao("centros_custo.excluir")),
 ):
-    try:
-        CentroCustoService.excluir(db, centro_id)
-        return {
-            "success": True,
-            "message": "Centro de custo excluído com sucesso.",
-        }
-    except Exception as e:
-        raise HTTPException(status_code=400, detail=str(e))
+    CentroCustoService.excluir(db, centro_id)
+    return {
+        "success": True,
+        "message": "Centro de custo excluído com sucesso.",
+    }

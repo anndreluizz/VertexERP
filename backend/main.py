@@ -54,6 +54,8 @@ from app.api.v1.fornecedores import router as fornecedores_router
 from app.api.v1.compras import router as compras_router
 from app.services.aviso_vencimento_service import iniciar_verificacao_diaria
 from app.services.backup_service import iniciar_aviso_backup
+from app.services.boleto_service import BoletoInvalidoError
+from app.services.nfe_service import NFeInvalidaError
 from app.services.licenca_service import iniciar_verificacao_licenca
 from app.services.whatsapp_lembrete_service import (
     iniciar_verificacao_diaria as iniciar_lembrete_whatsapp,
@@ -92,7 +94,7 @@ def handle_generic_exception(request: Request, exc: Exception):
     # nos services: 400 com a mensagem, as telas mostram esse "detail".
     # Qualquer outro tipo (KeyError, erro do banco, bug) e' falha NOSSA: 500
     # com texto generico -- a mensagem interna (SQL, caminhos) nao sai daqui.
-    if type(exc) in (Exception, ValueError):
+    if type(exc) in (Exception, ValueError, NFeInvalidaError, BoletoInvalidoError):
         return JSONResponse(status_code=400, content={"detail": str(exc)})
 
     return JSONResponse(

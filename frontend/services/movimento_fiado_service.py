@@ -52,7 +52,7 @@ def registrar_pagamento(
 ):
 
     return post(
-        "/fiado/movimentos",
+        endpoint_com_loja("/fiado/movimentos"),
         {
             "cliente_id": cliente_id,
             "tipo": "PAGAMENTO",

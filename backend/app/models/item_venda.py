@@ -36,6 +36,12 @@ class ItemVenda(Base):
         Numeric(12, 2)
     )
 
+    # custo do produto no dia da venda; vazio nas vendas antigas
+    custo_unitario: Mapped[Decimal | None] = mapped_column(
+        Numeric(12, 2),
+        nullable=True,
+    )
+
     venda = relationship(
         "Venda",
         back_populates="itens"

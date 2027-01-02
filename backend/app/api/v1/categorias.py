@@ -1,4 +1,4 @@
-from fastapi import APIRouter, Depends, HTTPException
+from fastapi import APIRouter, Depends
 from sqlalchemy.orm import Session
 
 from app.auth.dependencies import get_db
@@ -21,10 +21,7 @@ def criar_categoria(
     db: Session = Depends(get_db),
     usuario=Depends(get_current_user)
 ):
-    try:
-        return CategoriaService.criar(db, dados)
-    except Exception as e:
-        raise HTTPException(status_code=400, detail=str(e))
+    return CategoriaService.criar(db, dados)
 
 
 @router.get("/", response_model=list[CategoriaResponse])

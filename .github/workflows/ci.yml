@@ -64,7 +64,7 @@ jobs:
         # piso de cobertura: hoje 92%; abaixo de 88% o CI falha
         run: |
           pip install pytest-cov
-          pytest app/tests/ --ignore=app/tests/test_relatorios.py --cov=app --cov-fail-under=88
+          pytest app/tests/ --cov=app --cov-fail-under=88
 
   frontend:
     name: Frontend (pytest, offscreen)

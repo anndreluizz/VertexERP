@@ -43,9 +43,5 @@ def buscar_compra(compra_id):
     return response.json()
 
 
-def cancelar_compra(compra_id):
-    return delete(endpoint_com_loja(f"/compras/{compra_id}"))
-
-
 def importar_nfe_confirmar(dados):
     return post(endpoint_com_loja("/compras/importar-nfe"), dados)

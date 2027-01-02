@@ -319,6 +319,8 @@ class BiService:
         ]
         devedores = []
         sugestao_baixa = []
+        # mesma conta do cartao de fiado do Inicio (frontend/telas/para_fazer_hoje.py)
+        atrasados = {"clientes": 0, "total": _ZERO}
         perdas = _ZERO
 
         for cliente_id, movs in movimentos_por_cliente.items():
@@ -332,6 +334,9 @@ class BiService:
                 continue
             desde = _inicio_do_atraso(movs)
             dias = max((agora - desde).days, 0) if desde else 0
+            if dias > DIAS_PRA_COBRAR and cliente and cliente.ativo:
+                atrasados["clientes"] += 1
+                atrasados["total"] += saldo
             ultima = max(m.data for m in movs)
             if (agora - ultima).days > DIAS_PRA_SUGERIR_BAIXA:
                 sugestao_baixa.append({
@@ -374,6 +379,7 @@ class BiService:
             "saldo_em_aberto": sum((d["saldo"] for d in devedores), _ZERO),
             "clientes_devendo": len(devedores),
             "faixas_atraso": faixas,
+            "atrasados": atrasados,
             "maiores_devedores": devedores[:15],
             "cobrar_essa_semana": cobrar[:COBRAR_POR_SEMANA],
             "devedores_sem_telefone": sum(1 for d in devedores if not d["tem_telefone"]),

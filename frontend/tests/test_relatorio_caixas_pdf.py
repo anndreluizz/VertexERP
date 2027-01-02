@@ -29,7 +29,7 @@ def test_vendas_do_caixa():
 def test_monta_html():
     dados = {"detalhes": [(CAIXA, {"total_previsto": 100, "saldo_inicial": 50}, MOVS)],
              "vendas": VENDAS, "entradas": {"total": 70}}
-    html = pdf_caixas.montar_html(dados, "3.L.A", "Outubro/2026")
+    html = pdf_caixas.montar_html(dados, "LOJA EXEMPLO", "Outubro/2026")
     assert "2x BLUSA" in html and "MARIA" in html and "JOSE" in html
     assert "Vendas (1) · R$ 20,00" in html  # cancelada fora do total
     assert "<s>R$ 99,00</s>" in html

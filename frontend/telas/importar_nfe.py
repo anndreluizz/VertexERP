@@ -824,6 +824,7 @@ class ImportarNFeDialog(DialogoPadrao):
         payload = {
             "forma_pagamento": self.forma_pagamento,
             "itens": itens_payload,
+            "chave_nfe": self.preview.get("chave_nfe"),
         }
 
         observacao = self.observacao.text().strip()

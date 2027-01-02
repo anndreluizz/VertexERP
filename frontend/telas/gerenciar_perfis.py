@@ -46,7 +46,7 @@ GRUPOS_PERMISSAO = {
         "produtos.excluir", "produtos.importar", "produtos.editar_preco",
         "estoque.ajustar", "categorias.excluir", "marcas.excluir",
     ],
-    "Compras e fornecedores": ["compras.cancelar", "fornecedores.excluir"],
+    "Compras e fornecedores": ["fornecedores.excluir"],
     "Financeiro": [
         "financeiro.ver", "bi.ver", "caixa.fechar", "fiado.corrigir",
         "contas_pagar.excluir", "categorias_despesa.excluir",

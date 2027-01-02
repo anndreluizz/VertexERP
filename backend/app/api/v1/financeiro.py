@@ -85,21 +85,17 @@ def criar_movimento(
     if dados.registrar_venda:  # "compra fiada" da ficha e' venda nova
         exigir_licenca_para_vender(db)
 
-    try:
-        movimento = MovimentoFiadoService.criar(
-            db,
-            dados,
-            usuario.id,
-            loja_id=(
-                resolver_loja_id(db, usuario, loja_id)
-                if dados.registrar_venda else None
-            ),
-        )
+    movimento = MovimentoFiadoService.criar(
+        db,
+        dados,
+        usuario.id,
+        loja_id=(
+            resolver_loja_id(db, usuario, loja_id)
+            if dados.registrar_venda or loja_id is not None else None
+        ),
+    )
 
-        return MovimentoFiadoResponse.model_validate(movimento)
-
-    except Exception as e:
-        raise HTTPException(status_code=400, detail=str(e))
+    return MovimentoFiadoResponse.model_validate(movimento)
 
 
 @router.get("/movimentos", response_model=list[MovimentoFiadoResponse])
@@ -142,17 +138,13 @@ def atualizar_movimento(
     db: Session = Depends(get_db),
     usuario=Depends(exigir_permissao("fiado.corrigir")),
 ):
-    try:
-        movimento, caixa_ajustado = MovimentoFiadoService.atualizar(
-            db, movimento_id, dados, usuario.id,
-        )
+    movimento, caixa_ajustado = MovimentoFiadoService.atualizar(
+        db, movimento_id, dados, usuario.id,
+    )
 
-        resposta = MovimentoFiadoResponse.model_validate(movimento).model_dump()
-        resposta["caixa_ajustado"] = caixa_ajustado
-        return resposta
-
-    except Exception as e:
-        raise HTTPException(status_code=400, detail=str(e))
+    resposta = MovimentoFiadoResponse.model_validate(movimento).model_dump()
+    resposta["caixa_ajustado"] = caixa_ajustado
+    return resposta
 
 
 @router.delete("/movimentos/{movimento_id}")
@@ -161,19 +153,15 @@ def excluir_movimento(
     db: Session = Depends(get_db),
     usuario=Depends(exigir_permissao("fiado.corrigir")),
 ):
-    try:
-        caixa_ajustado = MovimentoFiadoService.excluir(
-            db, movimento_id, usuario.id,
-        )
+    caixa_ajustado = MovimentoFiadoService.excluir(
+        db, movimento_id, usuario.id,
+    )
 
-        return {
-            "success": True,
-            "message": "Lançamento excluído com sucesso.",
-            "caixa_ajustado": caixa_ajustado,
-        }
-
-    except Exception as e:
-        raise HTTPException(status_code=400, detail=str(e))
+    return {
+        "success": True,
+        "message": "Lançamento excluído com sucesso.",
+        "caixa_ajustado": caixa_ajustado,
+    }
 
 
 @router.get(

@@ -118,7 +118,10 @@ class ProdutoService:
         return produto
 
     @staticmethod
-    def criar(db: Session, dados: ProdutoCreate, loja_id: int | None = None):
+    def criar(
+        db: Session, dados: ProdutoCreate, loja_id: int | None = None,
+        commit: bool = True,
+    ):
 
         # numero curto no campo de codigo de barras (o "01" que a loja
         # inventa pra produto sem etiqueta) e' codigo interno, nao EAN
@@ -174,7 +177,8 @@ class ProdutoService:
         if dados.foto_base64:
             produto.foto = decodificar_foto(dados.foto_base64)
 
-        produto = ProdutoRepository.criar(db, produto)
+        db.add(produto)
+        db.flush()
 
         if dados.foto_base64:
             _sincronizar_foto_principal(db, produto, produto.foto)
@@ -193,6 +197,8 @@ class ProdutoService:
             )
             registro.quantidade = produto.estoque or 0
             db.add(registro)
+
+        if commit:
             db.commit()
 
         return produto

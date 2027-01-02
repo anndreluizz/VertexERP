@@ -89,13 +89,6 @@ class ProdutoRepository:
         return query.first()
 
     @staticmethod
-    def criar(db: Session, produto: Produto):
-        db.add(produto)
-        db.commit()
-        db.refresh(produto)
-        return produto
-
-    @staticmethod
     def atualizar(db: Session, produto: Produto):
         db.commit()
         db.refresh(produto)

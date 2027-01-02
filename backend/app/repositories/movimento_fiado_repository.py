@@ -1,4 +1,3 @@
-from datetime import datetime, timedelta
 from decimal import Decimal
 
 from sqlalchemy import case, func
@@ -25,10 +24,12 @@ class MovimentoFiadoRepository:
         )
 
     @staticmethod
-    def buscar_por_id(db: Session, movimento_id: int):
+    def buscar_para_corrigir(db: Session, movimento_id: int):
+        # trava: dois cliques em excluir descontariam o caixa duas vezes
         return (
             db.query(MovimentoFiado)
             .filter(MovimentoFiado.id == movimento_id)
+            .with_for_update()
             .first()
         )
 
@@ -66,49 +67,6 @@ class MovimentoFiadoRepository:
         )
 
         return saldo or Decimal("0")
-
-    @staticmethod
-    def listar_parados(db: Session, dias_limite: int):
-        """Um cliente por linha (cliente_id, saldo, data_de_referencia)
-        pra quem tem saldo devedor > 0 e esta ha pelo menos
-        `dias_limite` dias sem pagar -- usado pelo lembrete automatico
-        de WhatsApp (ver whatsapp_lembrete_service.py). A contagem
-        parte do ULTIMO PAGAMENTO; se o cliente nunca pagou, da ULTIMA
-        COMPRA (uma compra nova nao zera o relogio de quem ja paga).
-        Feito com HAVING em vez de trazer tudo pra memoria e filtrar em
-        Python, porque essa lista pode crescer bastante numa loja com
-        muitos clientes fiado."""
-
-        valor_assinado = case(
-            (MovimentoFiado.tipo == "COMPRA", MovimentoFiado.valor),
-            else_=-MovimentoFiado.valor,
-        )
-
-        # comparado em Python (naive, hora local), mesmo padrao de
-        # datetime.now() usado no resto do projeto -- evita
-        # depender de conversao implicita de timezone do Postgres
-        # entre timestamp naive e now() (timestamptz).
-        limite = datetime.now() - timedelta(days=dias_limite)
-
-        ultimo_pagamento = func.max(
-            case((MovimentoFiado.tipo == "PAGAMENTO", MovimentoFiado.data))
-        )
-        ultima_compra = func.max(
-            case((MovimentoFiado.tipo == "COMPRA", MovimentoFiado.data))
-        )
-        referencia = func.coalesce(ultimo_pagamento, ultima_compra)
-
-        return (
-            db.query(
-                MovimentoFiado.cliente_id,
-                func.sum(valor_assinado).label("saldo"),
-                referencia.label("referencia"),
-            )
-            .group_by(MovimentoFiado.cliente_id)
-            .having(func.sum(valor_assinado) > 0)
-            .having(referencia <= limite)
-            .all()
-        )
 
     @staticmethod
     def saldos_por_cliente(db: Session) -> dict:

@@ -39,23 +39,14 @@ def criar(
     db: Session = Depends(get_db),
     usuario=Depends(get_current_user),
 ):
-    try:
+    conta = ContaPagarService.criar(
+        db,
+        dados,
+        usuario_id=usuario.id,
+        loja_id=resolver_loja_id(db, usuario, loja_id),
+    )
 
-        conta = ContaPagarService.criar(
-            db,
-            dados,
-            usuario_id=usuario.id,
-            loja_id=resolver_loja_id(db, usuario, loja_id),
-        )
-
-        return ContaPagarResponse.model_validate(conta)
-
-    except Exception as e:
-
-        raise HTTPException(
-            status_code=400,
-            detail=str(e),
-        )
+    return ContaPagarResponse.model_validate(conta)
 
 
 @router.post("/ler-boleto", response_model=LerBoletoResponse)
@@ -93,13 +84,9 @@ def cancelar_parcelas_restantes(
     db: Session = Depends(get_db),
     usuario=Depends(get_current_user),
 ):
-    try:
-        quantidade = ContaPagarService.cancelar_parcelas_restantes(
-            db, parcelamento_id, usuario_id=usuario.id
-        )
-    except Exception as e:
-        db.rollback()
-        raise HTTPException(status_code=400, detail=str(e))
+    quantidade = ContaPagarService.cancelar_parcelas_restantes(
+        db, parcelamento_id, usuario_id=usuario.id
+    )
 
     return {"success": True, "canceladas": quantidade}
 
@@ -111,16 +98,12 @@ def criar_parcelado(
     db: Session = Depends(get_db),
     usuario=Depends(get_current_user),
 ):
-    try:
-        contas = ContaPagarService.criar_parcelado(
-            db,
-            dados,
-            usuario_id=usuario.id,
-            loja_id=resolver_loja_id(db, usuario, loja_id),
-        )
-    except Exception as e:
-        db.rollback()
-        raise HTTPException(status_code=400, detail=str(e))
+    contas = ContaPagarService.criar_parcelado(
+        db,
+        dados,
+        usuario_id=usuario.id,
+        loja_id=resolver_loja_id(db, usuario, loja_id),
+    )
 
     return [ContaPagarResponse.model_validate(c) for c in contas]
 
@@ -190,23 +173,14 @@ def atualizar(
     usuario=Depends(get_current_user),
 ):
 
-    try:
+    conta = ContaPagarService.atualizar(
+        db,
+        conta_id,
+        dados,
+        usuario_id=usuario.id,
+    )
 
-        conta = ContaPagarService.atualizar(
-            db,
-            conta_id,
-            dados,
-            usuario_id=usuario.id,
-        )
-
-        return ContaPagarResponse.model_validate(conta)
-
-    except Exception as e:
-
-        raise HTTPException(
-            status_code=400,
-            detail=str(e),
-        )
+    return ContaPagarResponse.model_validate(conta)
 
 
 @router.delete("/{conta_id}")
@@ -216,21 +190,12 @@ def excluir(
     usuario=Depends(exigir_permissao("contas_pagar.excluir")),
 ):
 
-    try:
+    ContaPagarService.excluir(db, conta_id)
 
-        ContaPagarService.excluir(db, conta_id)
-
-        return {
-            "success": True,
-            "message": "Conta excluída com sucesso.",
-        }
-
-    except Exception as e:
-
-        raise HTTPException(
-            status_code=400,
-            detail=str(e),
-        )
+    return {
+        "success": True,
+        "message": "Conta excluída com sucesso.",
+    }
 
 
 @router.get("/{conta_id}/documento")
@@ -290,19 +255,12 @@ def remover_documento(
     db: Session = Depends(get_db),
     usuario=Depends(get_current_user),
 ):
-    try:
-        ContaPagarService.remover_documento(db, conta_id)
+    ContaPagarService.remover_documento(db, conta_id)
 
-        return {
-            "success": True,
-            "message": "Documento removido.",
-        }
-
-    except Exception as e:
-        raise HTTPException(
-            status_code=400,
-            detail=str(e),
-        )
+    return {
+        "success": True,
+        "message": "Documento removido.",
+    }
 
 
 @router.post(
@@ -316,29 +274,20 @@ def pagar(
     usuario=Depends(get_current_user),
 ):
 
-    try:
+    conta = ContaPagarService.pagar(
+        db,
+        conta_id,
+        forma_pagamento=dados.forma_pagamento,
+        banco_pagamento=dados.banco_pagamento,
+        numero_transacao=dados.numero_transacao,
+        comprovante_base64=dados.comprovante_base64,
+        comprovante_nome=dados.comprovante_nome,
+        comprovante_tipo=dados.comprovante_tipo,
+        usuario_id=usuario.id,
+        dispositivo=dados.dispositivo,
+    )
 
-        conta = ContaPagarService.pagar(
-            db,
-            conta_id,
-            forma_pagamento=dados.forma_pagamento,
-            banco_pagamento=dados.banco_pagamento,
-            numero_transacao=dados.numero_transacao,
-            comprovante_base64=dados.comprovante_base64,
-            comprovante_nome=dados.comprovante_nome,
-            comprovante_tipo=dados.comprovante_tipo,
-            usuario_id=usuario.id,
-            dispositivo=dados.dispositivo,
-        )
-
-        return ContaPagarResponse.model_validate(conta)
-
-    except Exception as e:
-
-        raise HTTPException(
-            status_code=400,
-            detail=str(e),
-        )
+    return ContaPagarResponse.model_validate(conta)
 
 
 @router.put(
@@ -352,26 +301,17 @@ def trocar_comprovante(
     usuario=Depends(get_current_user),
 ):
 
-    try:
+    conta = ContaPagarService.trocar_comprovante(
+        db,
+        conta_id,
+        comprovante_base64=dados.comprovante_base64,
+        comprovante_nome=dados.comprovante_nome,
+        comprovante_tipo=dados.comprovante_tipo,
+        usuario_id=usuario.id,
+        dispositivo=dados.dispositivo,
+    )
 
-        conta = ContaPagarService.trocar_comprovante(
-            db,
-            conta_id,
-            comprovante_base64=dados.comprovante_base64,
-            comprovante_nome=dados.comprovante_nome,
-            comprovante_tipo=dados.comprovante_tipo,
-            usuario_id=usuario.id,
-            dispositivo=dados.dispositivo,
-        )
-
-        return ContaPagarResponse.model_validate(conta)
-
-    except Exception as e:
-
-        raise HTTPException(
-            status_code=400,
-            detail=str(e),
-        )
+    return ContaPagarResponse.model_validate(conta)
 
 
 @router.get(
@@ -414,46 +354,40 @@ def cancelar(
     rota nao tem response_model fixo: as duas respostas tem formatos
     diferentes de proposito."""
 
-    try:
-        conta = ContaPagarService.buscar_por_id(db, conta_id)
+    conta = ContaPagarService.buscar_por_id(db, conta_id)
 
-        if not conta:
-            raise HTTPException(
-                status_code=404, detail="Conta não encontrada.",
-            )
-
-        if conta.status != StatusContaPagar.PAGO.value or usuario.admin:
-            conta = ContaPagarService.cancelar(
-                db, conta_id,
-                usuario_id=usuario.id, dispositivo=dispositivo,
-            )
-            return ContaPagarResponse.model_validate(conta)
-
-        AprovacaoService.solicitar(
-            db,
-            tipo="CANCELAR_CONTA_PAGAR",
-            referencia_id=conta_id,
-            descricao=(
-                f"{usuario.nome} pediu pra cancelar a despesa já paga "
-                f"\"{conta.descricao or 'Despesa'}\"."
-            ),
-            solicitante_id=usuario.id,
+    if not conta:
+        raise HTTPException(
+            status_code=404, detail="Conta não encontrada.",
         )
 
-        ContaPagarEventoService.registrar(
-            db, conta_id, "CANCELAMENTO_SOLICITADO",
+    if conta.status != StatusContaPagar.PAGO.value or usuario.admin:
+        conta = ContaPagarService.cancelar(
+            db, conta_id,
             usuario_id=usuario.id, dispositivo=dispositivo,
         )
+        return ContaPagarResponse.model_validate(conta)
 
-        return {
-            "aprovacao_pendente": True,
-            "mensagem": (
-                "Pedido enviado — aguardando aprovação de um "
-                "administrador."
-            ),
-        }
+    AprovacaoService.solicitar(
+        db,
+        tipo="CANCELAR_CONTA_PAGAR",
+        referencia_id=conta_id,
+        descricao=(
+            f"{usuario.nome} pediu pra cancelar a despesa já paga "
+            f"\"{conta.descricao or 'Despesa'}\"."
+        ),
+        solicitante_id=usuario.id,
+    )
 
-    except HTTPException:
-        raise
-    except Exception as e:
-        raise HTTPException(status_code=400, detail=str(e))
+    ContaPagarEventoService.registrar(
+        db, conta_id, "CANCELAMENTO_SOLICITADO",
+        usuario_id=usuario.id, dispositivo=dispositivo,
+    )
+
+    return {
+        "aprovacao_pendente": True,
+        "mensagem": (
+            "Pedido enviado — aguardando aprovação de um "
+            "administrador."
+        ),
+    }

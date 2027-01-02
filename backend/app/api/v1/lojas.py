@@ -25,10 +25,7 @@ def criar_loja(
     db: Session = Depends(get_db),
     usuario=Depends(get_current_admin),
 ):
-    try:
-        return LojaService.criar(db, dados)
-    except Exception as e:
-        raise HTTPException(status_code=400, detail=str(e))
+    return LojaService.criar(db, dados)
 
 
 @router.put("/{loja_id}", response_model=LojaResponse)
@@ -42,5 +39,3 @@ def atualizar_loja(
         return LojaService.atualizar(db, loja_id, dados)
     except LookupError as e:
         raise HTTPException(status_code=404, detail=str(e))
-    except Exception as e:
-        raise HTTPException(status_code=400, detail=str(e))

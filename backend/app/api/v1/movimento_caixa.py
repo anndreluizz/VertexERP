@@ -1,5 +1,5 @@
 from datetime import date
-from fastapi import APIRouter, Depends, HTTPException, Query
+from fastapi import APIRouter, Depends, Query
 from sqlalchemy.orm import Session
 
 from app.auth.dependencies import (
@@ -36,21 +36,14 @@ def criar_movimento(
     db: Session = Depends(get_db),
     usuario=Depends(exigir_permissao("caixa.movimentar", auditar=False)),
 ):
-    try:
-        movimento = MovimentoCaixaService.criar(
-            db,
-            dados,
-            usuario.id,
-            resolver_loja_id(db, usuario, loja_id),
-        )
+    movimento = MovimentoCaixaService.criar(
+        db,
+        dados,
+        usuario.id,
+        resolver_loja_id(db, usuario, loja_id),
+    )
 
-        return MovimentoCaixaResponse.model_validate(movimento)
-
-    except Exception as e:
-        raise HTTPException(
-            status_code=400,
-            detail=str(e),
-        )
+    return MovimentoCaixaResponse.model_validate(movimento)
 
 
 @router.get("/", response_model=list[MovimentoCaixaResponse])

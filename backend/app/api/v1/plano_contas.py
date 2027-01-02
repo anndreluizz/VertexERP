@@ -1,4 +1,4 @@
-from fastapi import APIRouter, Depends, HTTPException
+from fastapi import APIRouter, Depends
 from sqlalchemy.orm import Session
 
 from app.auth.dependencies import exigir_permissao, get_current_user
@@ -29,10 +29,7 @@ def criar(
     db: Session = Depends(get_db),
     usuario=Depends(get_current_user),
 ):
-    try:
-        return PlanoContaService.criar(db, dados)
-    except Exception as e:
-        raise HTTPException(status_code=400, detail=str(e))
+    return PlanoContaService.criar(db, dados)
 
 
 @router.put("/{conta_id}", response_model=PlanoContaResponse)
@@ -42,10 +39,7 @@ def atualizar(
     db: Session = Depends(get_db),
     usuario=Depends(get_current_user),
 ):
-    try:
-        return PlanoContaService.atualizar(db, conta_id, dados)
-    except Exception as e:
-        raise HTTPException(status_code=400, detail=str(e))
+    return PlanoContaService.atualizar(db, conta_id, dados)
 
 
 @router.delete("/{conta_id}")
@@ -54,11 +48,8 @@ def excluir(
     db: Session = Depends(get_db),
     usuario=Depends(exigir_permissao("plano_contas.excluir")),
 ):
-    try:
-        PlanoContaService.excluir(db, conta_id)
-        return {
-            "success": True,
-            "message": "Conta excluída com sucesso.",
-        }
-    except Exception as e:
-        raise HTTPException(status_code=400, detail=str(e))
+    PlanoContaService.excluir(db, conta_id)
+    return {
+        "success": True,
+        "message": "Conta excluída com sucesso.",
+    }

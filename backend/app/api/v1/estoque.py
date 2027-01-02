@@ -39,18 +39,15 @@ def criar_movimento(
     db: Session = Depends(get_db),
     usuario=Depends(exigir_permissao("estoque.ajustar")),
 ):
-    try:
-        movimento = MovimentoEstoqueService.criar(
-            db,
-            dados,
-            usuario.id,
-            resolver_loja_id(db, usuario, loja_id),
-        )
+    movimento = MovimentoEstoqueService.criar(
+        db,
+        dados,
+        usuario.id,
+        resolver_loja_id(db, usuario, loja_id),
+    )
+    db.commit()
 
-        return MovimentoEstoqueResponse.model_validate(movimento)
-
-    except Exception as e:
-        raise HTTPException(status_code=400, detail=str(e))
+    return MovimentoEstoqueResponse.model_validate(movimento)
 
 
 @router.get("/movimentos", response_model=list[MovimentoEstoqueResponse])
@@ -75,20 +72,16 @@ def criar_transferencia(
     dados: TransferenciaEstoqueCreate,
     loja_id: int | None = None,
     db: Session = Depends(get_db),
-    usuario=Depends(get_current_user),
+    usuario=Depends(exigir_permissao("estoque.ajustar")),
 ):
-    try:
-        transferencia = TransferenciaEstoqueService.criar(
-            db,
-            dados,
-            usuario.id,
-            resolver_loja_id(db, usuario, loja_id),
-        )
+    transferencia = TransferenciaEstoqueService.criar(
+        db,
+        dados,
+        usuario.id,
+        resolver_loja_id(db, usuario, loja_id),
+    )
 
-        return TransferenciaEstoqueResponse.model_validate(transferencia)
-
-    except Exception as e:
-        raise HTTPException(status_code=400, detail=str(e))
+    return TransferenciaEstoqueResponse.model_validate(transferencia)
 
 
 @router.get(
@@ -139,18 +132,14 @@ def abrir_contagem(
     db: Session = Depends(get_db),
     usuario=Depends(get_current_user),
 ):
-    try:
-        contagem = ContagemEstoqueService.abrir(
-            db,
-            dados,
-            usuario.id,
-            resolver_loja_id(db, usuario, loja_id),
-        )
+    contagem = ContagemEstoqueService.abrir(
+        db,
+        dados,
+        usuario.id,
+        resolver_loja_id(db, usuario, loja_id),
+    )
 
-        return ContagemEstoqueResponse.model_validate(contagem)
-
-    except Exception as e:
-        raise HTTPException(status_code=400, detail=str(e))
+    return ContagemEstoqueResponse.model_validate(contagem)
 
 
 @router.get("/contagens/aberta", response_model=ContagemEstoqueResponse | None)
@@ -206,14 +195,10 @@ def registrar_item_contagem(
     db: Session = Depends(get_db),
     usuario=Depends(get_current_user),
 ):
-    try:
-        item = ContagemEstoqueService.registrar_item(
-            db, contagem_id, item_id, dados.quantidade_contada
-        )
-        return ItemContagemEstoqueResponse.model_validate(item)
-
-    except Exception as e:
-        raise HTTPException(status_code=400, detail=str(e))
+    item = ContagemEstoqueService.registrar_item(
+        db, contagem_id, item_id, dados.quantidade_contada
+    )
+    return ItemContagemEstoqueResponse.model_validate(item)
 
 
 @router.post(
@@ -225,14 +210,10 @@ def finalizar_contagem(
     db: Session = Depends(get_db),
     usuario=Depends(exigir_permissao("estoque.ajustar")),
 ):
-    try:
-        contagem = ContagemEstoqueService.finalizar(
-            db, contagem_id, usuario.id
-        )
-        return ContagemEstoqueResponse.model_validate(contagem)
-
-    except Exception as e:
-        raise HTTPException(status_code=400, detail=str(e))
+    contagem = ContagemEstoqueService.finalizar(
+        db, contagem_id, usuario.id
+    )
+    return ContagemEstoqueResponse.model_validate(contagem)
 
 
 @router.post(
@@ -244,9 +225,5 @@ def cancelar_contagem(
     db: Session = Depends(get_db),
     usuario=Depends(exigir_permissao("estoque.ajustar")),
 ):
-    try:
-        contagem = ContagemEstoqueService.cancelar(db, contagem_id)
-        return ContagemEstoqueResponse.model_validate(contagem)
-
-    except Exception as e:
-        raise HTTPException(status_code=400, detail=str(e))
+    contagem = ContagemEstoqueService.cancelar(db, contagem_id)
+    return ContagemEstoqueResponse.model_validate(contagem)

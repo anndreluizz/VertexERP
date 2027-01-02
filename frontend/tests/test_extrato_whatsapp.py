@@ -6,7 +6,7 @@ ITENS = {1: "MALBEC x1 — R$ 189,99", 2: "HIDRATANTE x2 — R$ 40,00\nSABONETE 
 
 
 def _texto(movimentos, saldo=0):
-    return montar_extrato_whatsapp("Ana", "3.L.A", movimentos, lambda m: ITENS.get(m.get("venda_id"), ""), saldo)
+    return montar_extrato_whatsapp("Ana", "LOJA EXEMPLO", movimentos, lambda m: ITENS.get(m.get("venda_id"), ""), saldo)
 
 
 def test_sem_pagamento_lista_todas_as_compras():

@@ -3,6 +3,7 @@ from decimal import Decimal
 from sqlalchemy.orm import Session
 
 from app.enums.forma_pagamento import FormaPagamento
+from app.models.compra import Compra
 from app.repositories.produto_repository import ProdutoRepository
 from app.schemas.produto import ProdutoCreate
 from app.schemas.compra import CompraCreate, ItemCompraCreate
@@ -24,6 +25,15 @@ def _preco_sugerido(custo: Decimal, margem: Decimal) -> Decimal:
     return (custo * (1 + margem / 100)).quantize(Decimal("0.01"))
 
 
+def _recusar_nota_repetida(db: Session, chave_nfe: str) -> None:
+    compra = db.query(Compra).filter(Compra.chave_nfe == chave_nfe).first()
+    if compra:
+        raise Exception(
+            f"Essa nota já foi importada em {compra.data:%d/%m/%Y} "
+            f"(compra #{compra.id})."
+        )
+
+
 class ImportacaoNfeService:
 
     @staticmethod
@@ -33,6 +43,8 @@ class ImportacaoNfeService:
         """So' leitura -- nenhum db.add/db.commit aqui."""
 
         extraida = parsear_nfe(dados.xml_conteudo)
+        if extraida.chave:
+            _recusar_nota_repetida(db, extraida.chave)
 
         fornecedor = FornecedorService.buscar_por_cnpj(
             db, extraida.fornecedor.cnpj
@@ -83,6 +95,7 @@ class ImportacaoNfeService:
         return NFePreviewResponse(
             fornecedor=fornecedor_preview,
             itens=itens_preview,
+            chave_nfe=extraida.chave,
         )
 
     @staticmethod
@@ -93,11 +106,11 @@ class ImportacaoNfeService:
         loja_id: int | None = None,
     ):
         """Transacional: fornecedor + produtos novos/atualizados + compra
-        + itens + (se PRAZO/BOLETO) contas a pagar. Qualquer erro no meio -> sobe
-        a excecao (o handler global vira 400); CompraService.criar/
-        MovimentoEstoqueService.criar ja fazem seus proprios commits
-        pontuais, mesmo padrao usado no resto do backend -- nao ha rollback
-        magico de tudo, mas nenhum passo aqui e' silenciosamente ignorado."""
+        + itens + (se PRAZO/BOLETO) contas a pagar. So' CompraService.criar
+        da' commit, no fim: erro no meio nao deixa pedaco da nota gravado."""
+
+        if dados.chave_nfe:
+            _recusar_nota_repetida(db, dados.chave_nfe)
 
         if dados.fornecedor_id is not None:
             fornecedor = FornecedorService.buscar(db, dados.fornecedor_id)
@@ -110,6 +123,7 @@ class ImportacaoNfeService:
                     cnpj=dados.fornecedor_novo.cnpj,
                     margem_padrao=dados.fornecedor_novo.margem_padrao,
                 ),
+                commit=False,
             )
         else:
             raise Exception(
@@ -143,6 +157,7 @@ class ImportacaoNfeService:
                         estoque_minimo=0,
                     ),
                     loja_id,
+                    commit=False,
                 )
                 produto_id = produto.id
             else:
@@ -156,7 +171,7 @@ class ImportacaoNfeService:
                 produto.preco_custo = item.custo
                 if item.atualizar_preco_venda:
                     produto.preco_venda = item.preco_venda
-                ProdutoRepository.atualizar(db, produto)
+                db.flush()
 
             itens_compra.append(
                 ItemCompraCreate(
@@ -175,6 +190,7 @@ class ImportacaoNfeService:
                 data_vencimento=dados.data_vencimento,
                 numero_parcelas=dados.numero_parcelas,
                 itens=itens_compra,
+                chave_nfe=dados.chave_nfe,
             ),
             usuario_id,
             loja_id,

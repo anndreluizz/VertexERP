@@ -56,6 +56,13 @@ class Compra(Base):
         nullable=True,
     )
 
+    # 44 digitos da NF-e importada: impede importar a mesma nota duas vezes
+    chave_nfe: Mapped[str | None] = mapped_column(
+        String(44),
+        unique=True,
+        nullable=True,
+    )
+
     fornecedor = relationship(
         "Fornecedor",
         back_populates="compras",

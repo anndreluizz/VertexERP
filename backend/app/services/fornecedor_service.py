@@ -19,7 +19,9 @@ def _somente_digitos(valor: str) -> str:
 class FornecedorService:
 
     @staticmethod
-    def criar(db: Session, dados: FornecedorCreate) -> Fornecedor:
+    def criar(
+        db: Session, dados: FornecedorCreate, commit: bool = True
+    ) -> Fornecedor:
 
         fornecedor = Fornecedor(
             razao_social=dados.razao_social,
@@ -34,7 +36,7 @@ class FornecedorService:
         )
 
         try:
-            return FornecedorRepository.criar(db, fornecedor)
+            return FornecedorRepository.criar(db, fornecedor, commit)
 
         except FornecedorCNPJDuplicadoError:
             raise HTTPException(

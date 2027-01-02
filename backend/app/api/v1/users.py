@@ -1,4 +1,4 @@
-from fastapi import APIRouter, Depends, HTTPException
+from fastapi import APIRouter, Depends
 from sqlalchemy.orm import Session
 
 from app.auth.dependencies import (
@@ -37,10 +37,7 @@ def criar_usuario(
     db: Session = Depends(get_db),
     _autorizacao=Depends(exigir_admin_apos_primeiro_usuario),
 ):
-    try:
-        usuario = UserService.criar_usuario(db, dados)
-    except Exception as e:
-        raise HTTPException(status_code=400, detail=str(e))
+    usuario = UserService.criar_usuario(db, dados)
 
     return ApiResponse.success(
         data=UserResponse.model_validate(usuario).model_dump(),
@@ -71,10 +68,7 @@ def atualizar_usuario(
     db: Session = Depends(get_db),
     usuario=Depends(get_current_admin),
 ):
-    try:
-        atualizado = UserService.atualizar(db, user_id, dados, usuario)
-    except Exception as e:
-        raise HTTPException(status_code=400, detail=str(e))
+    atualizado = UserService.atualizar(db, user_id, dados, usuario)
 
     return ApiResponse.success(
         data=UserResponse.model_validate(atualizado).model_dump(),
@@ -88,10 +82,7 @@ def excluir_usuario(
     db: Session = Depends(get_db),
     usuario=Depends(get_current_admin),
 ):
-    try:
-        UserService.excluir(db, user_id, usuario)
-    except Exception as e:
-        raise HTTPException(status_code=400, detail=str(e))
+    UserService.excluir(db, user_id, usuario)
 
     return ApiResponse.success(message="Usuário excluído com sucesso.")
 
@@ -103,10 +94,7 @@ def redefinir_senha(
     db: Session = Depends(get_db),
     usuario=Depends(get_current_admin),
 ):
-    try:
-        UserService.redefinir_senha(db, user_id, dados.senha_nova)
-    except Exception as e:
-        raise HTTPException(status_code=400, detail=str(e))
+    UserService.redefinir_senha(db, user_id, dados.senha_nova)
 
     return ApiResponse.success(
         message="Senha redefinida com sucesso.",

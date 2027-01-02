@@ -57,12 +57,9 @@ def abrir_caixa(
     db: Session = Depends(get_db),
     usuario=Depends(exigir_permissao("caixa.abrir", auditar=False)),
 ):
-    try:
-        loja_efetiva = resolver_loja_id(db, usuario, loja_id)
-        caixa = CaixaService.abrir(db, dados, usuario.id, loja_efetiva)
-        return caixa_to_response(caixa)
-    except Exception as e:
-        raise HTTPException(status_code=400, detail=str(e))
+    loja_efetiva = resolver_loja_id(db, usuario, loja_id)
+    caixa = CaixaService.abrir(db, dados, usuario.id, loja_efetiva)
+    return caixa_to_response(caixa)
 
 
 @router.post("/fechar", response_model=CaixaResponse)
@@ -72,20 +69,17 @@ def fechar_caixa(
     db: Session = Depends(get_db),
     usuario=Depends(exigir_permissao("caixa.fechar")),
 ):
-    try:
-        loja_efetiva = resolver_loja_id(db, usuario, loja_id)
-        caixa = CaixaService.fechar(
-            db,
-            usuario.id,
-            dados.valor_contado,
-            dados.observacoes,
-            loja_efetiva,
-            valor_guardado=dados.valor_guardado,
-            valor_retirado=dados.valor_retirado,
-        )
-        return caixa_to_response(caixa)
-    except Exception as e:
-        raise HTTPException(status_code=400, detail=str(e))
+    loja_efetiva = resolver_loja_id(db, usuario, loja_id)
+    caixa = CaixaService.fechar(
+        db,
+        usuario.id,
+        dados.valor_contado,
+        dados.observacoes,
+        loja_efetiva,
+        valor_guardado=dados.valor_guardado,
+        valor_retirado=dados.valor_retirado,
+    )
+    return caixa_to_response(caixa)
 
 
 @router.get("/aberto", response_model=CaixaResponse | None)

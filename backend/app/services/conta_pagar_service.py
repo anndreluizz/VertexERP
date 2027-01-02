@@ -14,6 +14,7 @@ from app.services.conta_recorrente_service import (
 )
 
 from app.models.conta_pagar import ContaPagar
+from app.models.conta_pagar_evento import ContaPagarEvento
 from app.models.conta_recorrente import ContaRecorrente
 
 from app.repositories.conta_pagar_repository import (
@@ -26,7 +27,7 @@ from app.schemas.conta_pagar import (
 )
 
 from app.services.conta_pagar_evento_service import ContaPagarEventoService
-from app.services.notificacao_service import NotificacaoService
+from app.services.notificacao_service import NotificacaoService, moeda
 from app.services.pix_service import PixService, eh_copia_e_cola
 
 # rotulos legiveis pra montar o "detalhes" dos eventos de auditoria --
@@ -38,12 +39,6 @@ _NOMES_FORMA_PAGAMENTO = {
     "CARTAO": "Cartão",
     "BOLETO": "Boleto",
 }
-
-
-def _moeda(valor: float) -> str:
-    return f"R$ {valor:,.2f}".replace(",", "_").replace(".", ",").replace(
-        "_", "."
-    )
 
 
 class ContaPagarService:
@@ -101,14 +96,14 @@ class ContaPagarService:
             NotificacaoService.enviar_para_admins(
                 db,
                 "Novo boleto cadastrado",
-                f"{conta.descricao or 'Despesa'} — {_moeda(conta.valor)}",
+                f"{conta.descricao or 'Despesa'} — {moeda(conta.valor)}",
                 excluir_usuario_id=usuario_id,
             )
         else:
             NotificacaoService.enviar_para_admins(
                 db,
                 "Nova despesa",
-                f"{conta.descricao or 'Despesa'} — {_moeda(conta.valor)}",
+                f"{conta.descricao or 'Despesa'} — {moeda(conta.valor)}",
                 excluir_usuario_id=usuario_id,
             )
 
@@ -203,7 +198,7 @@ class ContaPagarService:
         NotificacaoService.enviar_para_admins(
             db,
             "Nova despesa parcelada",
-            f"{descricao} — {n}x de {_moeda(dados.valor)}",
+            f"{descricao} — {n}x de {moeda(dados.valor)}",
             excluir_usuario_id=usuario_id,
         )
 
@@ -317,15 +312,12 @@ class ContaPagarService:
                 loja_id=loja_id,
             )
 
-            conta = ContaPagarRepository.criar(
-                db,
-                conta,
-            )
-
-            ContaPagarEventoService.registrar(
-                db, conta.id, "CRIADA",
-                usuario_id=usuario_id,
-            )
+            # sem commit: a compra grava tudo junto (ver CompraService.criar)
+            db.add(conta)
+            db.flush()
+            db.add(ContaPagarEvento(
+                conta_pagar_id=conta.id, tipo="CRIADA", usuario_id=usuario_id,
+            ))
 
             contas.append(conta)
 
@@ -430,7 +422,7 @@ class ContaPagarService:
             NotificacaoService.enviar_para_admins(
                 db,
                 "Novo boleto cadastrado",
-                f"{conta.descricao or 'Despesa'} — {_moeda(conta.valor)}",
+                f"{conta.descricao or 'Despesa'} — {moeda(conta.valor)}",
                 excluir_usuario_id=usuario_id,
             )
 
@@ -525,7 +517,7 @@ class ContaPagarService:
         NotificacaoService.enviar_para_admins(
             db,
             "Pagamento realizado",
-            f"{conta.descricao or 'Despesa'} — {_moeda(conta.valor)}",
+            f"{conta.descricao or 'Despesa'} — {moeda(conta.valor)}",
         )
 
         if comprovante_base64:
@@ -536,7 +528,7 @@ class ContaPagarService:
             NotificacaoService.enviar_para_admins(
                 db,
                 "Comprovante enviado",
-                f"{conta.descricao or 'Despesa'} — {_moeda(conta.valor)}",
+                f"{conta.descricao or 'Despesa'} — {moeda(conta.valor)}",
                 excluir_usuario_id=usuario_id,
             )
 
@@ -582,7 +574,7 @@ class ContaPagarService:
         NotificacaoService.enviar_para_admins(
             db,
             "Comprovante enviado",
-            f"{conta.descricao or 'Despesa'} — {_moeda(conta.valor)}",
+            f"{conta.descricao or 'Despesa'} — {moeda(conta.valor)}",
             excluir_usuario_id=usuario_id,
         )
 

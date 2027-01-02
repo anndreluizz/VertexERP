@@ -15,7 +15,7 @@ def _ficha(*movimentos, telefone="(97) 90000-0001"):
 
 def _enviar(ficha, saldo=300.96, acao="agradecer_pagamento_whatsapp"):
     with mock.patch("telas.ficha_cliente.whatsapp.saldo_cliente", return_value=saldo), \
-         mock.patch("telas.ficha_cliente.whatsapp.api.configuracoes", return_value={"nome_loja": "3.L.A VARIEDADES"}):
+         mock.patch("telas.ficha_cliente.whatsapp.api.configuracoes", return_value={"nome_loja": "LOJA EXEMPLO"}):
         getattr(ficha, acao)()
     return ficha._enviar_texto_whatsapp.call_args[0][0]
 
@@ -25,7 +25,7 @@ def test_pagamento_com_saldo_restante():
     texto = _enviar(_ficha({"tipo": "COMPRA", "valor": 5.0}, {"tipo": "PAGAMENTO", "valor": 150.0}))
     assert "pagamento de R$ 150,00" in texto
     assert "Saldo restante da sua conta: R$ 300,96" in texto
-    assert "3.L.A VARIEDADES" in texto
+    assert "LOJA EXEMPLO" in texto
     assert "quitada" in _enviar(_ficha({"tipo": "PAGAMENTO", "valor": 10.0}), saldo=0)
 
 

@@ -1,4 +1,5 @@
 import os
+import re
 from logging.config import fileConfig
 
 from dotenv import load_dotenv
@@ -44,6 +45,16 @@ target_metadata = Base.metadata
 # ... etc.
 
 
+def _comparar(objeto, nome, tipo, refletido, no_codigo):
+    # "contas a receber" saiu do sistema, mas ficou no banco pra nao apagar
+    # dados das lojas: o `alembic check` do CI nao conta como diferenca.
+    # refresh_tokens_token_key repete o indice unico da mesma coluna
+    return not (
+        refletido and no_codigo is None
+        and re.search("contas?_receber|refresh_tokens_token_key", nome or "")
+    )
+
+
 def run_migrations_offline() -> None:
     """Run migrations in 'offline' mode.
 
@@ -83,7 +94,8 @@ def run_migrations_online() -> None:
 
     with connectable.connect() as connection:
         context.configure(
-            connection=connection, target_metadata=target_metadata
+            connection=connection, target_metadata=target_metadata,
+            include_object=_comparar,
         )
 
         with context.begin_transaction():

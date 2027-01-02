@@ -48,69 +48,8 @@ from app.models import (  # noqa: F401
     venda,
 )
 
+from app.auth.hash import pwd_context
 import main as app_main
-
-from app.api.v1 import (
-    auth as auth_router,
-    users as users_router,
-    dashboard as dashboard_router,
-    clientes as clientes_router,
-    categorias as categorias_router,
-    marcas as marcas_router,
-    produtos as produtos_router,
-    vendas as vendas_router,
-    caixa as caixa_router,
-    movimento_caixa as movimento_caixa_router,
-    contas_pagar as contas_pagar_router,
-    pdv as pdv_router,
-    estoque as estoque_router,
-    financeiro as financeiro_router,
-    configuracoes as configuracoes_router,
-    relatorios as relatorios_router,
-    bi as bi_router,
-    lojas as lojas_router,
-    fornecedores as fornecedores_router,
-    compras as compras_router,
-    centros_custo as centros_custo_router,
-    plano_contas as plano_contas_router,
-    extrato_bancario as extrato_bancario_router,
-    perfis as perfis_router,
-    auditoria as auditoria_router,
-    notificacoes as notificacoes_router,
-)
-from app.auth import dependencies as auth_dependencies
-
-# Cada router (e app/auth/dependencies.py) define seu próprio get_db()
-# local, então o override do FastAPI precisa ser aplicado em cada um.
-MODULOS_COM_GET_DB = [
-    auth_router,
-    users_router,
-    dashboard_router,
-    clientes_router,
-    categorias_router,
-    marcas_router,
-    produtos_router,
-    vendas_router,
-    caixa_router,
-    movimento_caixa_router,
-    contas_pagar_router,
-    pdv_router,
-    estoque_router,
-    financeiro_router,
-    configuracoes_router,
-    relatorios_router,
-    bi_router,
-    lojas_router,
-    fornecedores_router,
-    compras_router,
-    centros_custo_router,
-    plano_contas_router,
-    extrato_bancario_router,
-    perfis_router,
-    auditoria_router,
-    notificacoes_router,
-    auth_dependencies,
-]
 
 TEST_ENGINE = sa.create_engine(DATABASE_URL)
 TestingSessionLocal = sessionmaker(
@@ -120,8 +59,15 @@ TestingSessionLocal = sessionmaker(
 )
 
 
+# bcrypt e' lento de proposito; quase todo teste cria usuario e faz login
+pwd_context.update(bcrypt__rounds=4)
+
+
 def _criar_banco_teste():
     nome_banco = os.environ["DB_NAME"]
+    # os testes apagam o banco inteiro: nunca num que nao seja de teste
+    if "test" not in nome_banco:
+        pytest.exit(f"DB_NAME={nome_banco} não é um banco de teste.", returncode=2)
 
     conn = psycopg.connect(
         host=os.getenv("DB_HOST"),
@@ -198,16 +144,6 @@ def db():
 
 @pytest.fixture()
 def client():
-    def _override_get_db():
-        session = TestingSessionLocal()
-        try:
-            yield session
-        finally:
-            session.close()
-
-    for modulo in MODULOS_COM_GET_DB:
-        app_main.app.dependency_overrides[modulo.get_db] = _override_get_db
-
     # raise_server_exceptions=False: erros de negócio (raise Exception nos
     # services) são convertidos em 400 pelo handler global do main.py, mas
     # o TestClient por padrão re-levanta a exceção original mesmo assim.
@@ -217,8 +153,6 @@ def client():
         raise_server_exceptions=False,
     ) as test_client:
         yield test_client
-
-    app_main.app.dependency_overrides.clear()
 
 
 # ==========================================

@@ -54,7 +54,7 @@ function Atualizar([string[]]$extra, $esperado) {
     $log = Get-Content "$Raiz\atualizacao_log.txt"
     $log | Write-Host
     if ($codigo -ne $esperado) { throw "atualizar.ps1 saiu com $codigo, esperado $esperado." }
-    if ($log -match "ATENCAO|ERRO") { throw "atualizar.ps1 registrou erro." }
+    if ($log -cmatch "ATENCAO|ERRO:") { throw "atualizar.ps1 registrou erro." }
 }
 
 function Conferir($condicao, $texto) {

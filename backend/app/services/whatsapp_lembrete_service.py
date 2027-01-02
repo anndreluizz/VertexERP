@@ -1,12 +1,15 @@
 import os
 import threading
 import time
+import traceback
 from datetime import datetime
 
 from app.database.session import SessionLocal
 from app.models.cliente import Cliente
 from app.repositories.movimento_fiado_repository import MovimentoFiadoRepository
+from app.services.bi_service import _inicio_do_atraso
 from app.services.configuracao_service import ConfiguracaoService
+from app.services.notificacao_service import moeda
 from app.services.whatsapp_service import WhatsappService, coexy_configurado
 
 # Template cadastrado em Coexy > Templates (categoria Utilidade, idioma
@@ -21,20 +24,29 @@ TEMPLATE_COBRANCA = "cobranca_fiado"
 _INTERVALO_SEGUNDOS = 24 * 60 * 60
 
 
-def _moeda(valor: float) -> str:
-    return f"R$ {valor:,.2f}".replace(",", "_").replace(".", ",").replace(
-        "_", "."
-    )
-
-
 def _primeiro_nome(nome: str) -> str:
     return (nome or "").strip().split(" ")[0] or nome
 
 
+def _parados(db, dias_limite: int) -> list:
+    """(cliente_id, saldo) de quem esta' ha' dias_limite dias ou mais sem
+    pagar -- mesma conta da tela de Clientes e do Inicio."""
+    agora = datetime.now()
+    parados = []
+    for cliente_id, saldo in MovimentoFiadoRepository.saldos_por_cliente(db).items():
+        if saldo <= 0:
+            continue
+        desde = _inicio_do_atraso(
+            MovimentoFiadoRepository.listar_por_cliente(db, cliente_id)
+        )
+        if desde and (agora - desde).days >= dias_limite:
+            parados.append((cliente_id, saldo))
+    return parados
+
+
 def verificar_fiados_parados_e_notificar(db) -> None:
     """Manda um lembrete de WhatsApp pra cada cliente com saldo
-    devedor em aberto ha mais de X dias sem pagar (contados do ultimo
-    pagamento; sem pagamento nenhum, da ultima compra) -- pensada pra rodar uma vez por dia
+    devedor em aberto ha mais de X dias sem pagar -- pensada pra rodar uma vez por dia
     (ver iniciar_verificacao_diaria). So dispara se a integracao e o
     lembrete de fiado estiverem ligados em Configuracoes."""
 
@@ -45,14 +57,11 @@ def verificar_fiados_parados_e_notificar(db) -> None:
 
     dias_limite = config.whatsapp_lembrete_fiado_dias or 60
 
-    parados = MovimentoFiadoRepository.listar_parados(db, dias_limite)
+    parados = _parados(db, dias_limite)
 
     agora = datetime.now()
 
-    for cliente_id, saldo, _referencia in parados:
-
-        if not saldo or saldo <= 0:
-            continue
+    for cliente_id, saldo in parados:
 
         cliente = (
             db.query(Cliente)
@@ -74,7 +83,7 @@ def verificar_fiados_parados_e_notificar(db) -> None:
                 continue
 
         nome = _primeiro_nome(cliente.nome)
-        valor = _moeda(float(saldo))
+        valor = moeda(saldo)
 
         if coexy_configurado():
             # texto do template aprovado na Meta (ver TEMPLATE_COBRANCA)
@@ -108,7 +117,7 @@ def _loop() -> None:
             # falha aqui (banco fora do ar num instante, Z-API
             # indisponivel etc.) nao pode derrubar a thread nem o
             # backend.
-            pass
+            traceback.print_exc()
         finally:
             db.close()
 

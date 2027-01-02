@@ -101,11 +101,20 @@ class ContagemEstoqueService:
             raise Exception("Quantidade contada não pode ser negativa.")
 
         item.quantidade_contada = quantidade_contada
+        # estoque do momento em que contou: o que vender depois nao entra na
+        # diferenca (ver finalizar)
+        item.quantidade_sistema = EstoqueLojaRepository.quantidades_por_loja(
+            db, [item.produto_id], contagem.loja_id
+        ).get(item.produto_id, 0)
 
         return ItemContagemEstoqueRepository.atualizar(db, item)
 
     @staticmethod
     def finalizar(db: Session, contagem_id: int, usuario_id: int):
+        # trava: dois cliques aplicariam a diferenca duas vezes
+        db.query(ContagemEstoque.id).filter(
+            ContagemEstoque.id == contagem_id
+        ).with_for_update().first()
         contagem = ContagemEstoqueService.buscar_por_id(db, contagem_id)
 
         if contagem.status != "ABERTA":
@@ -117,12 +126,17 @@ class ContagemEstoqueService:
             if item.quantidade_contada == item.quantidade_sistema:
                 continue
 
+            atual = EstoqueLojaRepository.obter_ou_criar(
+                db, item.produto_id, contagem.loja_id
+            ).quantidade
+            diferenca = item.quantidade_contada - item.quantidade_sistema
+
             MovimentoEstoqueService.criar(
                 db,
                 MovimentoEstoqueCreate(
                     produto_id=item.produto_id,
                     tipo="AJUSTE",
-                    quantidade=item.quantidade_contada,
+                    quantidade=max(atual + diferenca, 0),
                     motivo=f"Contagem de inventário #{contagem.id}",
                 ),
                 usuario_id,

@@ -168,7 +168,7 @@ class Venda(Base):
 
         try:
             custo_total = sum(
-                (item.produto.preco_custo or 0) * item.quantidade
+                (item.custo_unitario or item.produto.preco_custo or 0) * item.quantidade
                 for item in self.itens
             )
             return self.valor_total - custo_total

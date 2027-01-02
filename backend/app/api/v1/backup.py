@@ -17,10 +17,7 @@ def listar(usuario=Depends(get_current_admin)):
 
 @router.post("/manual", response_model=BackupItem)
 def criar_manual(usuario=Depends(get_current_admin)):
-    try:
-        return BackupService.criar_manual()
-    except Exception as e:
-        raise HTTPException(status_code=400, detail=str(e))
+    return BackupService.criar_manual()
 
 
 @router.put("/copia", response_model=BackupListResponse)
@@ -33,8 +30,5 @@ def escolher_pasta_da_copia(
         raise HTTPException(
             status_code=403, detail="Escolha a pasta no computador principal da loja.",
         )
-    try:
-        BackupService.definir_copia(dados.pasta)
-    except Exception as e:
-        raise HTTPException(status_code=400, detail=str(e))
+    BackupService.definir_copia(dados.pasta)
     return BackupService.resumo()

@@ -19,7 +19,6 @@ PERMISSOES_DISPONIVEIS = {
     "categorias_despesa.excluir": "Excluir categorias de despesa",
     "centros_custo.excluir": "Excluir centros de custo",
     "plano_contas.excluir": "Excluir contas do plano de contas",
-    "compras.cancelar": "Cancelar compras",
     "vendas.cancelar": "Cancelar vendas",
     "vendas.devolver": "Registrar devolução/troca de itens vendidos",
     "vendas.alterar_preco": "Vender com preço diferente do cadastro ou desconto acima de 10%",

@@ -1,19 +1,24 @@
 import threading
 import time
-from datetime import date, datetime, timedelta
+import traceback
+from datetime import date, datetime, time as hora, timedelta
 
 from sqlalchemy import func
 
 from app.database.session import SessionLocal
 from app.enums.status_conta_pagar import StatusContaPagar
 from app.models.conta_pagar import ContaPagar
-from app.services.notificacao_service import NotificacaoService
+from app.models.notificacao import Notificacao
+from app.services.bi_service import DIAS_PRA_COBRAR, BiService
+from app.services.notificacao_service import NotificacaoService, moeda
 
 # hora do aviso diario -- antes era "24h depois do backend ligar", o
 # que caia em qualquer hora (ou antes de lancarem as contas do dia)
 _HORA_AVISO = 8
 # quantos nomes de conta cabem no corpo da notificacao
 _MAX_NOMES = 3
+_TITULO_FIADO = "Fiado atrasado"
+_DIAS_ENTRE_AVISOS_FIADO = 7
 
 
 def segundos_ate_proximo_aviso(agora: datetime) -> float:
@@ -21,12 +26,6 @@ def segundos_ate_proximo_aviso(agora: datetime) -> float:
     if proximo <= agora:
         proximo += timedelta(days=1)
     return (proximo - agora).total_seconds()
-
-
-def _moeda(valor: float) -> str:
-    return f"R$ {valor:,.2f}".replace(",", "_").replace(".", ",").replace(
-        "_", "."
-    )
 
 
 def verificar_vencimentos_e_notificar(db) -> None:
@@ -66,7 +65,7 @@ def verificar_vencimentos_e_notificar(db) -> None:
             NotificacaoService.enviar_para_admins(
                 db,
                 titulo,
-                f"{len(contas)} conta(s) {texto} — {_moeda(float(valor))}: "
+                f"{len(contas)} conta(s) {texto} — {moeda(float(valor))}: "
                 + ", ".join(nomes),
             )
 
@@ -88,6 +87,38 @@ def verificar_vencimentos_e_notificar(db) -> None:
             "Quando a fatura chegar, corrija o valor em Contas a Pagar.",
         )
 
+    _avisar_fiado_atrasado(db, hoje)
+
+
+def _avisar_fiado_atrasado(db, hoje: date) -> None:
+    """No maximo uma vez por semana, sem nome de cliente: o aviso aparece
+    na tela de bloqueio do celular (CDC art. 42: nao expor o devedor)."""
+
+    # compara por dia: o aviso das 8h nao pode pular a semana por segundos
+    desde = datetime.combine(
+        hoje - timedelta(days=_DIAS_ENTRE_AVISOS_FIADO - 1), hora.min
+    )
+    ja_avisou = (
+        db.query(Notificacao.id)
+        .filter(Notificacao.titulo == _TITULO_FIADO, Notificacao.criado_em >= desde)
+        .first()
+    )
+    if ja_avisou:
+        return
+
+    atrasados = BiService._fiado(db, datetime.now())["atrasados"]
+    n = atrasados["clientes"]
+    if not n:
+        return
+
+    NotificacaoService.enviar_para_admins(
+        db,
+        _TITULO_FIADO,
+        f"{n} cliente{'s' if n > 1 else ''} há mais de {DIAS_PRA_COBRAR} dias "
+        f"sem pagar, {moeda(float(atrasados['total']))}. "
+        f"Veja quem {'são' if n > 1 else 'é'} no Início do computador.",
+    )
+
 
 def _verificar() -> None:
     db = SessionLocal()
@@ -97,7 +128,7 @@ def _verificar() -> None:
         # aviso e complemento -- uma falha aqui (banco fora do ar
         # num instante, Firebase indisponivel etc.) nao pode
         # derrubar a thread nem o backend.
-        pass
+        traceback.print_exc()
     finally:
         db.close()
 

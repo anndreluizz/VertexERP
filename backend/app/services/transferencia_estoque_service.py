@@ -58,10 +58,8 @@ class TransferenciaEstoqueService:
             + (f" — {dados.motivo}" if dados.motivo else "")
         )
 
-        # SAIDA primeiro: se o estoque da origem for insuficiente,
-        # MovimentoEstoqueService.criar levanta ANTES de tocar o banco --
-        # nada fica gravado (nem essa transferencia, que so' foi
-        # flush()ada, nao commitada).
+        # saida e entrada no mesmo commit: erro em qualquer uma desfaz as
+        # duas, senao a mercadoria sumiria no caminho
         MovimentoEstoqueService.criar(
             db,
             MovimentoEstoqueCreate(
@@ -87,6 +85,8 @@ class TransferenciaEstoqueService:
             dados.loja_destino_id,
             transferencia.id,
         )
+
+        db.commit()
 
         return transferencia
 

@@ -1,12 +1,12 @@
 from datetime import datetime
 
-from app.schemas.base import Quantidade, Schema
+from app.schemas.base import Quantidade, QuantidadePositiva, Schema
 
 
 class TransferenciaEstoqueCreate(Schema):
     produto_id: int
     loja_destino_id: int
-    quantidade: Quantidade
+    quantidade: QuantidadePositiva
     motivo: str | None = None
 
 

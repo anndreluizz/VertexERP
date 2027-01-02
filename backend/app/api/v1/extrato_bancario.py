@@ -1,4 +1,4 @@
-from fastapi import APIRouter, Depends, HTTPException, Query
+from fastapi import APIRouter, Depends, Query
 from sqlalchemy.orm import Session
 
 from app.auth.dependencies import exigir_financeiro, get_current_user, resolver_loja_id
@@ -28,12 +28,9 @@ def preview(
 ):
     """So' leitura -- extrai e marca o que ja foi importado, nao grava
     nada. Confirmar de verdade e' POST /extrato-bancario/importar."""
-    try:
-        return ExtratoBancarioService.pre_visualizar(
-            db, dados.ofx_conteudo, resolver_loja_id(db, usuario, loja_id)
-        )
-    except Exception as e:
-        raise HTTPException(status_code=400, detail=str(e))
+    return ExtratoBancarioService.pre_visualizar(
+        db, dados.ofx_conteudo, resolver_loja_id(db, usuario, loja_id)
+    )
 
 
 @router.post("/importar", response_model=OfxImportarResultado)
@@ -43,13 +40,10 @@ def importar(
     db: Session = Depends(get_db),
     usuario=Depends(get_current_user),
 ):
-    try:
-        total = ExtratoBancarioService.importar(
-            db, dados.ofx_conteudo, resolver_loja_id(db, usuario, loja_id)
-        )
-        return OfxImportarResultado(total_importadas=total)
-    except Exception as e:
-        raise HTTPException(status_code=400, detail=str(e))
+    total = ExtratoBancarioService.importar(
+        db, dados.ofx_conteudo, resolver_loja_id(db, usuario, loja_id)
+    )
+    return OfxImportarResultado(total_importadas=total)
 
 
 @router.get("/", response_model=list[TransacaoBancariaResponse])
@@ -72,10 +66,7 @@ def sugestoes(
     db: Session = Depends(get_db),
     usuario=Depends(get_current_user),
 ):
-    try:
-        return ExtratoBancarioService.sugerir_candidatos(db, transacao_id)
-    except Exception as e:
-        raise HTTPException(status_code=400, detail=str(e))
+    return ExtratoBancarioService.sugerir_candidatos(db, transacao_id)
 
 
 @router.post(
@@ -87,15 +78,12 @@ def conciliar(
     db: Session = Depends(get_db),
     usuario=Depends(get_current_user),
 ):
-    try:
-        return ExtratoBancarioService.conciliar(
-            db,
-            transacao_id,
-            dados.conta_pagar_id,
-            usuario.id,
-        )
-    except Exception as e:
-        raise HTTPException(status_code=400, detail=str(e))
+    return ExtratoBancarioService.conciliar(
+        db,
+        transacao_id,
+        dados.conta_pagar_id,
+        usuario.id,
+    )
 
 
 @router.post(
@@ -106,10 +94,7 @@ def desconciliar(
     db: Session = Depends(get_db),
     usuario=Depends(get_current_user),
 ):
-    try:
-        return ExtratoBancarioService.desconciliar(db, transacao_id)
-    except Exception as e:
-        raise HTTPException(status_code=400, detail=str(e))
+    return ExtratoBancarioService.desconciliar(db, transacao_id)
 
 
 @router.post(
@@ -120,7 +105,4 @@ def ignorar(
     db: Session = Depends(get_db),
     usuario=Depends(get_current_user),
 ):
-    try:
-        return ExtratoBancarioService.ignorar(db, transacao_id)
-    except Exception as e:
-        raise HTTPException(status_code=400, detail=str(e))
+    return ExtratoBancarioService.ignorar(db, transacao_id)

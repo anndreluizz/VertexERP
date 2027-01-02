@@ -3,7 +3,6 @@ from sqlalchemy.orm import Session
 
 from app.auth.dependencies import (
     exigir_financeiro,
-    exigir_permissao,
     get_current_user,
     resolver_loja_id,
 )
@@ -31,23 +30,14 @@ def criar(
     db: Session = Depends(get_db),
     usuario=Depends(get_current_user),
 ):
-    try:
+    compra = CompraService.criar(
+        db,
+        dados,
+        usuario.id,
+        resolver_loja_id(db, usuario, loja_id),
+    )
 
-        compra = CompraService.criar(
-            db,
-            dados,
-            usuario.id,
-            resolver_loja_id(db, usuario, loja_id),
-        )
-
-        return CompraResponse.model_validate(compra)
-
-    except Exception as e:
-
-        raise HTTPException(
-            status_code=400,
-            detail=str(e),
-        )
+    return CompraResponse.model_validate(compra)
 
 
 @router.post("/importar-nfe", response_model=CompraResponse)
@@ -57,23 +47,14 @@ def importar_nfe_confirmar(
     db: Session = Depends(get_db),
     usuario=Depends(get_current_user),
 ):
-    try:
+    compra = ImportacaoNfeService.confirmar(
+        db,
+        dados,
+        usuario.id,
+        resolver_loja_id(db, usuario, loja_id),
+    )
 
-        compra = ImportacaoNfeService.confirmar(
-            db,
-            dados,
-            usuario.id,
-            resolver_loja_id(db, usuario, loja_id),
-        )
-
-        return CompraResponse.model_validate(compra)
-
-    except Exception as e:
-
-        raise HTTPException(
-            status_code=400,
-            detail=str(e),
-        )
+    return CompraResponse.model_validate(compra)
 
 
 @router.get("/", response_model=list[CompraResponse])
@@ -114,37 +95,3 @@ def buscar(
     return CompraResponse.model_validate(compra)
 
 
-@router.delete("/{compra_id}")
-def cancelar(
-    compra_id: int,
-    loja_id: int | None = None,
-    db: Session = Depends(get_db),
-    usuario=Depends(exigir_permissao("compras.cancelar")),
-):
-    try:
-
-        if not CompraService.cancelar(
-            db,
-            compra_id,
-            usuario.id,
-            resolver_loja_id(db, usuario, loja_id),
-        ):
-
-            raise HTTPException(
-                status_code=404,
-                detail="Compra não encontrada.",
-            )
-
-    except HTTPException:
-        raise
-
-    except Exception as e:
-
-        raise HTTPException(
-            status_code=400,
-            detail=str(e),
-        )
-
-    return {
-        "message": "Compra cancelada com sucesso."
-    }

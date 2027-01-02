@@ -199,6 +199,7 @@ class ClientesActions {
           'descricao': descricao,
           'forma_pagamento': ?forma,
         },
+        queryParameters: {'loja_id': ?_ref.read(lojaFiltroProvider)},
       );
       _ref.invalidate(saldoFiadoProvider(clienteId));
       _ref.invalidate(historicoFiadoProvider(clienteId));

@@ -36,7 +36,7 @@ def test_relatorio_tem_itens_e_total_sem_canceladas(_qapp):
 
 
 def test_cupom_80mm_tem_itens_e_total(_qapp):
-    comandos = gerar_comandos_vendas(_relatorio(), {"nome_loja": "3.L.A VARIEDADES"}, 80)
+    comandos = gerar_comandos_vendas(_relatorio(), {"nome_loja": "LOJA EXEMPLO"}, 80)
     texto = comandos.decode("cp860", "ignore")
 
     assert "5x CARTUCHO" in texto
@@ -53,7 +53,7 @@ def test_botao_imprimir_manda_pra_termica(_qapp, esperar_threads, monkeypatch):
     tela.vendas = [_venda(30, "DINHEIRO", "50.00", [])]
     config = {"ativa": True, "tipo": "usb", "nome_impressora_windows": "Generic / Text Only", "largura_papel": 80}
     monkeypatch.setattr(preferencias_service, "carregar_impressora_termica", lambda: config)
-    monkeypatch.setattr(api, "configuracoes", lambda: {"nome_loja": "3.L.A VARIEDADES"})
+    monkeypatch.setattr(api, "configuracoes", lambda: {"nome_loja": "LOJA EXEMPLO"})
     enviados = []
     monkeypatch.setattr(
         impressora_termica_service, "enviar",
@@ -65,4 +65,4 @@ def test_botao_imprimir_manda_pra_termica(_qapp, esperar_threads, monkeypatch):
 
     [(dados, cfg)] = enviados
     assert cfg is config
-    assert b"3.L.A VARIEDADES" in dados
+    assert b"LOJA EXEMPLO" in dados

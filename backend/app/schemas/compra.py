@@ -33,6 +33,8 @@ class CompraCreate(Schema):
 
     itens: list[ItemCompraCreate]
 
+    chave_nfe: str | None = None
+
 
 class CompraResponse(Schema):
 

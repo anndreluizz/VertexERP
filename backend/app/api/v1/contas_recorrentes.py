@@ -36,13 +36,9 @@ def criar(
     db: Session = Depends(get_db),
     usuario=Depends(get_current_user),
 ):
-    try:
-        return ContaRecorrenteService.criar(
-            db, dados, resolver_loja_id(db, usuario, loja_id)
-        )
-    except Exception as e:
-        db.rollback()
-        raise HTTPException(status_code=400, detail=str(e))
+    return ContaRecorrenteService.criar(
+        db, dados, resolver_loja_id(db, usuario, loja_id)
+    )
 
 
 @router.put("/{recorrente_id}", response_model=ContaRecorrenteResponse)

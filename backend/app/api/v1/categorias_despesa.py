@@ -1,4 +1,4 @@
-from fastapi import APIRouter, Depends, HTTPException
+from fastapi import APIRouter, Depends
 from sqlalchemy.orm import Session
 
 from app.auth.dependencies import exigir_permissao, get_current_user
@@ -31,10 +31,7 @@ def criar(
     db: Session = Depends(get_db),
     usuario=Depends(get_current_user),
 ):
-    try:
-        return CategoriaDespesaService.criar(db, dados)
-    except Exception as e:
-        raise HTTPException(status_code=400, detail=str(e))
+    return CategoriaDespesaService.criar(db, dados)
 
 
 @router.put("/{categoria_id}", response_model=CategoriaDespesaResponse)
@@ -44,12 +41,9 @@ def atualizar(
     db: Session = Depends(get_db),
     usuario=Depends(get_current_user),
 ):
-    try:
-        return CategoriaDespesaService.atualizar(
-            db, categoria_id, dados
-        )
-    except Exception as e:
-        raise HTTPException(status_code=400, detail=str(e))
+    return CategoriaDespesaService.atualizar(
+        db, categoria_id, dados
+    )
 
 
 @router.delete("/{categoria_id}")
@@ -58,11 +52,8 @@ def excluir(
     db: Session = Depends(get_db),
     usuario=Depends(exigir_permissao("categorias_despesa.excluir")),
 ):
-    try:
-        CategoriaDespesaService.excluir(db, categoria_id)
-        return {
-            "success": True,
-            "message": "Categoria excluída com sucesso.",
-        }
-    except Exception as e:
-        raise HTTPException(status_code=400, detail=str(e))
+    CategoriaDespesaService.excluir(db, categoria_id)
+    return {
+        "success": True,
+        "message": "Categoria excluída com sucesso.",
+    }

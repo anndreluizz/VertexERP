@@ -64,6 +64,13 @@ def _valores_visiveis():
     yield
 
 
+@pytest.fixture(autouse=True)
+def _sem_animacao(monkeypatch):
+    """Com as animações do Windows ligadas o valor ainda estaria contando
+    quando o teste lê o texto."""
+    monkeypatch.setattr("design.animations.movimento_reduzido", lambda: True)
+
+
 @pytest.fixture()
 def esperar_threads(_qapp):
     """Devolve uma função que bombeia o loop de eventos do Qt até as

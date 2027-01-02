@@ -305,7 +305,7 @@ def test_rota_da_copia_so_admin_e_so_no_pc_principal(client, auth_headers, auth_
     assert client.put("/backup/copia", json=dados, headers=auth_headers_comum).status_code == 403
     assert client.put("/backup/copia", json=dados, headers=auth_headers).status_code == 403  # outro caixa
     assert loja.env.read_text(encoding="utf-8") == ENV
-    local = TestClient(client.app, client=("127.0.0.1", 5000))
+    local = TestClient(client.app, client=("127.0.0.1", 5000), raise_server_exceptions=False)
     r = local.put("/backup/copia", json=dados, headers=auth_headers)
     assert r.status_code == 200, r.text
     assert r.json()["copia_externa"].endswith("Backup Vertex") and len(r.json()["itens"]) == 1

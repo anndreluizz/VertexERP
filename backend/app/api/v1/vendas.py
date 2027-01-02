@@ -116,19 +116,16 @@ def criar(
     db: Session = Depends(get_db),
     usuario=Depends(exigir_permissao("vendas.criar", auditar=False)),
 ):
-    try:
-        loja_efetiva = resolver_loja_id(db, usuario, loja_id)
-        return VendaService.criar(
-            db,
-            dados,
-            usuario.id,
-            loja_efetiva,
-            pode_alterar_preco=usuario_tem_permissao(
-                db, usuario, "vendas.alterar_preco"
-            ),
-        )
-    except Exception as e:
-        raise HTTPException(status_code=400, detail=str(e))
+    loja_efetiva = resolver_loja_id(db, usuario, loja_id)
+    return VendaService.criar(
+        db,
+        dados,
+        usuario.id,
+        loja_efetiva,
+        pode_alterar_preco=usuario_tem_permissao(
+            db, usuario, "vendas.alterar_preco"
+        ),
+    )
 
 
 @router.post("/suspender", response_model=VendaSuspensaResponse, status_code=201)
@@ -138,11 +135,8 @@ def suspender(
     db: Session = Depends(get_db),
     usuario=Depends(exigir_permissao("vendas.criar", auditar=False)),
 ):
-    try:
-        loja_efetiva = resolver_loja_id(db, usuario, loja_id)
-        return VendaService.suspender(db, dados, usuario.id, loja_efetiva)
-    except Exception as e:
-        raise HTTPException(status_code=400, detail=str(e))
+    loja_efetiva = resolver_loja_id(db, usuario, loja_id)
+    return VendaService.suspender(db, dados, usuario.id, loja_efetiva)
 
 
 @router.delete("/{venda_id}/suspensa")
@@ -151,10 +145,7 @@ def excluir_suspensa(
     db: Session = Depends(get_db),
     usuario=Depends(get_current_user),
 ):
-    try:
-        ok = VendaService.excluir_suspensa(db, venda_id)
-    except Exception as e:
-        raise HTTPException(status_code=400, detail=str(e))
+    ok = VendaService.excluir_suspensa(db, venda_id)
 
     if not ok:
         raise HTTPException(
@@ -182,11 +173,7 @@ def criar_devolucao(
     db: Session = Depends(get_db),
     usuario=Depends(exigir_permissao("vendas.devolver")),
 ):
-    try:
-        devolucao = DevolucaoService.criar(db, venda_id, dados, usuario.id)
-    except Exception as e:
-        db.rollback()
-        raise HTTPException(status_code=400, detail=str(e))
+    devolucao = DevolucaoService.criar(db, venda_id, dados, usuario.id)
 
     if devolucao is None:
         raise HTTPException(status_code=404, detail="Venda não encontrada")
@@ -202,10 +189,7 @@ def excluir(
     usuario=Depends(exigir_permissao("vendas.cancelar")),
 ):
 
-    try:
-        ok = VendaService.excluir(db, venda_id, usuario.id, motivo)
-    except Exception as e:
-        raise HTTPException(status_code=400, detail=str(e))
+    ok = VendaService.excluir(db, venda_id, usuario.id, motivo)
 
     if not ok:
         raise HTTPException(

@@ -79,12 +79,9 @@ def criar_cliente(
     db: Session = Depends(get_db),
     usuario=Depends(exigir_permissao("clientes.cadastrar", auditar=False))
 ):
-    try:
-        return _ver(db, usuario, ClienteService.criar(
-            db, dados, resolver_loja_id(db, usuario, loja_id)
-        ))
-    except Exception as e:
-        raise HTTPException(status_code=400, detail=str(e))
+    return _ver(db, usuario, ClienteService.criar(
+        db, dados, resolver_loja_id(db, usuario, loja_id)
+    ))
 
 
 @router.get("/", response_model=list[ClienteResponse])
@@ -186,12 +183,9 @@ def criar_observacao(
     db: Session = Depends(get_db),
     usuario=Depends(get_current_user),
 ):
-    try:
-        return ClienteObservacaoService.criar(
-            db, cliente_id, dados, usuario.id
-        )
-    except Exception as e:
-        raise HTTPException(status_code=400, detail=str(e))
+    return ClienteObservacaoService.criar(
+        db, cliente_id, dados, usuario.id
+    )
 
 
 @router.delete("/{cliente_id}/observacoes/{observacao_id}")
@@ -201,10 +195,7 @@ def excluir_observacao(
     db: Session = Depends(get_db),
     usuario=Depends(get_current_user),
 ):
-    try:
-        return ClienteObservacaoService.excluir(db, cliente_id, observacao_id)
-    except Exception as e:
-        raise HTTPException(status_code=400, detail=str(e))
+    return ClienteObservacaoService.excluir(db, cliente_id, observacao_id)
 
 
 @router.put("/{cliente_id}", response_model=ClienteResponse)
@@ -216,14 +207,11 @@ def atualizar_cliente(
 ):
     _exigir_permissao_se_muda_campo_restrito(db, usuario, cliente_id, dados)
 
-    try:
-        return _ver(db, usuario, ClienteService.atualizar(
-            db,
-            cliente_id,
-            dados
-        ))
-    except Exception as e:
-        raise HTTPException(status_code=400, detail=str(e))
+    return _ver(db, usuario, ClienteService.atualizar(
+        db,
+        cliente_id,
+        dados
+    ))
 
 
 @router.delete("/{cliente_id}")
@@ -232,38 +220,35 @@ def excluir_cliente(
     db: Session = Depends(get_db),
     usuario=Depends(get_current_user)
 ):
-    try:
-        # Admin exclui direto, igual sempre foi. Quem nao e admin so
-        # consegue pedir — um administrador precisa aprovar pelo
-        # celular antes do cliente ser desativado de verdade.
-        if usuario.admin:
-            return ClienteService.excluir(db, cliente_id)
+    # Admin exclui direto, igual sempre foi. Quem nao e admin so
+    # consegue pedir — um administrador precisa aprovar pelo
+    # celular antes do cliente ser desativado de verdade.
+    if usuario.admin:
+        return ClienteService.excluir(db, cliente_id)
 
-        cliente = ClienteService.buscar_por_id(db, cliente_id)
+    cliente = ClienteService.buscar_por_id(db, cliente_id)
 
-        if not cliente:
-            raise Exception("Cliente não encontrado.")
+    if not cliente:
+        raise Exception("Cliente não encontrado.")
 
-        AprovacaoService.solicitar(
-            db,
-            tipo="EXCLUIR_CLIENTE",
-            referencia_id=cliente_id,
-            descricao=(
-                f"{usuario.nome} pediu pra excluir o cliente "
-                f"\"{cliente.nome}\"."
-            ),
-            solicitante_id=usuario.id,
-        )
+    AprovacaoService.solicitar(
+        db,
+        tipo="EXCLUIR_CLIENTE",
+        referencia_id=cliente_id,
+        descricao=(
+            f"{usuario.nome} pediu pra excluir o cliente "
+            f"\"{cliente.nome}\"."
+        ),
+        solicitante_id=usuario.id,
+    )
 
-        return {
-            "aprovacao_pendente": True,
-            "mensagem": (
-                "Pedido enviado — aguardando aprovação de um "
-                "administrador."
-            ),
-        }
-    except Exception as e:
-        raise HTTPException(status_code=400, detail=str(e))
+    return {
+        "aprovacao_pendente": True,
+        "mensagem": (
+            "Pedido enviado — aguardando aprovação de um "
+            "administrador."
+        ),
+    }
 
 
 @router.delete("/{cliente_id}/definitivo")
@@ -272,10 +257,7 @@ def excluir_cliente_definitivo(
     db: Session = Depends(get_db),
     usuario=Depends(get_current_admin),
 ):
-    try:
-        return ClienteService.excluir_definitivo(db, cliente_id)
-    except Exception as e:
-        raise HTTPException(status_code=400, detail=str(e))
+    return ClienteService.excluir_definitivo(db, cliente_id)
 
 
 @router.post("/{cliente_id}/reativar")
@@ -286,10 +268,7 @@ def reativar_cliente(
 ):
     # reativar e' de baixo risco (o oposto de excluir) -- nao precisa
     # do fluxo de aprovacao, qualquer usuario autenticado resolve.
-    try:
-        return ClienteService.reativar(db, cliente_id)
-    except Exception as e:
-        raise HTTPException(status_code=400, detail=str(e))
+    return ClienteService.reativar(db, cliente_id)
 
 
 
@@ -302,10 +281,7 @@ def negativar_cliente(
 ):
     """Bloqueia o cliente (nao compra nada) e baixa a divida como perda.
     Admin ou perfil com clientes.negativar; fica na auditoria."""
-    try:
-        return ClienteService.negativar(db, cliente_id, dados.motivo.strip(), usuario.id)
-    except Exception as e:
-        raise HTTPException(status_code=400, detail=str(e))
+    return ClienteService.negativar(db, cliente_id, dados.motivo.strip(), usuario.id)
 
 
 @router.post("/{cliente_id}/desbloquear", response_model=ClienteResponse)
@@ -314,10 +290,7 @@ def desbloquear_cliente(
     db: Session = Depends(get_db),
     usuario=Depends(exigir_permissao("clientes.negativar")),
 ):
-    try:
-        return ClienteService.desbloquear(db, cliente_id)
-    except Exception as e:
-        raise HTTPException(status_code=400, detail=str(e))
+    return ClienteService.desbloquear(db, cliente_id)
 
 
 @router.get("/{cliente_id}/dados-lgpd", response_model=ClienteDadosLgpdResponse)
@@ -348,7 +321,4 @@ def remover_dados_lgpd(
     (ver ClienteService.anonimizar_dados_lgpd pro porquê). Ação
     irreversível, por isso só admin."""
 
-    try:
-        return ClienteService.anonimizar_dados_lgpd(db, cliente_id)
-    except Exception as e:
-        raise HTTPException(status_code=400, detail=str(e))
+    return ClienteService.anonimizar_dados_lgpd(db, cliente_id)

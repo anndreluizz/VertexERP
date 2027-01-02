@@ -1,4 +1,4 @@
-from fastapi import APIRouter, Depends, HTTPException
+from fastapi import APIRouter, Depends
 from sqlalchemy.orm import Session
 
 from app.auth.dependencies import get_current_admin, get_current_user
@@ -33,10 +33,7 @@ def criar(
     db: Session = Depends(get_db),
     usuario=Depends(get_current_admin),
 ):
-    try:
-        return PerfilService.criar(db, dados)
-    except Exception as e:
-        raise HTTPException(status_code=400, detail=str(e))
+    return PerfilService.criar(db, dados)
 
 
 @router.put("/{perfil_id}", response_model=PerfilResponse)
@@ -46,10 +43,7 @@ def atualizar(
     db: Session = Depends(get_db),
     usuario=Depends(get_current_admin),
 ):
-    try:
-        return PerfilService.atualizar(db, perfil_id, dados)
-    except Exception as e:
-        raise HTTPException(status_code=400, detail=str(e))
+    return PerfilService.atualizar(db, perfil_id, dados)
 
 
 @router.delete("/{perfil_id}")
@@ -58,8 +52,5 @@ def excluir(
     db: Session = Depends(get_db),
     usuario=Depends(get_current_admin),
 ):
-    try:
-        PerfilService.excluir(db, perfil_id)
-        return {"success": True, "message": "Perfil excluído com sucesso."}
-    except Exception as e:
-        raise HTTPException(status_code=400, detail=str(e))
+    PerfilService.excluir(db, perfil_id)
+    return {"success": True, "message": "Perfil excluído com sucesso."}

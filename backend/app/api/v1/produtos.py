@@ -64,12 +64,9 @@ def importar_csv_confirmar(
 ):
     loja_efetiva = resolver_loja_id(db, usuario, loja_id)
 
-    try:
-        criados, atualizados = ImportacaoProdutosService.confirmar(
-            db, dados.itens, loja_efetiva
-        )
-    except Exception as e:
-        raise HTTPException(status_code=400, detail=str(e))
+    criados, atualizados = ImportacaoProdutosService.confirmar(
+        db, dados.itens, loja_efetiva
+    )
 
     return ConfirmarImportacaoResponse(criados=criados, atualizados=atualizados)
 
@@ -169,10 +166,7 @@ def adicionar_foto(
     db: Session = Depends(get_db),
     usuario=Depends(exigir_permissao("produtos.cadastrar", auditar=False)),
 ):
-    try:
-        return ProdutoFotoService.adicionar(db, produto_id, dados)
-    except Exception as e:
-        raise HTTPException(status_code=400, detail=str(e))
+    return ProdutoFotoService.adicionar(db, produto_id, dados)
 
 
 @router.delete("/{produto_id}/fotos/{foto_id}")
@@ -182,10 +176,7 @@ def remover_foto(
     db: Session = Depends(get_db),
     usuario=Depends(exigir_permissao("produtos.cadastrar", auditar=False)),
 ):
-    try:
-        return ProdutoFotoService.remover(db, produto_id, foto_id)
-    except Exception as e:
-        raise HTTPException(status_code=400, detail=str(e))
+    return ProdutoFotoService.remover(db, produto_id, foto_id)
 
 
 @router.put(
@@ -198,10 +189,7 @@ def marcar_foto_principal(
     db: Session = Depends(get_db),
     usuario=Depends(exigir_permissao("produtos.cadastrar", auditar=False)),
 ):
-    try:
-        return ProdutoFotoService.marcar_principal(db, produto_id, foto_id)
-    except Exception as e:
-        raise HTTPException(status_code=400, detail=str(e))
+    return ProdutoFotoService.marcar_principal(db, produto_id, foto_id)
 
 
 _CAMPOS_DE_PRECO = (
@@ -339,10 +327,7 @@ def excluir_definitivo(
     db: Session = Depends(get_db),
     usuario=Depends(exigir_permissao("produtos.excluir")),
 ):
-    try:
-        ok = ProdutoService.excluir_definitivo(db, produto_id)
-    except Exception as e:
-        raise HTTPException(status_code=400, detail=str(e))
+    ok = ProdutoService.excluir_definitivo(db, produto_id)
 
     if not ok:
         raise HTTPException(status_code=404, detail="Produto não encontrado")
@@ -373,10 +358,7 @@ def adicionar_item_kit(
     db: Session = Depends(get_db),
     usuario=Depends(exigir_permissao("produtos.cadastrar", auditar=False)),
 ):
-    try:
-        return KitItemService.adicionar(db, kit_id, dados)
-    except Exception as e:
-        raise HTTPException(status_code=400, detail=str(e))
+    return KitItemService.adicionar(db, kit_id, dados)
 
 
 @router.delete("/{kit_id}/itens-kit/{item_id}")
@@ -386,8 +368,5 @@ def remover_item_kit(
     db: Session = Depends(get_db),
     usuario=Depends(exigir_permissao("produtos.cadastrar", auditar=False)),
 ):
-    try:
-        KitItemService.remover(db, kit_id, item_id)
-        return {"success": True}
-    except Exception as e:
-        raise HTTPException(status_code=400, detail=str(e))
+    KitItemService.remover(db, kit_id, item_id)
+    return {"success": True}

@@ -60,6 +60,8 @@ def test_categoria_e_tempo_relativo():
     from datetime import datetime, timedelta
     from design import header as h
     assert h._categoria("Backup falhou")[0] == "download"
+    assert h._categoria("Fiado atrasado") == ("calendar", "alerta")
+    assert h._categoria("Venda no fiado") == ("users", "ok")
     assert h._categoria("Algo sem palavra-chave")[0] == "bell"
     agora = datetime.now()
     assert h._tempo_relativo((agora - timedelta(minutes=5)).isoformat()) == "há 5 min"

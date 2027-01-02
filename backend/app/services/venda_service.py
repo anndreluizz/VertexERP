@@ -29,7 +29,7 @@ from app.services.movimento_fiado_service import (
     MovimentoFiadoService,
     _verificar_limite_credito,
 )
-from app.services.notificacao_service import NotificacaoService, nome_do_usuario
+from app.services.notificacao_service import NotificacaoService, moeda, nome_do_usuario
 from app.services.cliente_service import ClienteService
 from app.services.configuracao_service import ConfiguracaoService
 from app.services.whatsapp_service import WhatsappService
@@ -74,12 +74,6 @@ def _qtd_comprovante(quantidade, unidade) -> str:
     return texto if (unidade or "UN").upper() in ("KG", "L") else f"{texto}x"
 
 
-def _moeda(valor: float) -> str:
-    return f"R$ {valor:,.2f}".replace(",", "_").replace(".", ",").replace(
-        "_", "."
-    )
-
-
 def _enviar_comprovante_whatsapp(db: Session, venda: Venda) -> None:
     """Manda um resumo em texto da venda pro WhatsApp do cliente,
     assim que a venda e finalizada -- so quando a integracao e essa
@@ -109,7 +103,7 @@ def _enviar_comprovante_whatsapp(db: Session, venda: Venda) -> None:
     )
 
     linhas_itens = "\n".join(
-        f"• {_qtd_comprovante(item.quantidade, unidade)} {nome} — {_moeda(item.subtotal)}"
+        f"• {_qtd_comprovante(item.quantidade, unidade)} {nome} — {moeda(item.subtotal)}"
         for item, nome, unidade in itens
     )
 
@@ -118,7 +112,7 @@ def _enviar_comprovante_whatsapp(db: Session, venda: Venda) -> None:
     texto = (
         f"*{nome_loja}* — comprovante da sua compra\n\n"
         f"{linhas_itens}\n\n"
-        f"*Total: {_moeda(venda.valor_total)}*\n"
+        f"*Total: {moeda(venda.valor_total)}*\n"
         f"Forma de pagamento: {venda.forma_pagamento}\n\n"
         f"Obrigado pela preferência! 🙂"
     )
@@ -455,7 +449,7 @@ class VendaService:
                 ):
                     raise Exception(
                         f"O preço de {produto.nome} mudou para "
-                        f"{_moeda(produto.preco_efetivo)}. Atualize o "
+                        f"{moeda(produto.preco_efetivo)}. Atualize o "
                         "item no carrinho e tente de novo."
                     )
 
@@ -495,6 +489,9 @@ class VendaService:
                     quantidade=item.quantidade,
                     valor_unitario=item.valor_unitario,
                     subtotal=subtotal,
+                    # sem custo cadastrado fica vazio: o relatorio usa o
+                    # custo que for preenchido depois
+                    custo_unitario=produto.preco_custo or None,
                 )
 
                 ItemVendaRepository.criar(
@@ -620,11 +617,11 @@ class VendaService:
 
             db.commit()
 
-        except Exception as e:
+        except Exception:
 
             db.rollback()
 
-            raise Exception(str(e))
+            raise
 
         # Daqui pra baixo a venda JA esta gravada: nenhum erro de aviso
         # (notificacao, limite de credito, WhatsApp) pode virar HTTP 400
@@ -685,7 +682,7 @@ class VendaService:
         NotificacaoService.enviar_para_admins(
             db,
             "Venda no fiado" if no_fiado else "Nova venda",
-            f"Venda #{venda.id} — {_moeda(venda.valor_total)}"
+            f"Venda #{venda.id} — {moeda(venda.valor_total)}"
             + (f" ({nome_cliente})" if nome_cliente else ""),
         )
 
@@ -930,11 +927,8 @@ class VendaService:
                 )
 
             # Zera a divida do caderninho referente a essa parcela, se
-            # ela tiver sido a prazo. Se o cliente ja tiver pago parte
-            # do saldo (de forma geral, nao especifica dessa venda —
-            # o caderninho e um saldo unico corrido), o estorno nao
-            # pode "devolver" mais do que ele ainda deve, senao o
-            # saldo fica negativo indevidamente.
+            # ela tiver sido a prazo. Ja' pagou parte: recusa (igual a
+            # DevolucaoService.criar), senao o dinheiro dele sumiria calado.
             if forma_parcela == "PRAZO" and venda.cliente_id:
 
                 saldo_atual = (
@@ -944,22 +938,31 @@ class VendaService:
                     )
                 )
 
-                valor_estorno = min(valor_parcela, saldo_atual)
-
-                if valor_estorno > 0:
-
-                    db.add(
-                        MovimentoFiado(
-                            cliente_id=venda.cliente_id,
-                            venda_id=None,
-                            usuario_id=usuario_id,
-                            tipo="PAGAMENTO",
-                            valor=valor_estorno,
-                            descricao=(
-                                f"Estorno da venda #{venda_id}"
-                            ),
+                if valor_parcela > saldo_atual:
+                    raise Exception(
+                        f"O cliente deve só {moeda(max(saldo_atual, 0))} e o "
+                        f"fiado dessa venda é de {moeda(valor_parcela)}: uma "
+                        "parte já foi paga. "
+                        + (
+                            "Na ficha do cliente, exclua o pagamento (o valor "
+                            "volta para o cliente) e cancele de novo."
+                            if venda_manual else
+                            "Use Devolução / troca para devolver o valor."
                         )
                     )
+
+                # HAVER e nao PAGAMENTO: abate a divida sem contar como
+                # "pagou" (zeraria os dias de atraso)
+                db.add(
+                    MovimentoFiado(
+                        cliente_id=venda.cliente_id,
+                        venda_id=None,
+                        usuario_id=usuario_id,
+                        tipo="HAVER",
+                        valor=valor_parcela,
+                        descricao=f"Estorno da venda #{venda_id}",
+                    )
+                )
 
         # A venda NUNCA e apagada -- so muda de status. Fica no banco
         # pra sempre com a trilha de quem cancelou, quando e por que,
@@ -977,7 +980,7 @@ class VendaService:
         NotificacaoService.enviar_para_admins(
             db,
             "Venda cancelada",
-            f"Venda #{venda.id} — {_moeda(venda.valor_total)}, cancelada por "
+            f"Venda #{venda.id} — {moeda(venda.valor_total)}, cancelada por "
             f"{nome_do_usuario(db, usuario_id)}"
             + (f": {motivo}" if motivo else "."),
         )

@@ -47,6 +47,7 @@ class CompraService:
                 forma_pagamento=dados.forma_pagamento.value,
                 data_vencimento=dados.data_vencimento,
                 status="FINALIZADA",
+                chave_nfe=dados.chave_nfe,
             )
 
             CompraRepository.criar(
@@ -135,43 +136,3 @@ class CompraService:
             db.rollback()
             raise
 
-    @staticmethod
-    def cancelar(
-        db: Session,
-        compra_id: int,
-        usuario_id: int,
-        loja_id: int | None = None,
-    ):
-        from datetime import datetime
-
-        compra = CompraRepository.buscar_por_id(
-            db,
-            compra_id,
-        )
-
-        if not compra:
-            return False
-
-        if compra.status == "CANCELADA":
-            raise Exception("Essa compra já está cancelada.")
-
-        for item in compra.itens:
-
-            MovimentoEstoqueService.criar(
-                db,
-                MovimentoEstoqueCreate(
-                    produto_id=item.produto_id,
-                    tipo="SAIDA",
-                    quantidade=item.quantidade,
-                    motivo=f"Cancelamento da Compra #{compra.id}",
-                ),
-                usuario_id,
-                loja_id,
-            )
-
-        compra.status = "CANCELADA"
-        compra.cancelado_em = datetime.now()
-
-        CompraRepository.salvar(db)
-
-        return True

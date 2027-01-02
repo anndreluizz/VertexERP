@@ -326,12 +326,9 @@ def trocar_senha(
     db: Session = Depends(get_db),
     usuario=Depends(get_current_user),
 ):
-    try:
-        UserService.trocar_senha(
-            db, usuario, dados.senha_atual, dados.senha_nova
-        )
-    except Exception as e:
-        raise HTTPException(status_code=400, detail=str(e))
+    UserService.trocar_senha(
+        db, usuario, dados.senha_atual, dados.senha_nova
+    )
 
     return {
         "success": True,

@@ -21,10 +21,7 @@ def criar_marca(
     db: Session = Depends(get_db),
     usuario=Depends(get_current_user)
 ):
-    try:
-        return MarcaService.criar(db, dados)
-    except Exception as e:
-        raise HTTPException(status_code=400, detail=str(e))
+    return MarcaService.criar(db, dados)
 
 
 @router.get("/", response_model=list[MarcaResponse])
@@ -59,14 +56,11 @@ def atualizar_marca(
     db: Session = Depends(get_db),
     usuario=Depends(get_current_user)
 ):
-    try:
-        return MarcaService.atualizar(
-            db,
-            marca_id,
-            dados
-        )
-    except Exception as e:
-        raise HTTPException(status_code=400, detail=str(e))
+    return MarcaService.atualizar(
+        db,
+        marca_id,
+        dados
+    )
 
 
 @router.delete("/{marca_id}")
@@ -75,10 +69,7 @@ def excluir_marca(
     db: Session = Depends(get_db),
     usuario=Depends(exigir_permissao("marcas.excluir"))
 ):
-    try:
-        return MarcaService.excluir(
-            db,
-            marca_id
-        )
-    except Exception as e:
-        raise HTTPException(status_code=400, detail=str(e))
+    return MarcaService.excluir(
+        db,
+        marca_id
+    )

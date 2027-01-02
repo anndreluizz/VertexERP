@@ -35,6 +35,7 @@ class FornecedorNFeExtraido:
 class NFeExtraida:
     fornecedor: FornecedorNFeExtraido
     itens: list[ItemNFeExtraido] = field(default_factory=list)
+    chave: str | None = None
 
 
 def _somente_digitos(valor: str) -> str:
@@ -152,9 +153,13 @@ def parsear_nfe(xml_conteudo: str) -> NFeExtraida:
     if not fornecedor.razao_social:
         raise NFeInvalidaError("Emitente sem razão social (xNome).")
 
+    # Id="NFe" + os 44 digitos que identificam a nota no pais inteiro
+    chave = _somente_digitos(inf_nfe.get("Id") or "")
+
     return NFeExtraida(
         fornecedor=fornecedor,
         itens=[_extrair_item(det) for det in dets],
+        chave=chave if len(chave) == 44 else None,
     )
 
 

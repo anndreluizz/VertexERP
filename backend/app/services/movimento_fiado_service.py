@@ -48,19 +48,22 @@ def _ajustar_caixa_por_correcao(
     if diferenca == 0:
         return True
 
-    caixa = None
+    original = None
 
     if caixa_id_original is not None:
-        caixa = (
+        original = (
             db.query(Caixa)
-            .filter(Caixa.id == caixa_id_original, Caixa.status == "ABERTO")
+            .filter(Caixa.id == caixa_id_original)
             .with_for_update()
             .first()
         )
 
-    if not caixa:
+    if original and original.status == "ABERTO":
+        caixa = original
+    else:
         caixa = CaixaRepository.buscar_aberto(
-            db, usuario_id, para_atualizar=True, aceitar_vencido=True
+            db, usuario_id, original.loja_id if original else None,
+            para_atualizar=True, aceitar_vencido=True,
         )
 
     if not caixa:
@@ -189,7 +192,18 @@ class MovimentoFiadoService:
         # estorno de venda fiado) nao informam forma_pagamento
         if tipo == "PAGAMENTO" and forma_pagamento:
 
-            caixa = CaixaRepository.buscar_aberto(db, usuario_id, para_atualizar=True)
+            # app antigo nao manda a loja: com caixa em duas, nao adivinha
+            if loja_id is None and db.query(Caixa.id).filter(
+                Caixa.usuario_id == usuario_id, Caixa.status == "ABERTO"
+            ).count() > 1:
+                raise Exception(
+                    "Você tem caixa aberto em mais de uma loja. Escolha a "
+                    "loja antes de receber."
+                )
+
+            caixa = CaixaRepository.buscar_aberto(
+                db, usuario_id, loja_id, para_atualizar=True
+            )
 
             if not caixa:
                 raise Exception(
@@ -311,7 +325,7 @@ class MovimentoFiadoService:
         (movimento, caixa_ajustado) pra API poder avisar quando nao
         havia caixa aberto pra ajustar automaticamente."""
 
-        movimento = MovimentoFiadoRepository.buscar_por_id(db, movimento_id)
+        movimento = MovimentoFiadoRepository.buscar_para_corrigir(db, movimento_id)
 
         if not movimento:
             raise Exception("Lançamento não encontrado.")
@@ -331,6 +345,25 @@ class MovimentoFiadoService:
             )
 
         valor_antigo = movimento.valor
+
+        if (
+            dados.valor is not None
+            and movimento.tipo != "COMPRA"
+            and dados.valor > valor_antigo
+        ):
+            # mesma trava do criar(): sem ela dois terminais passariam juntos
+            db.query(Cliente.id).filter(
+                Cliente.id == movimento.cliente_id
+            ).with_for_update().first()
+            maximo = valor_antigo + MovimentoFiadoRepository.saldo_por_cliente(
+                db, movimento.cliente_id
+            )
+            if dados.valor > maximo:
+                raise Exception(
+                    f"O valor ({moeda(dados.valor)}) é maior que a dívida do "
+                    f"cliente. O máximo é {moeda(max(maximo, 0))}."
+                )
+
         forma_antiga = movimento.forma_pagamento
         caixa_ajustado = True
 
@@ -381,7 +414,7 @@ class MovimentoFiadoService:
         lancamento e excluido de qualquer forma, so o estorno
         automatico do caixa fica pendente)."""
 
-        movimento = MovimentoFiadoRepository.buscar_por_id(db, movimento_id)
+        movimento = MovimentoFiadoRepository.buscar_para_corrigir(db, movimento_id)
 
         if not movimento:
             raise Exception("Lançamento não encontrado.")

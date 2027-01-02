@@ -13,10 +13,12 @@ class FornecedorCNPJDuplicadoError(Exception):
 class FornecedorRepository:
 
     @staticmethod
-    def criar(db: Session, fornecedor: Fornecedor) -> Fornecedor:
+    def criar(
+        db: Session, fornecedor: Fornecedor, commit: bool = True
+    ) -> Fornecedor:
 
         db.add(fornecedor)
-        FornecedorRepository._commit(db)
+        FornecedorRepository._commit(db, commit)
         db.refresh(fornecedor)
 
         return fornecedor
@@ -70,14 +72,14 @@ class FornecedorRepository:
     # ==========================================
 
     @staticmethod
-    def _commit(db: Session) -> None:
+    def _commit(db: Session, commit: bool = True) -> None:
         """
-        Executa o commit tratando violação de unicidade do CNPJ.
+        Executa o commit (ou so' o flush, se quem chama grava depois) tratando violação de unicidade do CNPJ.
         Mantém o repository livre de detalhes de HTTP.
         """
 
         try:
-            db.commit()
+            db.commit() if commit else db.flush()
 
         except IntegrityError as exc:
 

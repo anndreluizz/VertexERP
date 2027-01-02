@@ -1,7 +1,7 @@
 from datetime import datetime, timedelta
 
 from app.models.movimento_fiado import MovimentoFiado
-from app.repositories.movimento_fiado_repository import MovimentoFiadoRepository
+from app.services.whatsapp_lembrete_service import _parados as _listar_parados
 
 
 def _mov(db, cliente, usuario, tipo, valor, dias_atras):
@@ -14,7 +14,7 @@ def _mov(db, cliente, usuario, tipo, valor, dias_atras):
 
 def _parados(db, cliente, dias=60):
     return [
-        c for c, _s, _r in MovimentoFiadoRepository.listar_parados(db, dias)
+        c for c, _s in _listar_parados(db, dias)
         if c == cliente.id
     ]
 
@@ -32,11 +32,16 @@ def test_pagamento_recente_nao_cobra(db, cliente, usuario):
     assert _parados(db, cliente) == []
 
 
-def test_sem_pagamento_conta_da_ultima_compra(db, cliente, usuario):
+def test_sem_pagamento_conta_da_compra_mais_antiga(db, cliente, usuario):
     _mov(db, cliente, usuario, "COMPRA", 100, 90)
-    _mov(db, cliente, usuario, "COMPRA", 50, 10)  # ultima compra recente
-    assert _parados(db, cliente) == []
-    assert _parados(db, cliente, dias=5) == [cliente.id]
+    _mov(db, cliente, usuario, "COMPRA", 50, 1)  # comprar toda semana nao adia
+    assert _parados(db, cliente) == [cliente.id]
+
+
+def test_devolucao_abate_mas_nao_zera_o_atraso(db, cliente, usuario):
+    _mov(db, cliente, usuario, "COMPRA", 100, 90)
+    _mov(db, cliente, usuario, "HAVER", 20, 1)
+    assert _parados(db, cliente) == [cliente.id]
 
 
 def test_lembrete_usa_template_do_coexy(db, cliente, usuario, monkeypatch):

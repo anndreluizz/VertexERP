@@ -65,12 +65,10 @@ class MovimentoEstoqueService:
             transferencia_id=transferencia_id,
         )
 
-        # um commit so' pro estoque e pro registro do movimento: antes o
-        # estoque era gravado primeiro e, se o movimento falhasse, o saldo
-        # ficava alterado sem historico
+        # sem commit: quem chama grava tudo junto (compra, transferencia e
+        # contagem mexem em varios itens; erro no meio desfaz todos)
         db.add(movimento)
-        ProdutoRepository.atualizar(db, produto)
-        db.refresh(movimento)
+        db.flush()
 
         return movimento
 

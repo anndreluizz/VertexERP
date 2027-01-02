@@ -203,7 +203,8 @@ class DevolucaoService:
                         cliente_id=venda.cliente_id,
                         venda_id=None,
                         usuario_id=usuario_id,
-                        tipo="PAGAMENTO",
+                        # HAVER: abate sem contar como "pagou"
+                        tipo="HAVER",
                         valor=total,
                         descricao=descricao,
                     )

@@ -1,6 +1,8 @@
 from datetime import datetime
 from decimal import Decimal
 
+from pydantic import Field
+
 from app.schemas.base import Quantidade, Schema
 from app.enums.forma_pagamento import FormaPagamento
 
@@ -36,6 +38,7 @@ class ItemPreviewResponse(Schema):
 class NFePreviewResponse(Schema):
     fornecedor: FornecedorPreviewResponse
     itens: list[ItemPreviewResponse]
+    chave_nfe: str | None = None
 
 
 # ==========================================
@@ -74,3 +77,4 @@ class ImportarNFeConfirmarRequest(Schema):
     # categoria dos produtos que a nota cria (os ja cadastrados ficam como estao)
     categoria: str | None = None
     itens: list[ItemImportacaoRequest]
+    chave_nfe: str | None = Field(default=None, pattern=r"^\d{44}$")
